@@ -11,9 +11,11 @@ const researchId = first.state.board.id;
 assert.equal((await first.listBoards()).length, 2);
 
 first.createCheckpoint("Before edits");
+assert.equal(first.canUndo(), true);
 first.snapshot(); first.state.board.title = "Edited research"; first.commit("title", false);
 await first.flushBoardSave();
 assert.equal(first.undo(), true);
+assert.equal(first.canRedo(), true);
 assert.equal(first.state.board.title, "Research board");
 assert.equal(first.redo(), true);
 assert.equal(first.state.board.title, "Edited research");

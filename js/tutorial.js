@@ -84,7 +84,7 @@ function finish() {
   active.target?.classList.remove("tutorial-target");
   active.element.remove();
   removeEventListener("resize", active.reposition);
-  document.removeEventListener("keydown", active.onKey);
+  document.removeEventListener("keydown", active.onKey, true);
   active = null;
 }
 
@@ -125,12 +125,14 @@ export function showTutorial({ force = false } = {}) {
   const reposition = () => active && positionPopover(element, active.target, steps[active.index].placement);
   const onKey = (event) => {
     if (!active) return;
+    if (!["Escape", "ArrowRight", "ArrowLeft"].includes(event.key)) return;
+    event.preventDefault(); event.stopImmediatePropagation();
     if (event.key === "Escape") finish();
     if (event.key === "ArrowRight") renderStep(Math.min(steps.length - 1, active.index + 1));
     if (event.key === "ArrowLeft") renderStep(Math.max(0, active.index - 1));
   };
   active = { element, index: 0, target: null, reposition, onKey };
-  addEventListener("resize", reposition); document.addEventListener("keydown", onKey); renderStep(0); return true;
+  addEventListener("resize", reposition); document.addEventListener("keydown", onKey, true); renderStep(0); return true;
 }
 
 export function showTutorialOnce() { return showTutorial(); }

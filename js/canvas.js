@@ -68,7 +68,7 @@ export class InfiniteCanvas {
     this.viewport.addEventListener("pointerdown", (event) => this.trackTouchStart(event), true);
     this.viewport.addEventListener("pointermove", (event) => this.trackTouchMove(event), true);
     this.viewport.addEventListener("pointerup", (event) => this.trackTouchEnd(event), true);
-    this.viewport.addEventListener("pointercancel", (event) => this.trackTouchEnd(event), true);
+    this.viewport.addEventListener("pointercancel", (event) => this.trackTouchEnd(event, true), true);
     this.viewport.addEventListener("pointerdown", (event) => this.pointerDown(event));
     this.viewport.addEventListener("wheel", (event) => this.wheel(event), { passive: false });
     this.viewport.addEventListener("dblclick", (event) => this.doubleClick(event));
@@ -318,12 +318,14 @@ export class InfiniteCanvas {
   wheel(event) {
     event.preventDefault();
     const view = state.board.viewport;
+    const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 18 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? this.viewport.clientHeight : 1;
+    const deltaX = event.deltaX * unit; const deltaY = event.deltaY * unit;
     if (!event.ctrlKey && !event.metaKey) {
-      const horizontal = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
-      view.x -= horizontal; view.y -= event.shiftKey ? 0 : event.deltaY; this.applyTransform(); this.scheduleViewportCommit(); return;
+      const horizontal = event.shiftKey && !deltaX ? deltaY : deltaX;
+      view.x -= horizontal; view.y -= event.shiftKey ? 0 : deltaY; this.applyTransform(); this.scheduleViewportCommit(); return;
     }
     const point = this.screenToWorld({ x: event.clientX, y: event.clientY });
-    const next = clamp(view.zoom * Math.exp(-event.deltaY * .0014), .12, 4);
+    const next = clamp(view.zoom * Math.exp(-deltaY * .0014), .12, 4);
     const rect = this.viewport.getBoundingClientRect(); view.x = event.clientX - rect.left - point.x * next; view.y = event.clientY - rect.top - point.y * next; view.zoom = next; this.applyTransform(); this.scheduleViewportCommit();
   }
   scheduleViewportCommit() { clearTimeout(this.wheelCommitTimer); this.wheelCommitTimer = setTimeout(() => commit("viewport", false), 180); }
@@ -388,14 +390,14 @@ export class InfiniteCanvas {
     this.applyTransform();
   }
 
-  trackTouchEnd(event) {
+  trackTouchEnd(event, cancelled = false) {
     const point = this.touchPoints.get(event.pointerId); if (!point) return;
     const wasPinching = Boolean(this.pinch) || this.touchGestureActive && this.touchPoints.size > 1;
     this.touchPoints.delete(event.pointerId); this.cancelLongPress();
     if (this.pinch && this.touchPoints.size < 2) { this.pinch = null; commit("viewport", false); }
     if (!this.touchPoints.size) this.touchGestureActive = false;
     const distance = Math.hypot(event.clientX - point.startX, event.clientY - point.startY);
-    if (!wasPinching && distance < 10 && Date.now() - point.startedAt < 360) this.handleTouchTap(event, point.target);
+    if (!cancelled && !wasPinching && distance < 10 && Date.now() - point.startedAt < 360) this.handleTouchTap(event, point.target);
   }
 
   handleTouchTap(event, target) {

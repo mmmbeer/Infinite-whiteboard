@@ -178,6 +178,8 @@
 
 .zoom-controls button:last-child { border-right: 0; }
 .zoom-controls button:hover { color: var(--accent); background: var(--accent-soft); }
+.zoom-controls button:disabled { color: var(--muted-2); opacity: .35; cursor: not-allowed; }
+.zoom-controls button:disabled:hover { color: var(--muted-2); background: transparent; }
 .zoom-controls span { font-family: "SFMono-Regular", Consolas, monospace; font-size: 9px; }
 
 .minimap {

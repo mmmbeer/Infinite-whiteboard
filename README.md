@@ -10,11 +10,12 @@ Python 3 is the only requirement.
 python3 start.py
 ```
 
-The app opens at `http://127.0.0.1:8080`. Keep using the same browser and address so it can load the board saved in that browser profile.
+The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.0.0.1:8080/app/`. Keep using the same browser and address so it can load the board saved in that browser profile.
 
 ## Core interactions
 
 - Drop images, `.txt`, `.md`, or `.markdown` files exactly where they should appear.
+- Drag empty canvas with the primary mouse button or one finger to pan. Scroll to pan, hold `Ctrl`/`Cmd` while scrolling to zoom around the pointer, or pinch with two fingers to pan and zoom together.
 - Double-click, right-click, or long-press empty canvas space to create a card or era axis.
 - Drag a card by its header. Ctrl/Cmd-click toggles an item in the current selection. Shift-click remains available for additive selection.
 - Use the **Multi** tool on touch devices to tap several items into or out of a selection.
@@ -42,6 +43,7 @@ The app opens at `http://127.0.0.1:8080`. Keep using the same browser and addres
 - Open **Settings** to switch all board connections between curved and straight paths.
 - Right-click or long-press an item, group, axis, or connection for its context menu.
 - Pinch with two fingers to zoom and pan. Touch targets and transform handles enlarge automatically on coarse-pointer devices.
+- A popover tour appears on first use without obscuring the board. Replay it at any time from **Settings → Replay tutorial**.
 
 ## Keyboard shortcuts
 

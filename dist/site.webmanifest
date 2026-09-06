@@ -1,0 +1,14 @@
+{
+  "name": "Infinite Whiteboard",
+  "short_name": "Whiteboard",
+  "description": "A private, local-first visual workspace for connected ideas.",
+  "start_url": "/app/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#202623",
+  "theme_color": "#2e3532",
+  "icons": [
+    { "src": "/assets/favicon.png", "sizes": "64x64", "type": "image/png" },
+    { "src": "/assets/logo-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

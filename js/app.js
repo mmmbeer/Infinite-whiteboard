@@ -209,13 +209,14 @@ function updateActionStates() {
   $("#arrange-btn").disabled = topLevelSelection().length < 2;
   $("#search-btn").disabled = !items.length && !state.board.edges.length;
   $("#layers-btn").disabled = !items.length && !state.board.edges.length;
-  $("#zoom-selection").disabled = !state.selected.size && !state.selectedEdge;
+  $("#zoom-selection").disabled = !state.selected.size;
   $("[data-tool='group']").disabled = !groupable.length;
   $("[data-tool='connect']").disabled = state.board.nodes.filter((node) => !isEffectivelyHidden(node)).length < 2;
   if (state.tool === "connect" && $("[data-tool='connect']").disabled) canvas?.setTool("select");
 }
 
 function bindToolbar() {
+  $$('[data-tooltip]').forEach((button) => { if (!button.title) button.title = button.dataset.tooltip; });
   $$(".tool").forEach((button) => button.addEventListener("click", () => setTool(button.dataset.tool)));
   $("#create-fab").onclick = () => showCreateMenu();
   $("#search-btn").onclick = () => showSearch(canvas);
@@ -248,7 +249,7 @@ function bindDragDrop() {
 
 function bindKeyboard() {
   document.addEventListener("keydown", (event) => {
-    if (event.target.closest?.(".modal-backdrop,.context-menu")) return;
+    if (event.target.closest?.(".modal-backdrop,.context-menu,.tutorial-popover")) return;
     if (event.code === "Space" && !isTypingTarget(event.target)) { event.preventDefault(); canvas.setSpace(true); }
     if (isTypingTarget(event.target)) return;
     const command = event.ctrlKey || event.metaKey;
