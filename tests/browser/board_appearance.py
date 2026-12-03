@@ -1,6 +1,7 @@
 """Exercise board styling, path inheritance, branch drag and cleanup in the distribution."""
 import functools
 import http.server
+import math
 import os
 import threading
 from pathlib import Path
@@ -122,6 +123,80 @@ def desktop(page, url):
     assert ' C ' not in page.locator('.edge.selected').get_attribute('d')
 
 
+def rotate(page, card, degrees, session=None, cancel=False):
+    handle = card.get_by_role('button', name='Rotate card', exact=True)
+    start = point(handle)
+    assert handle.evaluate("""h => {
+      const r = h.getBoundingClientRect();
+      return document.elementFromPoint(r.x+r.width/2, r.y+r.height/2) === h;
+    }""")
+    cx, cy = point(card)
+    dx, dy = start[0]-cx, start[1]-cy
+    a = math.radians(degrees)
+    end = [cx + dx*math.cos(a) - dy*math.sin(a), cy + dx*math.sin(a) + dy*math.cos(a)]
+    if session:
+        touch_drag(session, start, end)
+    else:
+        page.mouse.move(*start)
+        page.mouse.down()
+        page.mouse.move(*end, steps=5)
+        if cancel:
+            page.keyboard.press('Escape')
+        page.mouse.up()
+
+
+def card_rotation(page, url):
+    seed(page, url)
+    page.evaluate("""async () => {
+      const {state, newNode, commit, flushBoardSave} = await import('/js/state.js');
+      const {nodeStyles} = await import('/js/appearance.js');
+      const types = ['text', 'markdown', 'link', 'image'];
+      state.board.nodes = nodeStyles.map(([nodeStyle], i) => newNode({
+        id:'card'+i, nodeStyle, type:types[i%4], title:nodeStyle, assetId:'img',
+        x:120+(i%4)*190, y:145+Math.floor(i/4)*190, w:150, h:80
+      }));
+      state.board.edges = [];
+      state.board.axes = [{id:'axis', mode:'date', orientation:'x', x:120,y:480,length:540,
+        label:'Schedule', startDate:'2026-01-01',endDate:'2026-01-31',lanes:[{id:'lane',name:'Events'}]}];
+      state.board.nodes.push(newNode({id:'date', axisBinding:{
+        axisId:'axis',laneId:'lane',value:'2026-01-05',endDate:'2026-01-12'
+      }, w:150, h:80}));
+      commit('seed rotations', false); await flushBoardSave();
+    }""")
+    page.reload()
+
+    def read(card_id):
+        return page.evaluate("""async id => (await import('/js/state.js')).getNode(id)""", card_id)
+
+    for card_id in [f'card{i}' for i in range(8)] + ['date']:
+        card = page.locator(f'.board-node[data-id="{card_id}"]')
+        card.locator('.node-body').click(position={'x':12, 'y':12})
+        before = read(card_id)
+        rotate(page, card, 23)
+        after = read(card_id)
+        assert abs(after['rotation'] - 23) < 1, (card_id, after['rotation'])
+        assert {**after, 'rotation': 0} == before
+        if card_id == 'date':
+            expect(card.locator('[data-stretch=end]')).to_be_visible()
+        if before['type'] == 'image':
+            expect(card.locator('.resize-handle:visible')).to_have_count(4)
+    card = page.locator('.board-node[data-id="date"]')
+    original = read('date')['rotation']
+    page.keyboard.down('Shift')
+    rotate(page, card, 19)
+    page.keyboard.up('Shift')
+    assert read('date')['rotation'] == 45
+    page.keyboard.press('Control+z')
+    assert read('date')['rotation'] == original
+    rotate(page, card, 47, cancel=True)
+    assert read('date')['rotation'] == original
+    page.keyboard.press('Control+Shift+z')
+    assert read('date')['rotation'] == 45
+    page.evaluate("""async () => (await import('/js/state.js')).flushBoardSave()""")
+    page.reload()
+    assert read('date')['rotation'] == 45
+
+
 def mobile(page, session, url):
     seed(page, url)
     root = page.locator('[data-id=n0].board-node')
@@ -131,6 +206,9 @@ def mobile(page, session, url):
     touch_drag(session,(x,y),(x+28,y+24))
     assert positions(page) == [[x+28,y+24] for x,y in before]
     expect(page.locator('.board-node.selected')).to_have_count(1)
+    rotate(page, root, 27, session=session)
+    angle = page.evaluate("""async () => (await import('/js/state.js')).getNode('n0').rotation""")
+    assert abs(angle - 27) < 1, angle
 
 
 if __name__ == '__main__':
@@ -141,6 +219,7 @@ if __name__ == '__main__':
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.getenv('WHITEBOARD_CHROMIUM'))
             desktop(browser.new_page(viewport={'width':1300,'height':820}), url)
+            card_rotation(browser.new_page(viewport={'width':1300,'height':820}), url)
             context = browser.new_context(viewport={'width':414,'height':820},has_touch=True,is_mobile=True)
             page = context.new_page()
             mobile(page,context.new_cdp_session(page),url)

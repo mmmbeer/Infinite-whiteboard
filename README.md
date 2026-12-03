@@ -23,7 +23,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Drag a card anchor onto another card to connect them. Release a new connector on empty canvas to create a linked text card at that point. One undo removes the new card and its connection.
 - Select a skill and choose **Arrange as tree** to lay out its descendants below it. Select several cards to limit the layout to those cards. **Highlight prerequisites** traces incoming paths through every prerequisite. Choose **Clear prerequisites** or select a different card to clear the trace. Reversed arrows reverse the dependency, and two-way arrows work in both directions.
 - Select a card and click **+** in its header to add a linked text card below it.
-- Select an image to reveal four resize handles and a rotation handle. Hold `Shift` while resizing to preserve its aspect ratio or while rotating to snap to 15° increments.
+- Select a card and drag the round handle above it to rotate freely. Hold `Shift` to snap to 15° increments. Images also have four corner handles for resizing. Hold `Shift` while resizing to preserve the aspect ratio.
 - Drag a corner of a multi-selection or frame to scale its cards together. Drag the round handle to rotate around the shared center. Hold Shift to rotate in 15° steps. Locked items and axis bindings retain their placement.
 - Select cards and choose **Group selection** or press `Ctrl/Cmd+G`.
 - Drag selected cards with alignment snapping and live guides. Hold `Alt` to bypass snapping. Board settings can also enable dot-grid and axis-tick snapping.

@@ -49,7 +49,9 @@ function bodyHtml(node) {
 }
 
 const directionName = { n: "top", e: "right", s: "bottom", w: "left", nw: "top left", ne: "top right", sw: "bottom left", se: "bottom right" };
-const transformHandles = () => `${["nw", "ne", "se", "sw"].map((handle) => `<button class="image-transform-handle resize-handle" data-resize="${handle}" aria-label="Resize image from ${directionName[handle]}" title="Resize image from ${directionName[handle]}"></button>`).join("")}<button class="image-transform-handle rotate-handle" aria-label="Rotate image" title="Rotate image (Shift for 15° steps)"></button>`;
+const imageResizeHandles = ["nw", "ne", "se", "sw"].map(handle =>
+  `<button type="button" class="node-transform-handle resize-handle" data-resize="${handle}" aria-label="Resize image from ${directionName[handle]}" title="Resize image from ${directionName[handle]}"></button>`).join("");
+const rotationHandle = '<button type="button" class="node-transform-handle rotate-handle" aria-label="Rotate card" title="Drag to rotate card (Shift for 15° steps)"></button>';
 
 const cornerAnchors = [["nw", "n", 0], ["ne", "n", 1], ["sw", "s", 0], ["se", "s", 1]]
   .map(([corner, side, offset]) => `<button class="anchor corner-anchor" data-corner="${corner}" data-side="${side}" data-offset="${offset}" aria-label="Connect from ${directionName[corner]} corner" title="Connect from ${directionName[corner]} corner"></button>`).join("");
@@ -97,7 +99,7 @@ export function renderNodes(layer, region = null) {
     }
     if (contentChanged(element, node)) {
       releaseImage(element);
-      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="move-branch" aria-label="Move branch" title="Drag to move this node and its descendants">${icon("Network")}</button><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">${icon("Plus")}</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${directionName[anchor]}" title="Connect from ${directionName[anchor]}"></button>`).join("")}${cornerAnchors}${node.axisBinding?.laneId ? '<span class="event-date"></span><button class="date-grip" data-stretch="start" title="Drag start date" aria-label="Drag start date"></button><button class="date-grip" data-stretch="end" title="Drag end date" aria-label="Drag end date"></button>' : node.type === "image" ? transformHandles() : ""}`;
+      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="move-branch" aria-label="Move branch" title="Drag to move this node and its descendants">${icon("Network")}</button><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">${icon("Plus")}</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${directionName[anchor]}" title="Connect from ${directionName[anchor]}"></button>`).join("")}${cornerAnchors}${node.axisBinding?.laneId ? '<span class="event-date"></span><button class="date-grip" data-stretch="start" title="Drag start date" aria-label="Drag start date"></button><button class="date-grip" data-stretch="end" title="Drag end date" aria-label="Drag end date"></button>' : node.type === "image" ? imageResizeHandles : ""}${rotationHandle}`;
       if (node.type === "image") {
         const image = $("img", element);
         mountImage(element, image, node.assetId);
@@ -132,7 +134,7 @@ export function bindNodeInteractions(layer, canvasApi) {
     const grip = event.target.closest("[data-stretch]");
     if (grip) return stretchTimelineEvent(event, selectedNode, grip.dataset.stretch, canvasApi);
     if (resizeHandle) return startResize(event, getNode(element.dataset.id), resizeHandle.dataset.resize, canvasApi);
-    if (rotateHandle) return startRotate(event, getNode(element.dataset.id), canvasApi);
+    if (rotateHandle) return canvasApi.rotateCard(event, selectedNode);
     if (anchor) return canvasApi.startConnection(event, element.dataset.id, anchor.dataset.anchor || anchor.dataset.side, null, "to", Number(anchor.dataset.offset ?? .5));
     if (event.target.closest(".add-child")) event.stopPropagation();
   });
@@ -172,23 +174,6 @@ function startResize(event, node, handle, canvasApi) {
     canvasApi.queueLiveNodes([node]);
   };
   const up = (upEvent) => { if (upEvent.pointerId !== event.pointerId) return; document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); commit("resize", false); canvasApi.finishLiveTransform("transform"); };
-  document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
-}
-
-function startRotate(event, node, canvasApi) {
-  if (!node || isEffectivelyLocked(node)) return; event.preventDefault(); event.stopPropagation(); snapshot();
-  canvasApi.beginLiveTransform([node]);
-  const center = { x: node.x + node.w / 2, y: node.y + node.h / 2 };
-  const start = canvasApi.screenToWorld({ x: event.clientX, y: event.clientY });
-  const startAngle = Math.atan2(start.y - center.y, start.x - center.x) * 180 / Math.PI; const original = node.rotation || 0;
-  const move = (moveEvent) => {
-    if (moveEvent.pointerId !== event.pointerId || canvasApi.isGesturing?.()) return;
-    const point = canvasApi.screenToWorld({ x: moveEvent.clientX, y: moveEvent.clientY });
-    const angle = original + Math.atan2(point.y - center.y, point.x - center.x) * 180 / Math.PI - startAngle;
-    node.rotation = moveEvent.shiftKey ? Math.round(angle / 15) * 15 : Math.round(angle * 10) / 10;
-    canvasApi.queueLiveNodes([node]);
-  };
-  const up = (upEvent) => { if (upEvent.pointerId !== event.pointerId) return; document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); commit("rotate", false); canvasApi.finishLiveTransform("transform"); };
   document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
 }
 
