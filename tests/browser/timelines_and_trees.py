@@ -6,7 +6,7 @@ import re
 import threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
-from canvas_gestures import Handler, point
+from canvas_gestures import start_blank_board, Handler, point
 
 
 def drag(page, start, end):
@@ -120,7 +120,7 @@ if __name__ == "__main__":
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(f"http://127.0.0.1:{server.server_port}/app/")
-            page.locator("[data-tutorial-skip]").click()
+            start_blank_board(page)
             timeline(page)
             tree(page)
             assert not errors, errors

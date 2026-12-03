@@ -122,11 +122,13 @@ function normalizeHistoryEntry(entry) {
   return { id: entry.id || uid("version"), at: entry.at || board.updatedAt || Date.now(), reason: entry.reason || "Change", label: entry.label || "", board, selection: entry.selection };
 }
 
-export async function loadBoard(id = localStorage.getItem(CURRENT_BOARD_KEY)) {
+export async function loadBoard(id = localStorage.getItem(CURRENT_BOARD_KEY), { createIfMissing = true } = {}) {
   let board = id ? await boardDb.get(id) : null;
   if (!board) {
     const boards = await boardDb.all();
-    board = boards.find((item) => !item.archivedAt) || boards[0] || await createInitialBoard();
+    board = boards.find((item) => !item.archivedAt) || boards[0];
+    if (!board && !createIfMissing) return null;
+    board ||= await createInitialBoard();
   }
   state.board = normalizeBoard(board);
   localStorage.setItem(CURRENT_BOARD_KEY, state.board.id);

@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from canvas_gestures import Handler, point, touch_drag
+from canvas_gestures import start_blank_board, Handler, point, touch_drag
 
 
 def board(page):
@@ -132,7 +132,7 @@ def touch_and_agent_tools(browser, url):
     context = browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
     page = context.new_page()
     page.goto(url)
-    page.locator("[data-tutorial-skip]").tap()
+    start_blank_board(page)
     page.get_by_role("button",name="Draw",exact=True).tap()
     session = context.new_cdp_session(page)
     touch_drag(session,(90,420),(280,505))
@@ -166,7 +166,7 @@ if __name__ == "__main__":
         errors = []
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto(f"http://127.0.0.1:{server.server_port}/app/")
-        page.locator("[data-tutorial-skip]").click()
+        start_blank_board(page)
         drawing(page); spreadsheet(page); agents(page)
         touch_and_agent_tools(browser,page.url)
         assert not errors, errors

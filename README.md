@@ -49,7 +49,8 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Use the inspector to edit descriptions, categories, tags, groups, dimensions, and text. Markdown cards open a full editor with visual and source modes, formatting controls, tables, task lists, quotes, code blocks, links, and keyboard formatting shortcuts.
 - Choose **Capture**, then drag across a region to download a PNG automatically.
 - Open **Export ZIP** and choose **Back up board** for the complete board and its original assets. Choose **Export visible content** to omit hidden items and the contents of collapsed frames.
-- Open **Boards** to create, switch, duplicate, archive, or delete local boards. Restore an exported ZIP as a new board, merge it into the current board, or replace the current board.
+- On your first visit, or from **Boards → New board**, choose a blank canvas, an illustrated starter layout, or a saved card or frame template. Enter a title or keep the suggested one, then select **Create board**. Returning visits reopen your last board.
+- Open **Boards** to switch, duplicate, archive, or delete local boards. Restore an exported ZIP as a new board, merge it into the current board, or replace the current board.
 - Open **Boards → History** to create checkpoints or restore automatically persisted earlier versions after a browser restart.
 - Choose **Find** or press `Ctrl/Cmd+K` to search text, Markdown, descriptions, tags, categories, groups, axes, and connection labels, then jump directly to a result.
 - Open **Board settings** from the toolbar or press **S**. The inspector applies edits as you make them. Select an object to inspect it, or close board settings to return to your selection. Choose one of 20 nine-color palettes. Card, frame, axis, and connection color controls show its swatches. Use **+** beside the swatches to pick a custom color.
@@ -136,6 +137,7 @@ node --test tests/*.test.mjs
 For browser checks, install Python Playwright and Chromium. Set `WHITEBOARD_CHROMIUM` to use an existing Chromium executable.
 
 ```bash
+python tests/browser/new_board.py
 python tests/browser/canvas_gestures.py
 python tests/browser/board_appearance.py
 python tests/browser/templates_and_waypoints.py

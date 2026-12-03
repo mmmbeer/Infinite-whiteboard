@@ -14,6 +14,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def start_blank_board(page):
+    # Older distributions used by the benchmark go straight to the tour.
+    create = page.get_by_role("button", name="Create board", exact=True)
+    tour = page.locator("[data-tutorial-skip]")
+    create.or_(tour).first.wait_for()
+    if create.is_visible():
+        create.click()
+    tour.click()
+
+
 def touch_drag(session, start, end, while_held=None):
     def dispatch(kind, point):
         touches = [{"id": 1, "x": point[0], "y": point[1]}] if point else []
@@ -34,7 +44,7 @@ def point(locator, x_fraction=.5, y_fraction=.5):
 
 def check(page, session, url):
     page.goto(url)
-    page.locator("[data-tutorial-skip]").tap()
+    start_blank_board(page)
     page.evaluate("""async () => {
         const {state, newNode, commit, flushBoardSave} = await import("/js/state.js");
         const {newEdge} = await import("/js/connections.js");

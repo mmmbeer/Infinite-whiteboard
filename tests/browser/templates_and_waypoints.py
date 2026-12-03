@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from canvas_gestures import Handler, point, touch_drag
+from canvas_gestures import start_blank_board, Handler, point, touch_drag
 
 
 def pick(page, name):
@@ -26,7 +26,7 @@ def save_template(page, name):
 
 def check(page, url):
     page.goto(url)
-    page.locator('[data-tutorial-skip]').click()
+    start_blank_board(page)
     page.evaluate("""async () => {
       const {state,newNode,commit,flushBoardSave} = await import('/js/state.js');
       const {assetDb} = await import('/js/database.js');
@@ -134,7 +134,7 @@ def check_touch(browser,url):
     context=browser.new_context(viewport={'width':390,'height':780}, has_touch=True, is_mobile=True)
     page=context.new_page()
     page.goto(url)
-    page.locator('[data-tutorial-skip]').tap()
+    start_blank_board(page)
     page.evaluate("""async () => {
       const {state,newNode,commit,flushBoardSave}=await import('/js/state.js');
       const {newEdge}=await import('/js/connections.js');

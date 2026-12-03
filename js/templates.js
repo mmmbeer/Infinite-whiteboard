@@ -18,12 +18,16 @@ export async function saveTemplate(name, payload = selectedPayload(), settings =
   return record;
 }
 
-export async function insertTemplate(record, point) {
-  const board = state.board;
+export async function restoreTemplateAssets(record) {
   // The template owns its originals even after its source board is deleted.
   for (const asset of record.assets) {
     if (!(await assetDb.get(asset.id))?.blob) await assetDb.put(asset);
   }
+}
+
+export async function insertTemplate(record, point) {
+  const board = state.board;
+  await restoreTemplateAssets(record);
   if (board !== state.board) throw new Error("The board changed. Open Templates on the intended board.");
   return placePayload(record.payload, point, { template: true });
 }

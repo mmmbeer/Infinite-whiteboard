@@ -124,7 +124,7 @@ export function showTutorial({ force = false } = {}) {
   document.body.append(element);
   const reposition = () => active && positionPopover(element, active.target, steps[active.index].placement);
   const onKey = (event) => {
-    if (!active) return;
+    if (!active || document.querySelector("dialog[open]")) return;
     if (!["Escape", "ArrowRight", "ArrowLeft"].includes(event.key)) return;
     event.preventDefault(); event.stopImmediatePropagation();
     if (event.key === "Escape") finish();

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from canvas_gestures import Handler, point
+from canvas_gestures import start_blank_board, Handler, point
 
 
 def drag(page, start, end, button="left"):
@@ -65,7 +65,7 @@ def check_context_event_order(page, card):
 
 
 def check(page):
-    page.locator("[data-tutorial-skip]").click()
+    start_blank_board(page)
     page.evaluate("""async () => {
         const {state, newNode, commit, flushBoardSave} = await import('/js/state.js');
         const {newEdge} = await import('/js/connections.js');

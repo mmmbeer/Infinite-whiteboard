@@ -19,6 +19,7 @@ import { captureRegion } from "./screenshot.js";
 import { addNode, canRedo, canUndo, commit, getNode, loadBoard, onSaveStatus, redo, removeSelected, snapshot, state, subscribe, undo } from "./state.js";
 import { closeContextMenu, openContextMenu, openModal, promptDialog, toast } from "./ui.js";
 import { $, $$, csvList, escapeHtml, isTypingTarget } from "./utils.js";
+import { showNewBoard } from "./new-board.js";
 import { restoreBoardFile, showBoardManager, showSearch } from "./workspace.js";
 import { alignSelection, autoLayoutSelection, distributeSelection, selectionBounds } from "./arrange.js";
 import { reorderSelected, setSelectedState, toggleGroupCollapse, translateSelection } from "./item-actions.js";
@@ -206,7 +207,7 @@ function bindClipboard() {
   viewport.addEventListener("pointerleave", () => { pointer = null; });
   for (const type of ["copy", "cut", "paste"]) {
     document.addEventListener(type, (event) => {
-      if (event.defaultPrevented || !event.clipboardData || isTypingTarget(event.target) || $(".modal-backdrop") || event.target.closest?.(".tutorial-popover")) return;
+      if (event.defaultPrevented || !event.clipboardData || isTypingTarget(event.target) || $(".modal-backdrop, dialog[open]") || event.target.closest?.(".tutorial-popover")) return;
       if (type === "paste") {
         const data = readPasteEvent(event.clipboardData);
         event.preventDefault();
@@ -369,7 +370,7 @@ function bindDragDrop() {
 
 function bindKeyboard() {
   document.addEventListener("keydown", (event) => {
-    if (event.target.closest?.(".modal-backdrop,.context-menu,.tutorial-popover")) return;
+    if (event.target.closest?.(".modal-backdrop,dialog,.context-menu,.tutorial-popover")) return;
     if (inspectedBoard && event.key === "Escape") { event.preventDefault(); closeBoardSettings(); return; }
     if (event.target.closest?.(".board-inspector") && !event.ctrlKey && !event.metaKey) {
       if (!isTypingTarget(event.target) && event.key.toLowerCase() === "s") closeBoardSettings();
@@ -419,10 +420,23 @@ function bindKeyboard() {
 }
 
 async function start() {
-  await loadBoard(); $("#board-title").value = state.board.title;
+  const url = new URL(location.href);
+  const starter = url.searchParams.get("new");
+  const previous = await loadBoard(undefined, { createIfMissing: false });
+  let created;
+  if (!previous || starter !== null) {
+    created = await showNewBoard(starter || "blank");
+    if (!previous && !created) { location.replace("../"); return; }
+    if (starter !== null) {
+      url.searchParams.delete("new");
+      history.replaceState(history.state, "", url);
+    }
+  }
+  $("#board-title").value = state.board.title;
   canvas = new InfiniteCanvas({ onSelection: selectionChanged, onCreate: showCreateMenu, onContext: showBoardContext, onCapture: (region) => captureRegion(region).catch((error) => toast("Capture failed", error.message, "error")), onEditNode: (node) => isDrawing(node) ? showSelectionEditor() : node.type !== "image" && editTextNode(node, () => canvas.refresh("edit")) });
   onSaveStatus((status, error) => { const element = $("#save-status"); element.textContent = status === "saving" ? "Saving locally…" : status === "error" ? "Save failed" : "Saved locally"; element.classList.toggle("saving", status === "saving"); element.classList.toggle("error", status === "error"); element.title = status === "error" ? error?.message || "Local save failed" : ""; });
   bindToolbar(); bindDragDrop(); bindClipboard(); bindKeyboard(); subscribe((reason) => { if (reason === "viewport") return; if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
+  if (created && (created.nodes.length || created.groups.length || created.axes.length)) canvas.fitBoard();
   agentTools = installAgentTools(canvas);
   setTimeout(() => showTutorialOnce(), 420);
   if (!state.board.nodes.length && !state.board.axes.length) toast("Board ready", "Double-click, right-click, or long-press anywhere to create.");

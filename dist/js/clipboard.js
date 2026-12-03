@@ -104,9 +104,8 @@ export function cutSelection(transfer = null) {
   return payload.nodes.length + payload.groups.length + payload.axes.length;
 }
 
-export function placePayload(payload, point, { offset = 0, template = false } = {}) {
+export function copyPayloadItems(payload, point, offset = 0) {
   const sourceBounds = itemBounds(payload);
-  const reason = template ? "Insert template" : "paste";
   const delta = point
     ? { x: point.x - sourceBounds.x, y: point.y - sourceBounds.y }
     : { x: offset, y: offset };
@@ -127,6 +126,12 @@ export function placePayload(payload, point, { offset = 0, template = false } = 
   const edges = payload.edges
     .filter((edge) => nodeMap.has(edge.from) && nodeMap.has(edge.to))
     .map((edge) => ({ ...structuredClone(edge), id: uid("edge"), from: nodeMap.get(edge.from), to: nodeMap.get(edge.to), waypoints: shiftWaypoints(edge.waypoints, delta.x, delta.y) }));
+  return { nodes, groups, axes, edges };
+}
+
+export function placePayload(payload, point, { offset = 0, template = false } = {}) {
+  const { nodes, groups, axes, edges } = copyPayloadItems(payload, point, offset);
+  const reason = template ? "Insert template" : "paste";
   snapshot(reason);
   state.board.groups.push(...groups); state.board.nodes.push(...nodes);
   state.board.axes.push(...axes); state.board.edges.push(...edges);
