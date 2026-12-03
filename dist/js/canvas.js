@@ -205,25 +205,35 @@ export class InfiniteCanvas {
   }
 
   bindContextMenu() {
-    // A release can mount a menu outside the viewport before the browser sends
-    // contextmenu. Track where the press began across both possible event orders.
-    let canvasRightPress = false;
+    // Windows and Linux can deliver contextmenu on opposite sides of pointerup.
+    // Keep the original target until both a stationary release and native cancellation.
     document.addEventListener("pointerdown", event => {
-      canvasRightPress = event.button === 2 && this.viewport.contains(event.target);
+      this.contextPress = event.button === 2 && this.viewport.contains(event.target)
+        ? { down: event, released: false, claimed: false } : null;
     }, true);
     document.addEventListener("keydown", event => {
-      if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) canvasRightPress = false;
+      if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) this.contextPress = null;
     }, true);
-    document.addEventListener("contextmenu", event => {
-      if (canvasRightPress || event.target.closest?.(".context-menu")) {
-        event.preventDefault();
-        return;
+    window.addEventListener("contextmenu", event => {
+      const press = this.contextPress;
+      const onCanvas = this.viewport.contains(event.target);
+      if (!press && !onCanvas && !event.target.closest?.(".context-menu")) return;
+      event.preventDefault();
+      if (!event.defaultPrevented) return;
+      if (press) {
+        press.claimed = true;
+        this.openReleasedContext(press);
+      } else if (onCanvas && !event.ctrlKey) {
+        this.openContext(event);
       }
-      if (this.viewport.contains(event.target)) {
-        event.preventDefault();
-        if (!event.ctrlKey) this.openContext(event);
-      }
-    }, true);
+    }, { capture: true, passive: false });
+  }
+
+  openReleasedContext(press) {
+    if (!press.down || !press.released || !press.claimed) return;
+    const event = press.down;
+    press.down = null;
+    this.openContext(event);
   }
 
   openContext(event) {
@@ -272,6 +282,7 @@ export class InfiniteCanvas {
 
   startPan(event, { clearOnClick = false } = {}) {
     event.preventDefault();
+    const contextPress = event.button === 2 ? this.contextPress : null;
     const controller = new AbortController();
     const options = { signal: controller.signal };
     const view = state.board.viewport; const origin = { x: view.x, y: view.y, cx: event.clientX, cy: event.clientY }; let moved = false;
@@ -289,8 +300,10 @@ export class InfiniteCanvas {
       this.updateCursor();
       if (moved) commit("viewport", false);
       else if (e.type === "pointerup" && !this.isGesturing()) {
-        if (event.button === 2) this.openContext(event);
-        else if (clearOnClick) { state.selected.clear(); state.selectedEdge = null; this.refreshSelection(); }
+        if (contextPress && this.contextPress === contextPress) {
+          contextPress.released = true;
+          this.openReleasedContext(contextPress);
+        } else if (clearOnClick) { state.selected.clear(); state.selectedEdge = null; this.refreshSelection(); }
       }
       this.cancelLongPress();
     };

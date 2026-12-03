@@ -1,6 +1,6 @@
 import { tool } from "./icons.js";
 import { activeSkill, arrangeTree, togglePrerequisites } from "./skill-tree.js";
-import { InfiniteCanvas } from "./canvas.js";
+import { InfiniteCanvas } from "./canvas.js?v=a374053dead9";
 import { newTimelineFields, readTimelineFields } from "./timeline-controls.js";
 import { createAxis } from "./axes.js";
 import { copySelection, cutSelection, duplicateSelection, pasteSelection, readPasteEvent } from "./clipboard.js";
