@@ -68,12 +68,7 @@ export class InfiniteCanvas {
     this.viewport.addEventListener("pointerdown", (event) => this.pointerDown(event));
     this.viewport.addEventListener("wheel", (event) => this.wheel(event), { passive: false });
     this.viewport.addEventListener("dblclick", (event) => this.doubleClick(event));
-    this.viewport.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-      // Mouse contextmenu can fire on press or release depending on the platform.
-      // A secondary-button gesture opens its menu on release, after drag detection.
-      if (!this.secondaryGesture && !event.ctrlKey) this.openContext(event);
-    });
+    this.bindContextMenu();
     this.viewport.addEventListener("pointercancel", () => this.cancelDrag());
     this.bindMinimap();
     new ResizeObserver(() => this.queueMinimapUpdate()).observe(this.viewport);
@@ -209,6 +204,28 @@ export class InfiniteCanvas {
     this.updateCursor();
   }
 
+  bindContextMenu() {
+    // A release can mount a menu outside the viewport before the browser sends
+    // contextmenu. Track where the press began across both possible event orders.
+    let canvasRightPress = false;
+    document.addEventListener("pointerdown", event => {
+      canvasRightPress = event.button === 2 && this.viewport.contains(event.target);
+    }, true);
+    document.addEventListener("keydown", event => {
+      if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) canvasRightPress = false;
+    }, true);
+    document.addEventListener("contextmenu", event => {
+      if (canvasRightPress || event.target.closest?.(".context-menu")) {
+        event.preventDefault();
+        return;
+      }
+      if (this.viewport.contains(event.target)) {
+        event.preventDefault();
+        if (!event.ctrlKey) this.openContext(event);
+      }
+    }, true);
+  }
+
   openContext(event) {
     const target = this.contextTarget(event.target);
     const point = this.screenToWorld({ x: event.clientX, y: event.clientY });
@@ -255,7 +272,6 @@ export class InfiniteCanvas {
 
   startPan(event, { clearOnClick = false } = {}) {
     event.preventDefault();
-    if (event.button === 2) this.secondaryGesture = true;
     const controller = new AbortController();
     const options = { signal: controller.signal };
     const view = state.board.viewport; const origin = { x: view.x, y: view.y, cx: event.clientX, cy: event.clientY }; let moved = false;
@@ -276,7 +292,6 @@ export class InfiniteCanvas {
         if (event.button === 2) this.openContext(event);
         else if (clearOnClick) { state.selected.clear(); state.selectedEdge = null; this.refreshSelection(); }
       }
-      if (event.button === 2) setTimeout(() => { this.secondaryGesture = false; }, 0);
       this.cancelLongPress();
     };
     document.addEventListener("pointermove", move, options);
