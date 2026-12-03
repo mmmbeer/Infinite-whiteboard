@@ -1,3 +1,4 @@
+import { showTableImport } from "./table-dialog.js";
 import { shiftWaypoints } from "./waypoint-data.js";
 import { detachNodeFromAxis } from "./axis-bindings.js";
 import { addNode, commit, snapshot, state } from "./state.js";
@@ -46,7 +47,11 @@ export function readPasteEvent(transfer) {
       if (file) images.push(file);
     }
   }
-  return { images, text: transfer.getData("text/plain"), uri: transfer.getData("text/uri-list") };
+  const csv = transfer.getData("text/csv"), tsv = transfer.getData("text/tab-separated-values");
+  const text = tsv || csv || transfer.getData("text/plain");
+  const delimiter = tsv ? "\t" : csv ? "," : null;
+  const table = Boolean(delimiter) || /<table\b/i.test(transfer.getData("text/html")) && /[\t\n]/.test(text);
+  return { images, text, delimiter, table, uri: transfer.getData("text/uri-list") };
 }
 
 async function readSystemClipboard() {
@@ -57,7 +62,11 @@ async function readSystemClipboard() {
       for (const item of await system.read()) {
         const imageType = item.types.find((type) => type.startsWith("image/"));
         if (imageType) data.images.push(await item.getType(imageType));
-        else if (item.types.includes("text/plain")) data.text = await (await item.getType("text/plain")).text();
+        if (item.types.includes("text/plain")) data.text = await (await item.getType("text/plain")).text();
+        for (const [type, delimiter] of [["text/csv", ","], ["text/tab-separated-values", "\t"]]) {
+          if (item.types.includes(type)) { data.text = await (await item.getType(type)).text(); data.delimiter = delimiter; data.table = true; }
+        }
+        if (item.types.includes("text/html") && /[\t\n]/.test(data.text)) data.table ||= /<table\b/i.test(await (await item.getType("text/html")).text());
         if (item.types.includes("text/uri-list")) data.uri = await (await item.getType("text/uri-list")).text();
       }
       return data;
@@ -141,6 +150,9 @@ export async function pasteSelection(point = null, data = null, externalPoint = 
   if (!data) return clipboard ? pastePayload(clipboard, point) : 0;
 
   const place = externalPoint || { x: 0, y: 0 };
+  if (data.table || (data.text.includes("\t") && !data.uri && !data.text.trimStart().startsWith("{"))) {
+    return showTableImport(data.text, data.delimiter || "\t", place, "Imported timeline", board);
+  }
   if (data.images.length) return importFiles(data.images, place, { announce: false });
   const text = data.text;
   if (text.trimStart().startsWith("{")) {

@@ -22,7 +22,7 @@ export function selectAndDrag(event, item, canvas, branch = false) {
   const isNode = board.nodes.includes(item);
   const control = event.target.closest("a,button,input,select,textarea,[contenteditable=true]");
   const canDrag = ["multi", "select"].includes(state.tool) && (branch || (!control &&
-    (!isNode || state.selected.size > 1 || state.tool === "multi" || event.target.closest(".node-bar, [data-style=frameless] .node-image"))));
+    (!isNode || state.selected.size > 1 || state.tool === "multi" || event.target.closest(".node-bar, [data-style=frameless] .node-image, [data-style=drawing]"))));
   if (!canDrag && !(toggle && wasSelected)) return;
   if (canDrag) event.preventDefault();
 
@@ -102,7 +102,7 @@ export function selectAndDrag(event, item, canvas, branch = false) {
       const axis = board.axes.find(axis => axis.id === node.axisBinding?.axisId);
       if (axis?.mode === "date" && !ids.has(axis.id)) moveDatedNode(node, axis, { x: delta.dx, y: delta.dy }, board.nodes);
     }
-    if (!branch && isNode && !item.axisBinding?.laneId && state.selected.size === 1 && board.settings.axisSnap !== false && (delta.dx || delta.dy)) {
+    if (!branch && isNode && item.type !== "drawing" && !item.axisBinding?.laneId && state.selected.size === 1 && board.settings.axisSnap !== false && (delta.dx || delta.dy)) {
       const target = findAxisAttachment(item, 28 / board.viewport.zoom);
       if (target) attachNodeToAxis(item, target.axis, target.value, true);
     }

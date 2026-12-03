@@ -1,3 +1,4 @@
+import { isDrawing } from "./drawing.js";
 import { bindWaypointFields, waypointFields } from "./waypoint-editor.js";
 import { chooseIcon, iconControl } from "./board-icons.js";
 import { nameTemplate } from "./templates.js";
@@ -70,6 +71,12 @@ const groupTool = (label = "Group selection") => tool("Group", label, "data-fram
 const ungroupTool = () => tool("Ungroup", "Ungroup selection", "data-unframe-selection");
 
 function nodeInspector(node) {
+  if (isDrawing(node)) {
+    return inspectorHead(node.shape === "freehand" ? "Freehand stroke" : "Shape", isEffectivelyLocked(node)) +
+      section(toolsRow("Organize", templateTool() + groupTool()), frameMembership([node])) +
+      section(field("Title", "title", node.title), node.shape === "freehand" ? "" : field("Label", "content", node.content),
+        field("Description", "description", node.description, true), size(node), color(node), metadata(node));
+  }
   const axis = state.board.axes.find(a => a.id === node.axisBinding?.axisId);
   const axes = [["", axis ? "Detach from axis" : "Not attached"], ...state.board.axes.filter(a => !a.hidden && a.mode !== "ruler").map(a => [a.id, a.label])];
   const trace = activeSkill() === node.id;

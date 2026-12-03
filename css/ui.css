@@ -561,3 +561,19 @@
   .board-inspector .setting-toggle, .frame-style-choice { min-height: 36px; }
   .board-inspector .field :is(input, select), .frame-inspector .field :is(input, select) { min-height: 36px; }
 }
+
+.table-import { display: grid; gap: 12px; }
+.table-import .field[hidden] { display: none; }
+.agent-editor { display: grid; gap: 9px; }
+.agent-editor [data-copy] { justify-self: start; }
+.agent-editor textarea { font-family: monospace; }
+.agent-editor p:empty { display: none; }
+.table-mapping { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 12px; }
+.table-mapping .field { min-width: 0; margin: 0; }
+.table-mapping select { width: 100%; min-width: 0; }
+.table-preview { overflow-x: auto; }
+.table-preview table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.table-preview caption { text-align: left; font-weight: 650; padding-bottom: 5px; }
+.table-preview :is(th,td) { max-width: 15em; overflow-wrap: anywhere; text-align: left; vertical-align: top; padding: 4px; border-bottom: 1px solid var(--line); }
+.table-status { font-size: 12px; margin: 0; }
+.table-status:empty { display: none; }

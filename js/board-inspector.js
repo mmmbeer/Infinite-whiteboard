@@ -4,7 +4,7 @@ import { tool } from "./icons.js";
 import { renderRulerControls } from "./ruler-controls.js";
 import { state, snapshot, commit } from "./state.js";
 
-export function renderBoardInspector(root, { close, tour, refresh, viewCenter }, rulerOpen) {
+export function renderBoardInspector(root, { close, tour, refresh, viewCenter, agentEditor }, rulerOpen) {
   const settings = state.board.settings;
   const sheet = document.createElement("div");
   sheet.className = "property-sheet compact-inspector board-inspector";
@@ -30,10 +30,11 @@ export function renderBoardInspector(root, { close, tour, refresh, viewCenter },
         <input type="number" min="2" max="30" step="1" required data-setting="snapDistance" value="${Number(settings.snapDistance) || 8}"></label>
     </section>
     <details class="board-ruler"${rulerOpen ? " open" : ""}><summary>Canvas ruler</summary></details>
-    <footer class="property-section">${tool("CircleHelp", "Replay tutorial", "data-open-tutorial", true)}</footer>`;
+    <footer class="property-section">${tool("SquareCode", "Agent editing", "data-agent-editor", true)}${tool("CircleHelp", "Replay tutorial", "data-open-tutorial", true)}</footer>`;
   root.replaceChildren(sheet);
   sheet.querySelector("[data-close]").onclick = close;
   sheet.querySelector("[data-open-tutorial]").onclick = tour;
+  sheet.querySelector("[data-agent-editor]").onclick = agentEditor;
   sheet.addEventListener("keydown", event => {
     if (event.key === "Enter" && event.target.matches('input[type="number"], input[type="date"]')) {
       event.preventDefault();

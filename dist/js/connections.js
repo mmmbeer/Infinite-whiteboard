@@ -28,8 +28,8 @@ export function newEdge(from, to, fromAnchor = "e", toAnchor = "w") {
   return { id: uid("edge"), from, to, fromAnchor, toAnchor, waypoints: [], label: "", category: "", tags: [], color: paletteFor(state.board?.settings).colors[1], style: "solid", direction: "forward", connectionType: "inherit", locked: false, hidden: false };
 }
 
-function duplicatePath(candidate) {
-  return state.board.edges.some((edge) => edge.id !== candidate.id
+export function duplicatePath(candidate, edges = state.board.edges) {
+  return edges.some((edge) => edge.id !== candidate.id
     && ["from", "to", "fromAnchor", "toAnchor"].every((key) => edge[key] === candidate[key])
     && ["fromOffset", "toOffset"].every((key) => (edge[key] ?? .5) === (candidate[key] ?? .5)));
 }

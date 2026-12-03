@@ -119,7 +119,7 @@ async function hydrateHistory(boardId) {
 function normalizeHistoryEntry(entry) {
   const board = entry?.board || entry;
   if (!board?.id) return null;
-  return { id: entry.id || uid("version"), at: entry.at || board.updatedAt || Date.now(), reason: entry.reason || "Change", label: entry.label || "", board };
+  return { id: entry.id || uid("version"), at: entry.at || board.updatedAt || Date.now(), reason: entry.reason || "Change", label: entry.label || "", board, selection: entry.selection };
 }
 
 export async function loadBoard(id = localStorage.getItem(CURRENT_BOARD_KEY)) {
@@ -194,8 +194,18 @@ export function subscribe(listener) { listeners.add(listener); return () => list
 export function notify(reason = "update") { listeners.forEach((listener) => listener(reason)); }
 export function canUndo() { return history.length > 0; }
 export function canRedo() { return future.length > 0; }
-export function snapshot(reason = "Change", label = "") {
-  history.push({ id: uid("version"), at: Date.now(), reason, label, board: structuredClone(state.board) });
+function selectionSnapshot() {
+  return { ids: [...state.selected], edge: state.selectedEdge };
+}
+function restoreSelection(saved) {
+  if (saved) { state.selected = new Set(saved.ids); state.selectedEdge = saved.edge; }
+  const ids = new Set([...state.board.nodes, ...state.board.groups, ...state.board.axes].map(i => i.id));
+  for (const id of state.selected) if (!ids.has(id)) state.selected.delete(id);
+  if (state.selectedEdge && !state.board.edges.some(e => e.id === state.selectedEdge)) state.selectedEdge = null;
+}
+
+export function snapshot(reason = "Change", label = "", { selection = false } = {}) {
+  history.push({ id: uid("version"), at: Date.now(), reason, label, selection: selection ? selectionSnapshot() : undefined, board: structuredClone(state.board) });
   if (history.length > 80) history.shift();
   future.length = 0;
   persistHistory();
@@ -217,15 +227,15 @@ export function commit(reason = "update", record = true) {
 export function undo() {
   const previous = history.pop();
   if (!previous) return false;
-  future.push({ id: uid("version"), at: Date.now(), reason: "Redo point", board: structuredClone(state.board) });
-  state.board = normalizeBoard(structuredClone(previous.board));
+  future.push({ id: uid("version"), at: Date.now(), reason: "Redo point", selection: previous.selection && selectionSnapshot(), board: structuredClone(state.board) });
+  state.board = normalizeBoard(structuredClone(previous.board)); restoreSelection(previous.selection);
   saveListener("saving"); scheduleSave(state.board); persistHistory(); notify("history"); return true;
 }
 export function redo() {
   const next = future.pop();
   if (!next) return false;
-  history.push({ id: uid("version"), at: Date.now(), reason: "Undo point", board: structuredClone(state.board) });
-  state.board = normalizeBoard(structuredClone(next.board));
+  history.push({ id: uid("version"), at: Date.now(), reason: "Undo point", selection: next.selection && selectionSnapshot(), board: structuredClone(state.board) });
+  state.board = normalizeBoard(structuredClone(next.board)); restoreSelection(next.selection);
   saveListener("saving"); scheduleSave(state.board); persistHistory(); notify("history"); return true;
 }
 
