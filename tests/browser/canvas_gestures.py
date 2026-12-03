@@ -48,6 +48,18 @@ def check(page, session, url):
         await flushBoardSave();
     }""")
     page.reload()
+    canvas_menu = page.get_by_role("menu", name="Canvas actions")
+    session.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 165, "y": 495}]})
+    expect(canvas_menu).to_be_visible()
+    session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    expect(canvas_menu).to_be_visible()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    canvas_menu.get_by_role("menuitem", name="Text card", exact=True).tap()
+    editor = page.get_by_role("dialog", name="Create text card")
+    expect(editor).to_be_visible()
+    expect(canvas_menu).to_have_count(0)
+    editor.get_by_role("button", name="Cancel").tap()
+
     first = page.locator('.board-node[data-id="a"]')
     second = page.locator('.board-node[data-id="b"]')
     page.locator('[data-tool="multi"]').tap()

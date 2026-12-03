@@ -247,10 +247,10 @@ export class InfiniteCanvas {
   }
 
   openContext(event) {
-    const target = this.contextTarget(event.target);
-    const point = this.screenToWorld({ x: event.clientX, y: event.clientY });
-    if (target) this.onContext?.({ ...target, x: event.clientX, y: event.clientY, point });
-    else this.onCreate(point);
+    this.cancelLongPress();
+    const target = this.contextTarget(event.target) || { type: "canvas" };
+    const screen = { x: event.clientX, y: event.clientY };
+    this.onContext?.({ ...target, ...screen, point: this.screenToWorld(screen) });
   }
 
   pointerDown(event) {
@@ -284,11 +284,8 @@ export class InfiniteCanvas {
     if (interactive) return;
     if (state.tool === "capture") return this.startCapture(event);
     const wantsMarquee = event.pointerType !== "touch" || state.tool === "multi" || event.shiftKey || event.ctrlKey || event.metaKey;
-    if (wantsMarquee) {
-      if (event.pointerType === "touch") this.startLongPress(event, () => this.onCreate(this.screenToWorld({ x: event.clientX, y: event.clientY })));
-      return this.startSelection(event);
-    }
-    if (event.pointerType === "touch") this.startLongPress(event, () => this.onCreate(this.screenToWorld({ x: event.clientX, y: event.clientY })));
+    if (event.pointerType === "touch") this.startLongPress(event, () => this.openContext(event));
+    if (wantsMarquee) return this.startSelection(event);
     this.startPan(event, { clearOnClick: true });
   }
 

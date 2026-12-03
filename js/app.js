@@ -55,22 +55,36 @@ async function createText(point, type = "text") {
 
 function chooseUpload(point) { pendingImportPoint = point; $("#file-input").click(); }
 
-function showCreateMenu(point = canvas.viewportCenter()) {
-  const content = document.createElement("div"); content.className = "create-menu";
-  content.innerHTML = `<button class="create-choice" data-create="text"><strong>Text card</strong><span>A quick editable note.</span></button><button class="create-choice" data-create="markdown"><strong>Markdown card</strong><span>Headings, emphasis, lists, and links.</span></button><button class="create-choice" data-create="upload"><strong>Upload assets</strong><span>Images, text, or Markdown files.</span></button><button class="create-choice" data-create="paste"><strong>Paste here</strong><span>Screenshot, text, URL, or copied board items.</span></button><button class="create-choice" data-create="ruler"><strong>Timeline ruler</strong><span>Measure this part of the board using the canvas scale.</span></button><button class="create-choice" data-create="axis"><strong>Event timeline or custom axis</strong><span>Set a separate range for dated events, eras, or values.</span></button><button class="create-choice" data-create="frame"><strong>Empty frame</strong><span>A resizable section for nested content.</span></button>`;
-  const modal = openModal({ title: "Create on board", content });
-  content.addEventListener("click", (event) => {
-    const choice = event.target.closest("[data-create]")?.dataset.create; if (!choice) return; modal.close();
-    if (choice === "text" || choice === "markdown") createText(point, choice);
-    if (choice === "paste") pasteItems(point);
-    if (choice === "upload") chooseUpload(point);
-    if (choice === "ruler") {
+function creationActions(point) {
+  return [
+    { id: "text", label: "Text card", detail: "A quick editable note.", action: () => createText(point) },
+    { id: "markdown", label: "Markdown card", detail: "Headings, emphasis, lists, and links.", action: () => createText(point, "markdown") },
+    { id: "upload", label: "Upload assets", detail: "Images, text, or Markdown files.", action: () => chooseUpload(point) },
+    { id: "paste", label: "Paste here", detail: "Screenshot, text, URL, or copied board items.", action: () => pasteItems(point) },
+    { id: "ruler", label: "Timeline ruler", detail: "Measure this part of the board using the canvas scale.", action: () => {
       createAxis({ ...point, mode: "ruler", label: "Timeline ruler", orientation: state.board.settings.ruler.orientation, length: 720 });
       canvas.refresh("ruler");
-    }
-    if (choice === "axis") showAxisDialog(point);
-    if (choice === "frame") { createGroup([], "New frame", point); canvas.refresh("group"); }
-  });
+    } },
+    { id: "axis", label: "Event timeline or custom axis", detail: "Set a separate range for dated events, eras, or values.", action: () => showAxisDialog(point) },
+    { id: "frame", label: "Empty frame", detail: "A resizable section for nested content.", action: () => {
+      createGroup([], "New frame", point);
+      canvas.refresh("group");
+    } },
+  ];
+}
+
+function showCreateMenu(point = canvas.viewportCenter()) {
+  const content = document.createElement("div");
+  content.className = "create-menu";
+  const modal = openModal({ title: "Create on board", content });
+  for (const { id, label, detail, action } of creationActions(point)) {
+    const button = document.createElement("button");
+    button.className = "create-choice";
+    button.dataset.create = id;
+    button.innerHTML = `<strong>${escapeHtml(label)}</strong><span>${escapeHtml(detail)}</span>`;
+    button.onclick = () => { modal.close(); action(); };
+    content.append(button);
+  }
 }
 
 function showAxisDialog(point = canvas.viewportCenter()) {
@@ -221,7 +235,11 @@ function showShortcuts() {
   openModal({ title: "Keyboard & touch controls", content, actions: [{ label: "Close", className: "primary", onClick: () => true }] });
 }
 
-function showItemContext({ type, id, x, y, point }) {
+function showBoardContext({ type, id, x, y, point }) {
+  if (type === "canvas") {
+    openContextMenu({ x, y, label: "Canvas actions", items: creationActions(point) });
+    return;
+  }
   if (type === "edge") { state.selected.clear(); state.selectedEdge = id; }
   else if (!state.selected.has(id)) { state.selected.clear(); state.selected.add(id); state.selectedEdge = null; }
   canvas.refreshSelection();
@@ -360,7 +378,7 @@ function bindKeyboard() {
 
 async function start() {
   await loadBoard(); $("#board-title").value = state.board.title;
-  canvas = new InfiniteCanvas({ onSelection: selectionChanged, onCreate: showCreateMenu, onContext: showItemContext, onCapture: (region) => captureRegion(region).catch((error) => toast("Capture failed", error.message, "error")), onEditNode: (node) => node.type !== "image" && editTextNode(node, () => canvas.refresh("edit")) });
+  canvas = new InfiniteCanvas({ onSelection: selectionChanged, onCreate: showCreateMenu, onContext: showBoardContext, onCapture: (region) => captureRegion(region).catch((error) => toast("Capture failed", error.message, "error")), onEditNode: (node) => node.type !== "image" && editTextNode(node, () => canvas.refresh("edit")) });
   onSaveStatus((status, error) => { const element = $("#save-status"); element.textContent = status === "saving" ? "Saving locally…" : status === "error" ? "Save failed" : "Saved locally"; element.classList.toggle("saving", status === "saving"); element.classList.toggle("error", status === "error"); element.title = status === "error" ? error?.message || "Local save failed" : ""; });
   bindToolbar(); bindDragDrop(); bindClipboard(); bindKeyboard(); subscribe((reason) => { if (reason === "viewport") return; if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
   setTimeout(() => showTutorialOnce(), 420);
