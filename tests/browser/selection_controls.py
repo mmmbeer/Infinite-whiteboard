@@ -149,7 +149,7 @@ def check(page):
 
     # Nest the frame, rotate once, and verify both frames, cards, and the path endpoint follow.
     sheet.get_by_role('button', name='Group selection', exact=True).click()
-    sheet.get_by_role('button', name='Group selection', exact=True).click()
+    sheet.get_by_role('button', name='Wrap in a new frame', exact=True).click()
     groups = board(page)['groups']
     before = board(page)['nodes']
     assert len(groups) == 2

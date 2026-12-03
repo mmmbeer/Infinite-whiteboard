@@ -24,18 +24,21 @@ def aligned(page, direction):
 
 def configure(page, orientation="x", preset="number"):
     page.get_by_role("button", name="Canvas ruler settings", exact=True).click()
-    modal = page.get_by_role("dialog", name="Canvas ruler")
-    modal.get_by_label("Orientation").select_option(orientation)
-    modal.get_by_label("Scale preset").select_option(preset)
+    panel = page.locator("#inspector .board-inspector")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    panel.get_by_label("Orientation").select_option(orientation)
+    panel.get_by_label("Scale preset").select_option(preset)
     if preset == "number":
-        modal.get_by_role("button", name="Set anchor at view center").click()
-        modal.get_by_label("Board px per unit").fill("0")
-        modal.get_by_role("button", name="Apply scale").click()
-        expect(modal).to_be_visible()
-        modal.get_by_label("Board px per unit").fill("12")
-        modal.get_by_label("Value at anchor").fill("-100")
-    modal.get_by_role("button", name="Apply scale").click()
-    expect(modal).to_have_count(0)
+        panel.get_by_role("button", name="Set anchor at view center").click()
+        spacing = panel.get_by_label("Board px per unit")
+        spacing.fill("0")
+        spacing.press("Tab")
+        assert not spacing.evaluate("el => el.validity.valid")
+        assert board(page)["settings"]["ruler"]["spacing"] > 0
+        spacing.fill("12")
+        panel.get_by_label("Value at anchor").fill("-100")
+    panel.get_by_role("button", name="Close board settings").click()
+    expect(panel).to_have_count(0)
 
 
 def exercise(page, url):
@@ -74,7 +77,7 @@ def exercise(page, url):
     aligned(page, "y")
     page.get_by_role("button", name="Canvas ruler settings", exact=True).click()
     page.get_by_label("Show canvas ruler").uncheck()
-    page.get_by_role("button", name="Apply scale").click()
+    page.get_by_role("button", name="Close board settings").click()
     expect(pinned).to_be_hidden()
     expect(obj.locator(".major").first).to_be_visible()
     page.keyboard.press("Control+z")

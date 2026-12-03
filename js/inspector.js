@@ -86,13 +86,23 @@ function nodeInspector(node) {
 function groupInspector(group) {
   const invalid = descendantGroupIds(group.id); invalid.add(group.id);
   const parents = [["", "Top level"], ...state.board.groups.filter(g => !invalid.has(g.id) && !g.hidden).map(g => [g.id, g.title])];
+  const styles = frameStyles.map(([id, name]) => {
+    const preview = frameAppearance({ frameStyle: id, parentId: group.parentId });
+    return `<label class="frame-style-choice">
+      <input type="radio" name="frame-style" data-field="frameStyle" value="${id}" ${frameAppearance(group).id === id ? "checked" : ""}>
+      <i aria-hidden="true" style="--line-style:${preview.line};--width:${Math.min(3, preview.width)}px;--radius:${preview.radius / 3}px;--tint:${preview.tint}%"></i>
+      <span>${escapeHtml(name)}</span></label>`;
+  }).join("");
   return inspectorHead("Frame", isEffectivelyLocked(group)) +
-    section(toolsRow("Frame", groupTool() + ungroupTool() + tool(group.collapsed ? "ChevronsUpDown" : "ChevronsDownUp",
-      group.collapsed ? "Expand frame" : "Collapse frame", "data-group-collapse"))) +
+    section(toolsRow("Organize", groupTool("Wrap in a new frame") + ungroupTool() + tool(group.collapsed ? "ChevronsUpDown" : "ChevronsDownUp",
+      group.collapsed ? "Expand frame" : "Collapse frame", "data-group-collapse")),
+      selectField("Parent frame", "parentId", parents, group.parentId)) +
     section(field("Title", "title", group.title), field("Description", "description", group.description, true)) +
-    section(row(selectField("Frame style", "frameStyle", frameStyles, frameAppearance(group).id),
-      selectField("Parent frame", "parentId", parents, group.parentId)), color(group), size(group),
-      `<label class="check-field"><input type="checkbox" data-group-fixed ${group.manualSize ? "checked" : ""}> Fixed frame size</label>`, metadata(group));
+    section(`<form class="frame-style-form"><fieldset class="frame-style-options"><legend>Frame style</legend><div>${styles}</div></fieldset></form>`, color(group)) +
+    section(`<label class="field"><span>Sizing</span><select data-group-fixed>
+      <option value="fit" ${group.manualSize ? "" : "selected"}>Fit to contents</option>
+      <option value="fixed" ${group.manualSize ? "selected" : ""}>Fixed size</option></select></label>`,
+      size(group), metadata(group));
 }
 
 function axisInspector(axis) {
@@ -172,7 +182,7 @@ function bindItemFields(root, item, kind, onChange, rerender) {
       });
       return;
     }
-    const discrete = control.tagName === "SELECT" || control.type === "color";
+    const discrete = control.tagName === "SELECT" || control.type === "color" || control.type === "radio";
     let editing = false;
     control.addEventListener("blur", () => { editing = false; });
     control.addEventListener(discrete ? "change" : "input", () => {
@@ -198,9 +208,14 @@ function bindItemFields(root, item, kind, onChange, rerender) {
         item.axisBinding[key === "w" ? "baseW" : "baseH"] = value;
         reflowAxis(item.axisBinding.axisId);
       } else item[key] = value || (["groupId", "parentId"].includes(key) ? null : value);
-      if (kind === "axis") { item.step = Math.max(0.0001, Number(item.step) || 1); if (item.max <= item.min) item.max = item.min + item.step; reflowAxis(item.id); } if (kind === "group" && ["w", "h"].includes(key)) item.manualSize = true;
+      if (kind === "axis") { item.step = Math.max(0.0001, Number(item.step) || 1); if (item.max <= item.min) item.max = item.min + item.step; reflowAxis(item.id); }
+      if (kind === "group" && ["w", "h"].includes(key)) {
+        item.manualSize = true;
+        root.querySelector("[data-group-fixed]").value = "fixed";
+      }
+      if (kind === "group" && key === "color") root.style.setProperty("--preview-color", item.color);
       commit("inspector", false); onChange();
-      if (["groupId", "axisId", "mode", "orientation", "from", "to"].includes(key)) rerender?.();
+      if (["groupId", "parentId", "axisId", "mode", "orientation", "from", "to"].includes(key)) rerender?.();
     });
   });
 }
@@ -240,7 +255,9 @@ export function renderInspector(root, onChange, actions) {
   const item = edge || selected.item;
   const kind = edge ? "edge" : selected.kind;
   const content = document.createElement("div");
-  content.className = !bulk && kind === "node" ? "property-sheet card-inspector" : "property-sheet";
+  content.className = "property-sheet";
+  if (!bulk && ["node", "group"].includes(kind)) content.classList.add("compact-inspector", kind === "node" ? "card-inspector" : "frame-inspector");
+  if (kind === "group") content.style.setProperty("--preview-color", item.color || "#cbd2d0");
   content.innerHTML = bulk ? bulkInspector(items) : edge ? edgeInspector(edge) : kind === "node" ? nodeInspector(item) : kind === "group" ? groupInspector(item) : axisInspector(item);
   root.replaceChildren(content);
   bindColorPicker(content);
@@ -275,12 +292,12 @@ export function renderInspector(root, onChange, actions) {
     control.disabled = true;
     control.title = "The start and end dates set this dimension.";
   }
-  bindItemFields(root, item, kind, onChange, rerender);
+  bindItemFields(content, item, kind, onChange, rerender);
   bind("[data-clean-children]", () => { cleanChildren(item.id); onChange(); });
   root.querySelector("[data-tree]")?.addEventListener("click", () => { arrangeTree(); onChange(); });
   root.querySelector("[data-trace]")?.addEventListener("click", () => { togglePrerequisites(item.id); onChange(); rerender(); });
   bindTimelineControls(root, item, kind, onChange, rerender);
-  root.querySelector("[data-group-fixed]")?.addEventListener("change", (event) => { snapshot(); item.manualSize = event.target.checked; commit("frame-size", false); onChange(); rerender(); });
+  root.querySelector("[data-group-fixed]")?.addEventListener("change", (event) => { snapshot(); item.manualSize = event.target.value === "fixed"; commit("frame-size", false); onChange(); rerender(); });
   root.querySelector("[data-group-collapse]")?.addEventListener("click", () => { snapshot(); item.collapsed = !item.collapsed; commit("group-collapse", false); onChange(); rerender(); });
   root.querySelector("[data-axis-snap]")?.addEventListener("change", (event) => { snapshot(); item.axisBinding.snap = event.target.checked; commit("axis-binding", false); onChange(); });
   $("[data-edit-markdown]", root)?.addEventListener("click", () => editTextNode(item, () => { onChange(); rerender(); }));

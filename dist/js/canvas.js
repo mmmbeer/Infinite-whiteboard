@@ -120,14 +120,14 @@ export class InfiniteCanvas {
       this.syncSelection();
       renderEdges(this.edgesLayer, this.preview);
       this.paintTrace();
-      this.onSelection?.();
+      this.onSelection?.(reason);
       return;
     }
     renderGroups(this.groupsLayer); renderAxes(this.axesLayer); renderEdges(this.edgesLayer, this.preview);
     this.paintRulers();
     this.minimapCache = null;
     this.renderVisibleNodes(true); this.world.classList.toggle("connect-mode", state.tool === "connect");
-    this.queueMinimapUpdate(); if (!["inspector-live", "transform-live"].includes(reason)) this.onSelection?.();
+    this.queueMinimapUpdate(); if (!["inspector-live", "transform-live"].includes(reason)) this.onSelection?.(reason);
   }
   paintTrace() {
     if (!this.trace && !this.wasTracing) return;

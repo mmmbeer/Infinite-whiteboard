@@ -3,6 +3,7 @@ import functools
 import http.server
 import math
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -62,8 +63,8 @@ def check_size_fields(sheet):
     assert abs(centers[0] - centers[1]) <= 1
 
 
-def check_card_fields(sheet):
-    errors = sheet.locator('.card-inspector').evaluate("""panel => {
+def check_compact_fields(sheet):
+    errors = sheet.locator('.compact-inspector').evaluate("""panel => {
       const errors = [];
       for (const field of panel.querySelectorAll('.field')) {
         const control = field.querySelector(':scope > :is(input, select, textarea, .color-picker, .markdown-inspector-preview)');
@@ -89,16 +90,25 @@ def check_card_fields(sheet):
 
 def check_frame_styles(page):
     frame = page.locator('.group-box.selected')
-    selector = page.locator('#inspector').get_by_label('Frame style')
-    expect(selector).to_have_value('classic')
+    sheet = page.locator('#inspector')
+    selector = sheet.get_by_role('group', name='Frame style')
+    expect(selector.locator('input:checked')).to_have_value('classic')
+    check_compact_fields(sheet)
+    check_size_fields(sheet)
+    expect(sheet.get_by_label('Sizing')).to_have_value('fit')
+    width = sheet.get_by_label('Width', exact=True)
+    width.fill(str(round(frame.bounding_box()['width']) + 20))
+    expect(sheet.get_by_label('Sizing')).to_have_value('fixed')
+    sheet.get_by_label('Sizing').select_option('fit')
+
     expected = {'classic': 'dashed', 'outline': 'solid', 'rounded': 'solid',
                 'double': 'double', 'wash': 'none', 'label': 'none'}
-    expect(selector.locator('option')).to_have_count(len(expected))
+    expect(selector.get_by_role('radio')).to_have_count(len(expected))
     original = frame.bounding_box()
     cards = positions(page)
     previews = set()
     for style, line in expected.items():
-        selector.select_option(style)
+        selector.locator(f'input[value="{style}"]').check()
         expect(frame).to_have_attribute('data-frame-style', style)
         assert frame.evaluate("e => getComputedStyle(e, '::before').borderTopStyle") == line
         assert frame.bounding_box() == original
@@ -113,9 +123,9 @@ def check_frame_styles(page):
     assert len(previews) == len(expected)
     assert positions(page) == cards
     page.locator('#undo-btn').click()
-    expect(selector).to_have_value('wash')
+    expect(selector.locator('input:checked')).to_have_value('wash')
     page.locator('#redo-btn').click()
-    expect(selector).to_have_value('label')
+    expect(selector.locator('input:checked')).to_have_value('label')
     page.evaluate("async () => (await import('/js/state.js')).flushBoardSave()")
     page.reload()
     expect(page.locator('.group-box')).to_have_attribute('data-frame-style', 'label')
@@ -127,19 +137,35 @@ def desktop(page, url):
     image = page.locator('[data-id=n3].board-node')
     sheet = page.locator('#inspector')
     page.get_by_label('Open board settings').click()
-    settings = page.get_by_role('dialog', name='Board settings')
-    expect(settings.locator('[data-board-palette] option')).to_have_count(20)
-    expect(settings.locator('[data-node-style] option')).to_have_count(8)
+    settings = sheet.locator('.board-inspector')
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    expect(settings.locator("[data-setting='palette'] option")).to_have_count(20)
+    expect(settings.locator("[data-setting='nodeStyle'] option")).to_have_count(8)
+    distance = settings.get_by_label('Snap distance (px)')
+    distance.fill('12')
+    distance.press('Enter')
+    assert page.evaluate("async () => (await import('/js/state.js')).state.board.settings.snapDistance") == 12
     settings.get_by_label('Board palette').select_option('lagoon')
     palette = settings.locator('.palette-strip i').evaluate_all("nodes => nodes.map(n => n.style.background)")
     assert len(set(palette)) == 9
     settings.get_by_label('Default node style').select_option('note')
     settings.get_by_label('Default connection type').select_option('orthogonal')
-    settings.get_by_role('button', name='Save settings').click()
+    page.locator('#undo-btn').click()
+    expect(settings.get_by_label('Default connection type')).to_have_value('curved')
+    page.locator('#redo-btn').click()
+    expect(settings.get_by_label('Default connection type')).to_have_value('orthogonal')
     expect(root).to_have_attribute('data-style','note')
     expect(page.locator('.edge')).to_have_count(3)
     assert all(' C ' not in d for d in page.locator('.edge').evaluate_all("ps => ps.map(p => p.getAttribute('d'))"))
     image.locator('.node-title').click()
+    expect(settings).to_have_count(0)
+    page.keyboard.press('s')
+    expect(settings).to_be_visible()
+    expect(image).to_have_class(re.compile('selected'))
+    page.keyboard.press('s')
+    expect(settings).to_have_count(0)
+    page.keyboard.press('s')
+    page.keyboard.press('Escape')
     sheet.get_by_label('Node style').select_option('frameless')
     page.mouse.click(735,540)
     expect(image.locator('.node-bar')).to_be_hidden()
@@ -272,7 +298,7 @@ def card_transforms(page, url):
     for i, card_id in enumerate(ids):
         card = page.locator(f'.board-node[data-id="{card_id}"]')
         card.locator('.node-body').click(position={'x':12, 'y':12})
-        check_card_fields(page.locator('#inspector'))
+        check_compact_fields(page.locator('#inspector'))
         before = read(card_id)
         rotate(page, card, 23)
         after = read(card_id)
@@ -347,11 +373,26 @@ def card_transforms(page, url):
 def mobile(page, session, url):
     seed(page, url)
     root = page.locator('[data-id=n0].board-node')
+    page.get_by_label('Open board settings').tap()
+    settings = page.locator('#inspector .board-inspector')
+    expect(settings).to_be_visible()
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    assert settings.locator('.inspector-head').evaluate("""h => {
+        const r = h.getBoundingClientRect();
+        return h.contains(document.elementFromPoint(r.left + 12, r.top + r.height / 2));
+    }""")
+    settings.get_by_label('Snap to dot grid').check()
+    assert settings.evaluate("el => el.scrollWidth <= el.clientWidth")
+    settings.get_by_role('button', name='Close board settings').tap()
+    page.get_by_label('Open board settings').tap()
+    expect(settings.get_by_label('Snap to dot grid')).to_be_checked()
+    settings.get_by_label('Snap to dot grid').uncheck()
+    settings.get_by_role('button', name='Close board settings').tap()
     root.locator('.node-title').tap()
     page.get_by_role('button', name='Open inspector').tap()
     dialog = page.get_by_role('dialog', name='Item properties')
     check_size_fields(dialog)
-    check_card_fields(dialog)
+    check_compact_fields(dialog)
     control = dialog.get_by_label('Height', exact=True)
     assert control.bounding_box()['height'] >= 40
     control.fill('135')
@@ -372,6 +413,16 @@ def mobile(page, session, url):
         const n = (await import('/js/state.js')).getNode('n0'); return [n.w, n.h];
     }""")
     assert width > 175 and height > 110, (width, height)
+    page.evaluate("async () => (await import('/js/state.js')).flushBoardSave()")
+    page.reload()
+    root.locator('.node-title').tap()
+    page.get_by_role('button', name='Open inspector').tap()
+    dialog.get_by_role('button', name='Create frame around card').tap()
+    radio = dialog.get_by_role('radio', name='Double border')
+    radio.tap()
+    expect(page.locator('.group-box.selected')).to_have_attribute('data-frame-style', 'double')
+    check_size_fields(dialog)
+    check_compact_fields(dialog)
 
 
 

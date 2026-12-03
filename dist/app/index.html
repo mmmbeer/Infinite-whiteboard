@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/canvas.css?v=da5a2a3ee6db" />
-  <link rel="stylesheet" href="../css/ui.css?v=76fdfd1e3bfd" />
+  <link rel="stylesheet" href="../css/ui.css?v=07e91e9694e5" />
   <link rel="stylesheet" href="../css/appearance.css" />
 </head>
 <body>
@@ -33,7 +33,7 @@
         <button class="button icon-button" id="bookmarks-btn" data-tooltip="Navigation bookmarks (B)" aria-label="Open navigation bookmarks"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Bookmark"/></svg></button>
         <button class="button icon-button" id="boards-btn" data-tooltip="Boards, restore, and history" aria-label="Open boards"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#PanelsTopLeft"/></svg></button>
         <button class="button icon-button" id="import-btn" data-tooltip="Upload assets (U)" aria-label="Upload assets"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Upload"/></svg></button>
-        <button class="button icon-button" id="settings-btn" data-tooltip="Board settings (S)" aria-label="Open board settings"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Settings2"/></svg></button>
+        <button class="button icon-button" id="settings-btn" aria-controls="inspector" aria-expanded="false" data-tooltip="Board settings (S)" aria-label="Open board settings"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Settings2"/></svg></button>
         <button class="button icon-button" id="shortcuts-btn" data-tooltip="Keyboard and touch controls (?)" aria-label="Keyboard and touch controls"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#CircleHelp"/></svg></button>
         <button class="button icon-button primary" id="export-btn" data-tooltip="Export board ZIP (E)" aria-label="Export board ZIP"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Download"/></svg></button>
       </nav>
@@ -106,29 +106,30 @@
     "../js/appearance.js": "../js/appearance.js?v=4c903315186f",
     "../js/axes.js": "../js/axes.js?v=447cc35842ed",
     "../js/axis-bindings.js": "../js/axis-bindings.js?v=a450de7f9d61",
-    "../js/canvas.js": "../js/canvas.js?v=d95f30ca64ab",
+    "../js/board-inspector.js": "../js/board-inspector.js?v=bd071772d714",
+    "../js/canvas.js": "../js/canvas.js?v=bee6912f530e",
     "../js/connections.js": "../js/connections.js?v=c649406079e7",
     "../js/groups.js": "../js/groups.js?v=6f303ac80d4b",
-    "../js/inspector.js": "../js/inspector.js?v=fbd9e4ae799b",
+    "../js/inspector.js": "../js/inspector.js?v=f76a0f5dd0f9",
     "../js/item-drag.js": "../js/item-drag.js?v=0d182d975571",
     "../js/nodes.js": "../js/nodes.js?v=1bb805d50aea",
     "../js/path-editing.js": "../js/path-editing.js?v=21b7713909ab",
     "../js/path-geometry.js": "../js/path-geometry.js?v=1fa8cb14e27a",
-    "../js/ruler-controls.js": "../js/ruler-controls.js?v=855fb262db93",
+    "../js/ruler-controls.js": "../js/ruler-controls.js?v=309384e6b2af",
     "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
     "../js/rulers.js": "../js/rulers.js?v=a680901b0d90",
     "../js/screenshot.js": "../js/screenshot.js?v=c8dc55f220de",
     "../js/selection-transform.js": "../js/selection-transform.js?v=fa35cde87180",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
     "../js/state.js": "../js/state.js?v=ee9124eac49b",
-    "../js/tutorial.js": "../js/tutorial.js?v=f15bf33e04b1",
-    "../js/ui.js": "../js/ui.js?v=1c147d00466d",
     "../js/timeline-controls.js": "../js/timeline-controls.js?v=e00e72542c4a",
     "../js/timeline-stretch.js": "../js/timeline-stretch.js?v=0e96771bb413",
+    "../js/tutorial.js": "../js/tutorial.js?v=f15bf33e04b1",
+    "../js/ui.js": "../js/ui.js?v=1c147d00466d",
     "../js/utils.js": "../js/utils.js?v=20878d8148bf"
   }
 }
   </script>
-  <script type="module" src="../js/app.js?v=04e41e6c61ca"></script>
+  <script type="module" src="../js/app.js?v=9f64351c2b83"></script>
 </body>
 </html>
