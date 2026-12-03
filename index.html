@@ -3,21 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2e3532" />
+  <meta name="theme-color" content="#19211e" />
   <meta name="description" content="Infinite Whiteboard is a free, private visual workspace for research, planning, teaching, and worldbuilding. Organize cards, images, Markdown, timelines, frames, and connections directly in your browser." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <title>Infinite Whiteboard | Private Visual Workspace for Connected Ideas</title>
   <link rel="canonical" href="https://whiteboard.fairway3games.com/" />
   <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png" />
   <link rel="manifest" href="./site.webmanifest" />
-  <link rel="stylesheet" href="./css/marketing.css" />
+  <link rel="preload" href="./assets/landing/fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./css/landing.css" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Infinite Whiteboard" />
-  <meta property="og:title" content="Infinite Whiteboard | Make complex ideas visible" />
+  <meta property="og:title" content="Infinite Whiteboard | A private canvas for notes and images" />
   <meta property="og:description" content="A free, local-first canvas for connecting research, plans, images, timelines, and ideas." />
   <meta property="og:url" content="https://whiteboard.fairway3games.com/" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Infinite Whiteboard | Make complex ideas visible" />
+  <meta property="og:image" content="https://whiteboard.fairway3games.com/assets/screenshots/research-synthesis.webp" />
+  <meta property="og:image:alt" content="A coastal research board with linked maps, sources, and findings" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Infinite Whiteboard | A private canvas for notes and images" />
   <meta name="twitter:description" content="A free, local-first canvas for connecting research, plans, images, timelines, and ideas." />
   <script type="application/ld+json">
   {
@@ -53,118 +56,91 @@
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to content</a>
-  <header class="site-header" data-site-header>
-    <a class="site-brand" href="./" aria-label="Infinite Whiteboard home">
-      <img src="./assets/logo-mark.svg" alt="" width="40" height="40" />
-      <span>Infinite Whiteboard</span>
-    </a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle><span></span><span></span><span></span><b class="sr-only">Open navigation</b></button>
-    <nav class="site-nav" id="site-nav" aria-label="Primary navigation" data-site-nav>
-      <a href="#features">Features</a>
-      <a href="#use-cases">Use cases</a>
-      <a href="#privacy">Privacy</a>
-      <a class="nav-cta" href="./app/">Launch the board <span aria-hidden="true">↗</span></a>
+  <a class="skip" href="#main-content">Skip to content</a>
+  <header class="masthead wrap">
+    <a class="brand" href="./" aria-label="Infinite Whiteboard home"><img src="./assets/logo-mark.svg" alt="" width="36" height="36">Infinite Whiteboard</a>
+    <nav aria-label="Main navigation">
+      <a href="#use-cases">Board studies</a>
+      <a href="#privacy">Your files</a>
+      <a class="app-link" href="./app/">Open app</a>
     </nav>
   </header>
-
   <main id="main-content">
-    <section class="hero section-shell">
-      <div class="hero-copy" data-reveal>
-        <p class="eyebrow"><span></span> Free · local-first · no account</p>
-        <h1>Make complex ideas <em>visible.</em></h1>
-        <p class="hero-lede">Infinite Whiteboard gives research, plans, stories, and lessons room to breathe. Connect cards, images, Markdown, frames, and timelines on one continuous canvas.</p>
-        <div class="hero-actions">
-          <a class="button-link primary" href="./app/">Open a blank board <span aria-hidden="true">→</span></a>
-          <a class="button-link secondary" href="#use-cases">See what it can do</a>
-        </div>
-        <ul class="hero-facts" aria-label="Key product facts">
-          <li><strong>Private by design</strong><span>Boards stay in your browser</span></li>
-          <li><strong>Bring your files</strong><span>Images, text, and Markdown</span></li>
-          <li><strong>Take everything</strong><span>Portable ZIP and PNG exports</span></li>
-        </ul>
+    <section class="hero wrap" id="features" aria-labelledby="page-title">
+      <div class="intro">
+        <h1 id="page-title">Infinite<br> Whiteboard</h1>
+        <p class="lede">A private canvas for notes, images, and the connections you draw between them.</p>
+        <a class="open-board" href="./app/">Open whiteboard</a>
+        <p class="terms">Free to use. No account required.</p>
       </div>
-      <figure class="hero-visual" data-reveal>
-        <div class="screen-frame screen-frame-hero">
-          <div class="screen-bar"><span></span><span></span><span></span><b>Coastal Resilience Study</b></div>
-          <picture>
-            <source srcset="./assets/screenshots/research-synthesis.webp" type="image/webp" />
-            <img src="./assets/screenshots/research-synthesis.webp" width="1536" height="1024" alt="Research sources, evidence, findings, and decisions connected on an infinite whiteboard" fetchpriority="high" />
-          </picture>
+      <figure class="specimen" aria-labelledby="board-name">
+        <div class="worktop" id="demo">
+          <canvas class="thread" aria-hidden="true"></canvas>
+          <div class="card-place plate-place">
+            <button type="button" class="sample-card plate" disabled data-card aria-describedby="move-help" aria-label="Move the waxing gibbous Moon image">
+              <img src="./assets/landing/waxing-gibbous.webp" width="800" height="800" alt="Waxing gibbous Moon with craters visible along its shadow line" fetchpriority="high" draggable="false">
+              <span class="plate-label"><span>Waxing gibbous</span><small>NASA / SVS</small></span>
+              <i class="pin" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="card-place note-place">
+            <button type="button" class="sample-card paper-note" disabled data-card aria-describedby="move-help" aria-label="Move the field note about the shadow line">
+              <span class="note-title">Shadow line</span>
+              <span class="note-copy">Trace the crater rims at the edge of daylight.</span>
+              <i class="pin" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
-        <figcaption>Example board with fictional research content</figcaption>
+        <figcaption class="specimen-tools">
+          <span id="board-name">Lunar notebook</span>
+          <span class="gesture" hidden>Drag either card</span>
+          <button type="button" id="reset-layout" hidden>Reset layout</button>
+          <a class="source" href="https://svs.gsfc.nasa.gov/5587/" title="Lunar imagery by NASA’s Scientific Visualization Studio">Image source</a>
+        </figcaption>
+        <span class="sr-only" id="move-help">Drag to move this card, or use the arrow keys while it is focused. Hold Shift for a larger step.</span>
       </figure>
     </section>
 
-    <section class="signal-strip" aria-label="Core capabilities">
-      <div class="section-shell signal-grid">
-        <p><span>01</span> Spatial organization</p><p><span>02</span> Rich visual connections</p><p><span>03</span> Local data ownership</p><p><span>04</span> Mouse + touch controls</p>
-      </div>
-    </section>
-
-    <section class="section-shell intro-block" id="features">
-      <div class="section-heading" data-reveal>
-        <p class="eyebrow"><span></span> Structure without confinement</p>
-        <h2>More than sticky notes on an endless surface.</h2>
-        <p>Organize at the level your thinking needs, from one quick card to a deeply nested map of sources, decisions, periods, and relationships.</p>
-      </div>
-      <div class="feature-grid">
-        <article class="feature-card feature-wide" data-reveal><div class="feature-number">01</div><div><h3>Arrange ideas precisely</h3><p>Alignment guides, snapping, equal spacing, automatic layouts, multi-selection, and layer ordering keep large boards deliberate rather than chaotic.</p></div></article>
-        <article class="feature-card" data-reveal><div class="feature-number">02</div><div><h3>Connect the evidence</h3><p>Draw straight or curved paths between anchors, then add direction, labels, color, and line styles.</p></div></article>
-        <article class="feature-card" data-reveal><div class="feature-number">03</div><div><h3>Frame the bigger picture</h3><p>Create resizable, nested, collapsible frames. Lock or hide material when you need a focused view.</p></div></article>
-        <article class="feature-card" data-reveal><div class="feature-number">04</div><div><h3>Map change over time</h3><p>Build horizontal or vertical era and numeric axes. Attach cards to values so they move when the axis changes.</p></div></article>
-        <article class="feature-card" data-reveal><div class="feature-number">05</div><div><h3>Write beyond plain text</h3><p>Use a visual Markdown editor for headings, lists, tasks, tables, links, code, and source-level control.</p></div></article>
-        <article class="feature-card feature-wide" data-reveal><div class="feature-number">06</div><div><h3>Move naturally on any screen</h3><p>Primary-drag panning, marquee selection, wheel and trackpad navigation, pointer-centered zoom, pinch gestures, long-press menus, keyboard commands, and touch-sized handles work together as one interaction model.</p></div></article>
-      </div>
-    </section>
-
-    <section class="use-cases" id="use-cases">
-      <div class="section-shell">
-        <div class="section-heading inverse" data-reveal>
-          <p class="eyebrow"><span></span> Four starting points</p>
-          <h2>One canvas. Different kinds of thinking.</h2>
-          <p>Each workflow starts with the same primitives and becomes a workspace shaped around the problem.</p>
+    <section class="studies" id="use-cases" aria-labelledby="studies-title">
+      <div class="study-layout wrap">
+        <div class="study-index">
+          <h2 id="studies-title">Board studies</h2>
+          <nav aria-label="Use case guides">
+            <a class="study-link current" href="./use-cases/research-synthesis.html" data-image="research-synthesis" data-caption="Follow labeled paths from shoreline maps to research findings." data-alt="Maps, source cards, and findings connected on a coastal research board">
+              <span>Research synthesis</span><small>Coastal Resilience Study</small>
+            </a>
+            <a class="study-link" href="./use-cases/project-planning.html" data-image="project-planning" data-caption="Arrange workstreams in frames and pin milestones to a timeline." data-alt="A launch timeline with milestones, workstreams, and dependencies">
+              <span>Project planning</span><small>Spring Product Launch</small>
+            </a>
+            <a class="study-link" href="./use-cases/story-worldbuilding.html" data-image="story-worldbuilding" data-caption="Connect a world map to character notes, places, and plot threads." data-alt="An archipelago map linked to characters, places, and plot threads">
+              <span>Worldbuilding</span><small>The Glass Archipelago</small>
+            </a>
+            <a class="study-link" href="./use-cases/teaching-learning.html" data-image="teaching-learning" data-caption="Group observations, diagrams, and explanations into one lesson." data-alt="A wetland diagram linked to observations and explanations">
+              <span>Teaching</span><small>Wetland Ecosystem</small>
+            </a>
+          </nav>
         </div>
-        <div class="case-grid">
-          <a class="case-card" href="./use-cases/research-synthesis.html" data-reveal><picture><source srcset="./assets/screenshots/research-synthesis.webp" type="image/webp" /><img src="./assets/screenshots/research-synthesis.webp" width="1536" height="1024" loading="lazy" alt="Research synthesis board connecting sources to findings and decisions" /></picture><div><span>Research + synthesis</span><h3>Turn scattered evidence into a traceable argument.</h3><p>Explore the workflow <b aria-hidden="true">→</b></p></div></a>
-          <a class="case-card" href="./use-cases/project-planning.html" data-reveal><picture><source srcset="./assets/screenshots/project-planning.webp" type="image/webp" /><img src="./assets/screenshots/project-planning.webp" width="1536" height="1024" loading="lazy" alt="Project launch plan with framed phases, tasks, dependencies, and milestones" /></picture><div><span>Project planning</span><h3>See phases, dependencies, owners, and open work together.</h3><p>Explore the workflow <b aria-hidden="true">→</b></p></div></a>
-          <a class="case-card" href="./use-cases/story-worldbuilding.html" data-reveal><picture><source srcset="./assets/screenshots/story-worldbuilding.webp" type="image/webp" /><img src="./assets/screenshots/story-worldbuilding.webp" width="1536" height="1024" loading="lazy" alt="Fantasy worldbuilding board with a map, people, places, timeline, and plot threads" /></picture><div><span>Stories + worlds</span><h3>Keep characters, places, chronology, and plot threads connected.</h3><p>Explore the workflow <b aria-hidden="true">→</b></p></div></a>
-          <a class="case-card" href="./use-cases/teaching-learning.html" data-reveal><picture><source srcset="./assets/screenshots/teaching-learning.webp" type="image/webp" /><img src="./assets/screenshots/teaching-learning.webp" width="1536" height="1024" loading="lazy" alt="Visual ecosystem lesson organized into observation, connection, and explanation" /></picture><div><span>Teaching + learning</span><h3>Make relationships, sequences, and evidence easier to understand.</h3><p>Explore the workflow <b aria-hidden="true">→</b></p></div></a>
+        <figure class="board-preview">
+          <a id="study-preview" href="./use-cases/research-synthesis.html">
+            <img src="./assets/screenshots/research-synthesis.webp" width="1536" height="1024" loading="lazy" alt="Maps, source cards, and findings connected on a coastal research board">
+            <span class="preview-caption"><span id="preview-caption">Follow labeled paths from shoreline maps to research findings.</span><span class="read-study">Read study</span></span>
+          </a>
+        </figure>
+      </div>
+    </section>
+
+    <section class="storage" id="privacy" aria-labelledby="storage-title">
+      <div class="storage-layout wrap">
+        <h2 id="storage-title">Where your<br> work lives.</h2>
+        <div class="storage-copy">
+          <p>Your board saves in this browser as you work. To move it to another computer, back it up as a ZIP and restore it there.</p>
+          <p>The backup includes hidden cards and original images. For a handout, capture any part of the canvas as a PNG.</p>
+          <a class="text-link" href="./app/">Open whiteboard</a>
         </div>
       </div>
-    </section>
-
-    <section class="section-shell process-section">
-      <div class="section-heading" data-reveal><p class="eyebrow"><span></span> Start in seconds</p><h2>A direct path from material to meaning.</h2></div>
-      <ol class="process-list">
-        <li data-reveal><span>01</span><div><h3>Drop in what you have</h3><p>Place images, text, and Markdown exactly where they should begin.</p></div></li>
-        <li data-reveal><span>02</span><div><h3>Shape the relationships</h3><p>Move, frame, tag, connect, and align material as patterns emerge.</p></div></li>
-        <li data-reveal><span>03</span><div><h3>Navigate the whole system</h3><p>Use search, layers, bookmarks, the minimap, and zoom-to-selection to move through complexity.</p></div></li>
-        <li data-reveal><span>04</span><div><h3>Export a durable result</h3><p>Capture one region as a PNG or export the complete board and original assets as a ZIP.</p></div></li>
-      </ol>
-    </section>
-
-    <section class="privacy-section" id="privacy">
-      <div class="section-shell privacy-grid">
-        <div data-reveal><p class="eyebrow light"><span></span> Local-first by design</p><h2>Your board is not a data source for someone else.</h2></div>
-        <div class="privacy-copy" data-reveal><p>Infinite Whiteboard has no account system, analytics, or application backend. Your board data, uploaded files, and history are stored in your browser’s IndexedDB database.</p><p>Because browser storage can be cleared, the complete ZIP export is the durable backup. It includes the board data and every original asset.</p><a href="./app/">Start a private board <span aria-hidden="true">→</span></a></div>
-      </div>
-    </section>
-
-    <section class="section-shell final-cta" data-reveal>
-      <img src="./assets/logo-mark.svg" width="64" height="64" alt="" />
-      <p class="eyebrow"><span></span> No setup required</p><h2>Give the next idea enough room.</h2><p>Open a blank board, follow the guided tour, and start arranging.</p>
-      <a class="button-link primary" href="./app/">Launch Infinite Whiteboard <span aria-hidden="true">→</span></a>
     </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="section-shell footer-grid">
-      <a class="site-brand footer-brand" href="./"><img src="./assets/logo-mark.svg" alt="" width="36" height="36" /><span>Infinite Whiteboard</span></a>
-      <nav aria-label="Use cases"><a href="./use-cases/research-synthesis.html">Research</a><a href="./use-cases/project-planning.html">Planning</a><a href="./use-cases/story-worldbuilding.html">Worldbuilding</a><a href="./use-cases/teaching-learning.html">Teaching</a></nav>
-      <p>Free and local-first. <span data-current-year>2026</span>.</p>
-    </div>
-  </footer>
-  <script type="module" src="./js/marketing.js"></script>
+  <footer class="footer"><div class="wrap"><a class="brand" href="./"><img src="./assets/logo-mark.svg" alt="" width="28" height="28">Infinite Whiteboard</a><a href="https://github.com/mmmbeer/Infinite-whiteboard">Source on GitHub</a></div></footer>
+  <script src="./js/landing.js" type="module"></script>
 </body>
 </html>
