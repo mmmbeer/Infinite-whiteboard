@@ -20,7 +20,9 @@ export function selectedPayload() {
   const axes = state.board.axes.filter((axis) => selectedIds.has(axis.id));
   const edges = state.board.edges.filter((edge) => nodeIds.has(edge.from) && nodeIds.has(edge.to));
   if (!nodes.length && !groups.length && !axes.length) return null;
-  return structuredClone({ format: FORMAT, nodes, groups, axes, edges });
+  const included = new Set([...nodes, ...groups, ...axes, ...edges].map(item => item.id));
+  const order = (state.board.layers || []).flatMap(layer => layer.items.filter(id => included.has(id)));
+  return structuredClone({ format: FORMAT, nodes, groups, axes, edges, order });
 }
 
 function itemBounds(payload) {
@@ -123,18 +125,22 @@ export function copyPayloadItems(payload, point, offset = 0) {
     createdAt: Date.now(),
   }));
   const axes = payload.axes.map((axis) => ({ ...structuredClone(axis), id: axisMap.get(axis.id), x: axis.x + delta.x, y: axis.y + delta.y }));
+  const edgeMap = new Map(payload.edges.map(edge => [edge.id, uid("edge")]));
   const edges = payload.edges
     .filter((edge) => nodeMap.has(edge.from) && nodeMap.has(edge.to))
-    .map((edge) => ({ ...structuredClone(edge), id: uid("edge"), from: nodeMap.get(edge.from), to: nodeMap.get(edge.to), waypoints: shiftWaypoints(edge.waypoints, delta.x, delta.y) }));
-  return { nodes, groups, axes, edges };
+    .map((edge) => ({ ...structuredClone(edge), id: edgeMap.get(edge.id), from: nodeMap.get(edge.from), to: nodeMap.get(edge.to), waypoints: shiftWaypoints(edge.waypoints, delta.x, delta.y) }));
+  const ids = new Map([...groupMap, ...axisMap, ...nodeMap, ...edgeMap]);
+  const order = Array.isArray(payload.order) ? payload.order.map(id => ids.get(id)).filter(Boolean) : [];
+  return { nodes, groups, axes, edges, order };
 }
 
 export function placePayload(payload, point, { offset = 0, template = false } = {}) {
-  const { nodes, groups, axes, edges } = copyPayloadItems(payload, point, offset);
+  const { nodes, groups, axes, edges, order } = copyPayloadItems(payload, point, offset);
   const reason = template ? "Insert template" : "paste";
   snapshot(reason);
   state.board.groups.push(...groups); state.board.nodes.push(...nodes);
   state.board.axes.push(...axes); state.board.edges.push(...edges);
+  state.board.layers?.find(layer => layer.id === state.board.activeLayerId)?.items.push(...order);
   state.selected.clear(); state.selectedEdge = null;
   if (groups.length) groups.filter(group => !template || !group.parentId).forEach((group) => state.selected.add(group.id));
   const groupedNodeIds = new Set(nodes.filter((node) => node.groupId).map((node) => node.id));

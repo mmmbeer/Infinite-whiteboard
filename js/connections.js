@@ -1,3 +1,4 @@
+import { stackRank } from "./layer-order.js";
 import { paletteFor } from "./appearance.js";
 import { state, getNode, commit, snapshot } from "./state.js";
 import { uid, escapeHtml } from "./utils.js";
@@ -17,10 +18,11 @@ export function renderEdges(svg, preview = null, editing = null) {
     if (state.selectedEdge === edge.id) selectedGeometry = geometry;
     const { d: path, midpoint } = geometry;
     const direction = edge.direction || "forward"; const markers = `${["backward", "both"].includes(direction) ? `marker-start="url(#arrow)"` : ""} ${["forward", "both"].includes(direction) ? `marker-end="url(#arrow)"` : ""}`;
-    return `<g data-edge="${edge.id}" class="edge-group ${edge.locked ? "locked" : ""}"><path class="edge-hit" d="${path}"/><path class="edge edge-${linePatterns[edge.style] ? edge.style : "solid"} ${state.selectedEdge === edge.id ? "selected" : ""}" style="--edge-color:${escapeHtml(edge.color || "#cbd2d0")}" stroke-dasharray="${(linePatterns[edge.style] || []).join(" ") || "none"}" d="${path}" ${markers}/>${edge.label ? `<text class="edge-label" x="${midpoint.x}" y="${midpoint.y - 8}" text-anchor="middle">${escapeHtml(edge.label)}</text>` : ""}</g>`;
+    return `<svg class="edge-surface" style="z-index:${stackRank(state.board, edge.id)}"><g data-edge="${edge.id}" class="edge-group ${edge.locked ? "locked" : ""}"><path class="edge-hit" d="${path}"/><path class="edge edge-${linePatterns[edge.style] ? edge.style : "solid"} ${state.selectedEdge === edge.id ? "selected" : ""}" style="--edge-color:${escapeHtml(edge.color || "#cbd2d0")}" stroke-dasharray="${(linePatterns[edge.style] || []).join(" ") || "none"}" d="${path}" ${markers}/>${edge.label ? `<text class="edge-label" x="${midpoint.x}" y="${midpoint.y - 8}" text-anchor="middle">${escapeHtml(edge.label)}</text>` : ""}</g></svg>`;
   }).join("");
   const previewHtml = preview ? `<path class="edge preview-edge" d="${pathGeometry(preview.start, preview.end, preview.type || connectionType, preview.sourceBox, preview.targetBox, scene.obstacles(preview.type || connectionType, preview.fromId, preview.toId), preview.waypoints).d}" marker-end="url(#arrow)"/>` : "";
-  svg.innerHTML = marker + html + previewHtml;
+  svg.innerHTML = `<svg class="edge-defs">${marker}</svg>` + html +
+    (previewHtml ? `<svg class="edge-surface path-preview">${previewHtml}</svg>` : "");
   return selectedGeometry;
 }
 

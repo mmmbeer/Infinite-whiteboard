@@ -9,10 +9,11 @@
   <title>Canvas | Infinite Whiteboard</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/base.css" />
-  <link rel="stylesheet" href="../css/canvas.css?v=da5a2a3ee6db" />
+  <link rel="stylesheet" href="../css/canvas.css?v=caa9e21775c9" />
   <link rel="stylesheet" href="../css/ui.css?v=a0a3e23dfdc2" />
   <link rel="stylesheet" href="../css/appearance.css?v=650afe7fc70f" />
   <link rel="stylesheet" href="../css/new-board.css?v=8d790ea2fff5" />
+  <link rel="stylesheet" href="../css/layers.css?v=260d1b39e8fe" />
 </head>
 <body>
   <main id="app" aria-label="Infinite Whiteboard application">
@@ -30,7 +31,7 @@
         <button class="button icon-button" id="redo-btn" data-tooltip="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Redo2"/></svg></button>
         <button class="button icon-button" id="search-btn" data-tooltip="Find on board (Ctrl+K)" aria-label="Find on board"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Search"/></svg></button>
         <button class="button icon-button" id="arrange-btn" data-tooltip="Arrange selected items" aria-label="Arrange selected items"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#AlignStartVertical"/></svg></button>
-        <button class="button icon-button" id="layers-btn" data-tooltip="Layers, visibility, and locks (L)" aria-label="Open layers"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Layers"/></svg></button>
+        <button class="button icon-button" id="layers-btn" aria-controls="inspector" aria-expanded="false" data-tooltip="Layers, visibility, and locks (L)" aria-label="Open layers"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Layers"/></svg></button>
         <button class="button icon-button" id="bookmarks-btn" data-tooltip="Navigation bookmarks (B)" aria-label="Open navigation bookmarks"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Bookmark"/></svg></button>
         <button class="button icon-button" id="boards-btn" data-tooltip="Boards, restore, and history" aria-label="Open boards"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#PanelsTopLeft"/></svg></button>
         <button class="button icon-button" id="import-btn" data-tooltip="Upload assets (U)" aria-label="Upload assets"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Upload"/></svg></button>
@@ -60,11 +61,13 @@
       <div class="ruler-projection" aria-hidden="true" hidden></div>
       <div id="world" class="world">
         <div id="grid" class="grid"></div>
-        <div id="axes-layer" class="axes-layer"></div>
-        <div id="groups-layer" class="groups-layer"></div>
+        <div class="board-stack">
+          <div id="axes-layer" class="axes-layer"></div>
+          <div id="groups-layer" class="groups-layer"></div>
+          <div id="edges-layer" class="edges-layer" aria-hidden="true"></div>
+          <div id="nodes-layer" class="nodes-layer"></div>
+        </div>
         <div id="guides-layer" class="guides-layer"></div>
-        <svg id="edges-layer" class="edges-layer" overflow="visible" aria-hidden="true"></svg>
-        <div id="nodes-layer" class="nodes-layer"></div>
         <div id="selection-transform" hidden aria-label="Selection handles">
           <button type="button" data-transform="nw" aria-label="Resize selection from top left" title="Resize selection from top left"></button>
           <button type="button" data-transform="ne" aria-label="Resize selection from top right" title="Resize selection from top right"></button>
@@ -112,39 +115,44 @@
     "../js/agent-tools.js": "../js/agent-tools.js?v=52edac2b1525",
     "../js/appearance.js": "../js/appearance.js?v=4c903315186f",
     "../js/arrange.js": "../js/arrange.js?v=f4db717828ac",
-    "../js/axes.js": "../js/axes.js?v=52dc595e8193",
+    "../js/axes.js": "../js/axes.js?v=b44a215363c1",
     "../js/axis-bindings.js": "../js/axis-bindings.js?v=a450de7f9d61",
     "../js/board-icons.js": "../js/board-icons.js?v=7fc7b5a738df",
     "../js/board-inspector.js": "../js/board-inspector.js?v=ecbef144db1b",
     "../js/board-starters.js": "../js/board-starters.js?v=905ff6179fb2",
     "../js/canvas.js": "../js/canvas.js?v=7114ce721e87",
-    "../js/clipboard.js": "../js/clipboard.js?v=d2c932f0abe4",
-    "../js/connections.js": "../js/connections.js?v=ca9e00b42a2b",
+    "../js/clipboard.js": "../js/clipboard.js?v=fe4f00a7e59b",
+    "../js/connections.js": "../js/connections.js?v=b7433f49326a",
     "../js/database.js": "../js/database.js?v=8051c4ba6a82",
     "../js/drawing.js": "../js/drawing.js?v=be620273bf5e",
     "../js/edge-scene.js": "../js/edge-scene.js?v=39a82779110d",
+    "../js/exporter.js": "../js/exporter.js?v=693c736ada97",
     "../js/glyph-data.js": "../js/glyph-data.js?v=51379bef23c8",
-    "../js/groups.js": "../js/groups.js?v=709502b8e900",
+    "../js/groups.js": "../js/groups.js?v=0dce9b76671d",
     "../js/importer.js": "../js/importer.js?v=db707dde6c28",
     "../js/inspector.js": "../js/inspector.js?v=169ffdff955f",
-    "../js/item-actions.js": "../js/item-actions.js?v=ae91caf0a79d",
+    "../js/item-actions.js": "../js/item-actions.js?v=047d768dffaf",
     "../js/item-drag.js": "../js/item-drag.js?v=65cb94998dd3",
-    "../js/new-board.js": "../js/new-board.js?v=a2ad7483c0af",
-    "../js/nodes.js": "../js/nodes.js?v=5d990ba2e931",
+    "../js/layer-actions.js": "../js/layer-actions.js?v=5412d8d0d4e6",
+    "../js/layer-drag.js": "../js/layer-drag.js?v=df14fa5c33e5",
+    "../js/layer-order.js": "../js/layer-order.js?v=b061e3b29fd9",
+    "../js/layers.js": "../js/layers.js?v=747a35ada12a",
+    "../js/new-board.js": "../js/new-board.js?v=74d23d2fe45d",
+    "../js/nodes.js": "../js/nodes.js?v=91259e023ba7",
     "../js/obstacle-routing.js": "../js/obstacle-routing.js?v=70f10ccd4fd8",
     "../js/orthogonal.js": "../js/orthogonal.js?v=38510f1f1ff0",
     "../js/path-editing.js": "../js/path-editing.js?v=d0b9d7984b73",
     "../js/path-geometry.js": "../js/path-geometry.js?v=0bdff51e72d6",
-    "../js/restore.js": "../js/restore.js?v=abf4e1546418",
+    "../js/restore.js": "../js/restore.js?v=72199a8116f5",
     "../js/route-index.js": "../js/route-index.js?v=04d7086b32dc",
     "../js/ruler-controls.js": "../js/ruler-controls.js?v=309384e6b2af",
     "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
     "../js/rulers.js": "../js/rulers.js?v=a680901b0d90",
-    "../js/screenshot.js": "../js/screenshot.js?v=d25a16a732fe",
+    "../js/screenshot.js": "../js/screenshot.js?v=2de922d555b1",
     "../js/selection-transform.js": "../js/selection-transform.js?v=db7ff99de99e",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
     "../js/starter-preview.js": "../js/starter-preview.js?v=4b3e4b535eae",
-    "../js/state.js": "../js/state.js?v=72ac3092bccb",
+    "../js/state.js": "../js/state.js?v=5bc9e176cdfc",
     "../js/table-dialog.js": "../js/table-dialog.js?v=dc391d286b15",
     "../js/table-import.js": "../js/table-import.js?v=832b1e64df21",
     "../js/templates.js": "../js/templates.js?v=7ccede3e9f7e",
@@ -160,6 +168,6 @@
   }
 }
   </script>
-  <script type="module" src="../js/app.js?v=b442caf13d7f"></script>
+  <script type="module" src="../js/app.js?v=f28c0c9a9cc3"></script>
 </body>
 </html>

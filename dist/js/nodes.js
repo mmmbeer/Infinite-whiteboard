@@ -1,3 +1,4 @@
+import { stackRank } from "./layer-order.js";
 import { drawingPath, isDrawing } from "./drawing.js";
 import { glyph } from "./board-icons.js";
 import { effectiveNodeStyle } from "./appearance.js";
@@ -119,6 +120,7 @@ export function renderNodes(layer, region = null) {
         mountImage(element, image, node.assetId);
       }
     }
+    element.style.zIndex = stackRank(state.board, node.id);
     element.dataset.style = isDrawing(node) ? "drawing" : effectiveNodeStyle(node, state.board.settings);
     element.classList.toggle("decision-shape", node.shape === "diamond");
     element.classList.toggle("has-children", parents.has(node.id) && !node.axisBinding);

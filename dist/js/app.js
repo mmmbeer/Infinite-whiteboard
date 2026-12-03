@@ -24,7 +24,7 @@ import { restoreBoardFile, showBoardManager, showSearch } from "./workspace.js";
 import { alignSelection, autoLayoutSelection, distributeSelection, selectionBounds } from "./arrange.js";
 import { reorderSelected, setSelectedState, toggleGroupCollapse, translateSelection } from "./item-actions.js";
 import { showBookmarks } from "./navigation.js";
-import { showLayers } from "./layers.js";
+import { mountLayers } from "./layers.js";
 import { getGroup, getItem, isEffectivelyHidden, isEffectivelyLocked, topLevelSelection } from "./item-tree.js";
 import { showTutorial, showTutorialOnce } from "./tutorial.js";
 
@@ -32,6 +32,7 @@ let canvas, agentTools;
 let pendingImportPoint = null;
 
 let inspectedBoard = null;
+let renderLayers = null;
 let settingsSelection = "";
 const showRuler = () => openBoardSettings(true);
 const selectionKey = () => JSON.stringify([state.selectedEdge, ...state.selected]);
@@ -41,7 +42,9 @@ function selectionChanged(reason) {
   const root = $("#inspector");
   const selected = state.selected.size || state.selectedEdge;
   if (inspectedBoard && selected && (reason === "selection" || selectionKey() !== settingsSelection)) inspectedBoard = null;
-  if (inspectedBoard) {
+  if (renderLayers) {
+    renderLayers();
+  } else if (inspectedBoard) {
     if (inspectedBoard !== state.board) openBoardSettings(root.querySelector(".board-ruler")?.open, false);
     settingsSelection = selectionKey();
   } else {
@@ -114,6 +117,26 @@ function showAxisDialog(point = canvas.viewportCenter()) {
     const axis = createAxis({ ...dates, x: point.x, y: point.y, label: $("[data-axis-label]", body).value.trim() || "Timeline", orientation: $("[data-axis-orientation]", body).value, mode: $("[data-axis-mode]", body).value, eras: csvList($("[data-axis-eras]", body).value), min: Number($("[data-axis-min]", body).value), max: Number($("[data-axis-max]", body).value), step: Number($("[data-axis-step]", body).value) }); canvas.refresh("axis"); close(axis); } }] });
 }
 
+function closeLayers() {
+  renderLayers = null;
+  $("#inspector").removeAttribute("data-layers");
+  $("#layers-btn").setAttribute("aria-expanded", "false");
+  selectionChanged();
+  $("#layers-btn").focus({ preventScroll: true });
+}
+
+function toggleLayers() {
+  if (renderLayers) { closeLayers(); return; }
+  const root = $("#inspector");
+  inspectedBoard = null;
+  root.removeAttribute("data-board-settings");
+  $("#settings-btn").setAttribute("aria-expanded", "false");
+  $("#layers-btn").setAttribute("aria-expanded", "true");
+  root.setAttribute("data-layers", "");
+  renderLayers = mountLayers(root, canvas, closeLayers);
+  updateActionStates();
+}
+
 function closeBoardSettings() {
   if (document.activeElement.closest(".board-inspector")) document.activeElement.blur();
   inspectedBoard = null;
@@ -123,6 +146,9 @@ function closeBoardSettings() {
 
 function openBoardSettings(rulerOpen = false, focus = true) {
   const root = $("#inspector");
+  renderLayers = null;
+  root.removeAttribute("data-layers");
+  $("#layers-btn").setAttribute("aria-expanded", "false");
   inspectedBoard = state.board;
   settingsSelection = selectionKey();
   root.setAttribute("data-board-settings", "");
@@ -326,8 +352,7 @@ function updateActionStates() {
   $("#redo-btn").disabled = !canRedo();
   $("#arrange-btn").disabled = topLevelSelection().length < 2 && !getNode([...state.selected][0]);
   $("#search-btn").disabled = !items.length && !state.board.edges.length;
-  $("#layers-btn").disabled = !items.length && !state.board.edges.length;
-  $("#open-inspector").hidden = Boolean(inspectedBoard) || (!state.selected.size && !state.selectedEdge);
+  $("#open-inspector").hidden = Boolean(inspectedBoard || renderLayers) || (!state.selected.size && !state.selectedEdge);
   $("#zoom-selection").disabled = !state.selected.size;
   $("[data-tool='group']").disabled = !groupable.length;
   $("[data-tool='connect']").disabled = !state.board.nodes.some((node) => !isEffectivelyHidden(node) && !isEffectivelyLocked(node));
@@ -343,7 +368,7 @@ function bindToolbar() {
   $("#search-btn").onclick = () => showSearch(canvas);
   $("#boards-btn").onclick = () => showBoardManager(canvas);
   $("#arrange-btn").onclick = showArrange;
-  $("#layers-btn").onclick = () => showLayers(canvas);
+  $("#layers-btn").onclick = toggleLayers;
   $("#bookmarks-btn").onclick = () => showBookmarks(canvas);
   $("#import-btn").onclick = () => chooseUpload(canvas.viewportCenter());
   $("#settings-btn").onclick = showSettings;
@@ -371,6 +396,11 @@ function bindDragDrop() {
 function bindKeyboard() {
   document.addEventListener("keydown", (event) => {
     if (event.target.closest?.(".modal-backdrop,dialog,.context-menu,.tutorial-popover")) return;
+    if (renderLayers && event.key === "Escape") { event.preventDefault(); closeLayers(); return; }
+    if (event.target.closest?.(".layers-inspector") && !event.ctrlKey && !event.metaKey) {
+      if (!isTypingTarget(event.target) && event.key.toLowerCase() === "l") closeLayers();
+      return;
+    }
     if (inspectedBoard && event.key === "Escape") { event.preventDefault(); closeBoardSettings(); return; }
     if (event.target.closest?.(".board-inspector") && !event.ctrlKey && !event.metaKey) {
       if (!isTypingTarget(event.target) && event.key.toLowerCase() === "s") closeBoardSettings();
@@ -408,7 +438,7 @@ function bindKeyboard() {
     if (key === "u") chooseUpload(canvas.viewportCenter());
     if (key === "p") setTool("capture");
     if (key === "s") showSettings();
-    if (key === "l") showLayers(canvas);
+    if (key === "l") toggleLayers();
     if (key === "b") showBookmarks(canvas);
     if (key === "e") showExportOptions();
     if (key === "?") showShortcuts();

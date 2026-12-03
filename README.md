@@ -50,6 +50,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Choose **Capture**, then drag across a region to download a PNG automatically.
 - Open **Export ZIP** and choose **Back up board** for the complete board and its original assets. Choose **Export visible content** to omit hidden items and the contents of collapsed frames.
 - On your first visit, or from **Boards → New board**, choose a blank canvas, an illustrated starter layout, or a saved card or frame template. Enter a title or keep the suggested one, then select **Create board**. Returning visits reopen your last board.
+- Open **Layers** (`L`) for the right-side inspector. Use **Add layer** and click a layer name to make it active for new items. Drag a grip to reorder layers or items. Ctrl-click or Cmd-click item names to move a selection together. Drop an item on a layer heading to move it to the front of that layer. The top row draws in front. With a grip focused, Up/Down changes its order and Left/Right moves an item to an adjacent layer. Undo restores the previous arrangement.
 - Open **Boards** to switch, duplicate, archive, or delete local boards. Restore an exported ZIP as a new board, merge it into the current board, or replace the current board.
 - Open **Boards → History** to create checkpoints or restore automatically persisted earlier versions after a browser restart.
 - Choose **Find** or press `Ctrl/Cmd+K` to search text, Markdown, descriptions, tags, categories, groups, axes, and connection labels, then jump directly to a result.
@@ -138,6 +139,7 @@ For browser checks, install Python Playwright and Chromium. Set `WHITEBOARD_CHRO
 
 ```bash
 python tests/browser/new_board.py
+python tests/browser/layer_inspector.py
 python tests/browser/canvas_gestures.py
 python tests/browser/board_appearance.py
 python tests/browser/templates_and_waypoints.py

@@ -1,3 +1,4 @@
+import { reorderLayerSelection } from "./layer-actions.js";
 import { trackWaypointTranslations } from "./waypoint-data.js";
 import { settleAxisBindings } from "./axis-bindings.js";
 import { commit, snapshot, state } from "./state.js";
@@ -43,18 +44,14 @@ export function toggleSelectedState(key) {
 }
 
 export function reorderSelected(direction) {
-  const ids = new Set(state.selected); state.board.groups.filter((group) => ids.has(group.id)).forEach((group) => groupContents(group.id).nodes.forEach((node) => ids.add(node.id))); const nodes = state.board.nodes;
-  if (!nodes.some((node) => ids.has(node.id))) return 0;
-  snapshot();
-  if (direction === "front") nodes.sort((a, b) => Number(ids.has(a.id)) - Number(ids.has(b.id)));
-  if (direction === "back") nodes.sort((a, b) => Number(ids.has(b.id)) - Number(ids.has(a.id)));
-  if (direction === "forward") {
-    for (let index = nodes.length - 2; index >= 0; index -= 1) if (ids.has(nodes[index].id) && !ids.has(nodes[index + 1].id)) [nodes[index], nodes[index + 1]] = [nodes[index + 1], nodes[index]];
+  const ids = new Set(state.selected);
+  if (state.selectedEdge) ids.add(state.selectedEdge);
+  for (const group of state.board.groups.filter(group => ids.has(group.id))) {
+    const contents = groupContents(group.id);
+    for (const item of [...contents.nodes, ...contents.groups]) ids.add(item.id);
   }
-  if (direction === "backward") {
-    for (let index = 1; index < nodes.length; index += 1) if (ids.has(nodes[index].id) && !ids.has(nodes[index - 1].id)) [nodes[index], nodes[index - 1]] = [nodes[index - 1], nodes[index]];
-  }
-  commit("layer-order", false); return nodes.filter((node) => ids.has(node.id)).length;
+  for (const id of ids) if (isEffectivelyLocked(getItem(id))) ids.delete(id);
+  return reorderLayerSelection(ids, direction);
 }
 
 export function toggleGroupCollapse(groupId) {

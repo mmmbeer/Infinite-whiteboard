@@ -94,7 +94,9 @@ export function showNewBoard(initial = "blank") {
       let source = choice.items;
       if (choice.record) {
         await restoreTemplateAssets(choice.record);
-        source = Object.assign(emptyBoard(), copyPayloadItems(choice.items, { x: 0, y: 0 }));
+        const { order, ...items } = copyPayloadItems(choice.items, { x: 0, y: 0 });
+        source = Object.assign(emptyBoard(), items);
+        source.layers[0].items = order;
       }
       created = await createBoard(name, source);
       dialog.close();

@@ -1,3 +1,4 @@
+import { stackRank } from "./layer-order.js";
 import { dateTicks, initializeTimeline, laneLayout } from "./timeline.js";
 import { rulerTicks } from "./ruler-scale.js";
 import { paletteFor } from "./appearance.js";
@@ -44,7 +45,7 @@ export function renderAxes(layer) {
       `<div class="timeline-lane" style="--lane-offset:${lane.offset}px"><span>${escapeHtml(lane.name)}</span></div>`).join("") : "";
     const extra = linked ? `data-direction="${direction}" data-length="${Number(axis.length)}"` : "";
     return `<div class="axis ${direction} ${linked ? "timeline-ruler" : ""} ${axis.locked ? "locked" : ""} ${state.selected.has(axis.id) ? "selected" : ""}"
-      data-id="${escapeHtml(axis.id)}" ${extra} style="left:${Number(axis.x)}px;top:${Number(axis.y)}px;--axis-length:${Number(axis.length)}px;--axis-color:${escapeHtml(axis.color)}">
+      data-id="${escapeHtml(axis.id)}" ${extra} style="z-index:${stackRank(state.board, axis.id)};left:${Number(axis.x)}px;top:${Number(axis.y)}px;--axis-length:${Number(axis.length)}px;--axis-color:${escapeHtml(axis.color)}">
       <strong class="axis-label">${axis.locked ? "▣ " : ""}${escapeHtml(axis.label)}</strong>${ticks}${lanes}</div>`;
   }).join("");
 }

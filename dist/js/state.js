@@ -1,3 +1,4 @@
+import { defaultLayer, syncLayerItems } from "./layer-order.js";
 import { validIcon } from "./board-icons.js";
 import { validWaypoints } from "./waypoint-data.js";
 import { assetDb, boardDb, historyDb } from "./database.js";
@@ -40,6 +41,7 @@ export function emptyBoard(id = uid("board"), title = "Untitled board") {
     updatedAt: Date.now(),
     viewport: { x: innerWidth / 2, y: innerHeight / 2, zoom: 1 },
     nodes: [], edges: [], groups: [], axes: [], bookmarks: [],
+    layers: [defaultLayer()], activeLayerId: "layer_default",
     settings: { ...defaultSettings, ruler: normalizeRuler() },
   };
 }
@@ -104,6 +106,7 @@ export function normalizeBoard(board) {
     if (!pathTypes.some(([id]) => id === edge.connectionType)) edge.connectionType = "inherit";
     edge.locked = Boolean(edge.locked); edge.hidden = Boolean(edge.hidden);
   });
+  syncLayerItems(normalized);
   reflowTimelines(normalized);
   return normalized;
 }
@@ -219,6 +222,7 @@ export function commit(reason = "update", record = true) {
       history[history.length - 1] = { ...history.at(-1), reason };
       persistHistory();
     }
+    syncLayerItems(state.board);
     syncRulerOrientation(state.board);
     reflowTimelines(state.board);
   }

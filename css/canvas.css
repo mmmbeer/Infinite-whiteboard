@@ -23,6 +23,9 @@
 .world { position: absolute; z-index: 2; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .grid { position: absolute; inset: -10000px; width: 20000px; height: 20000px; pointer-events: none; background-image: radial-gradient(circle, rgba(203, 210, 208, .18) .8px, transparent 1px); background-size: 22px 22px; }
 .axes-layer, .groups-layer, .nodes-layer, .edges-layer, .guides-layer { position: absolute; inset: 0; }
+.board-stack { position: absolute; inset: 0; isolation: isolate; }
+.edge-surface, .edge-defs { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.edge-surface.path-preview { z-index: 2147483647; }
 .edges-layer { width: 1px; height: 1px; pointer-events: none; overflow: visible; }
 .guides-layer { z-index: 20; pointer-events: none; }
 .alignment-guide { position: absolute; display: block; background: var(--accent); box-shadow: 0 0 5px rgba(255, 113, 91, .6); }
