@@ -1,3 +1,5 @@
+import { effectiveNodeStyle } from "./appearance.js";
+import { parentNodeIds } from "./skill-tree.js";
 import { icon } from "./icons.js";
 import { stretchTimelineEvent } from "./timeline-stretch.js";
 import { visualBounds } from "./groups.js";
@@ -82,6 +84,7 @@ export function updateNodeFrame(element, node) {
 
 export function renderNodes(layer, region = null) {
   const existing = new Map([...layer.children].map((element) => [element.dataset.id, element]));
+  const parents = parentNodeIds(state.board);
   let index = 0;
   for (const node of state.board.nodes) {
     if (region && !rectsIntersect(node.rotation ? visualBounds(node) : node, region)) continue;
@@ -94,12 +97,14 @@ export function renderNodes(layer, region = null) {
     }
     if (contentChanged(element, node)) {
       releaseImage(element);
-      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">${icon("Plus")}</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${directionName[anchor]}" title="Connect from ${directionName[anchor]}"></button>`).join("")}${cornerAnchors}${node.axisBinding?.laneId ? '<span class="event-date"></span><button class="date-grip" data-stretch="start" title="Drag start date" aria-label="Drag start date"></button><button class="date-grip" data-stretch="end" title="Drag end date" aria-label="Drag end date"></button>' : node.type === "image" ? transformHandles() : ""}`;
+      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="move-branch" aria-label="Move branch" title="Drag to move this node and its descendants">${icon("Network")}</button><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">${icon("Plus")}</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${directionName[anchor]}" title="Connect from ${directionName[anchor]}"></button>`).join("")}${cornerAnchors}${node.axisBinding?.laneId ? '<span class="event-date"></span><button class="date-grip" data-stretch="start" title="Drag start date" aria-label="Drag start date"></button><button class="date-grip" data-stretch="end" title="Drag end date" aria-label="Drag end date"></button>' : node.type === "image" ? transformHandles() : ""}`;
       if (node.type === "image") {
         const image = $("img", element);
         mountImage(element, image, node.assetId);
       }
     }
+    element.dataset.style = effectiveNodeStyle(node, state.board.settings);
+    element.classList.toggle("has-children", parents.has(node.id) && !node.axisBinding);
     updateNodeFrame(element, node);
     element.style.setProperty("--node-color", node.color || "#ff715b");
     element.classList.toggle("selected", state.selected.has(node.id));

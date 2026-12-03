@@ -89,7 +89,7 @@ def check(page):
     expect(page.locator('.board-node.selected')).to_have_count(1)
     b.locator('.node-title').click(modifiers=['Control'])
     expect(page.locator('.board-node.selected')).to_have_count(2)
-    assert sheet.locator('button').evaluate_all("""bs => bs.every(b =>
+    assert sheet.locator('.inspector-tool').evaluate_all("""bs => bs.every(b =>
         b.title && b.getAttribute('aria-label') && b.querySelector('svg use')?.getBBox().width > 0)""")
     assert sheet.evaluate('e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth === e.clientWidth')
     expect(sheet.get_by_role('button', name='Equal horizontal spacing')).to_be_disabled()

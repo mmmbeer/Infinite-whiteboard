@@ -3,20 +3,58 @@ import { isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 import { visualBounds } from "./groups.js";
 import { rectsIntersect } from "./utils.js";
 
-function graph(board, limit) {
-  const nodes = new Map(board.nodes.filter(node => (!limit || limit.has(node.id)) && !isEffectivelyHidden(node)).map(node => [node.id, node]));
+function graphNodes(board, limit, includeHidden) {
+  return new Map(board.nodes.filter(node => (!limit || limit.has(node.id)) && (includeHidden || !isEffectivelyHidden(node))).map(node => [node.id, node]));
+}
+
+function* directedLinks(board, nodes, includeHidden) {
+  for (const edge of board.edges) {
+    if ((!includeHidden && edge.hidden) || edge.from === edge.to || !nodes.has(edge.from) || !nodes.has(edge.to)) continue;
+    if (edge.direction !== "backward") yield [edge.from, edge.to, edge.id, edge.fromAnchor || "e"];
+    if (["backward", "both"].includes(edge.direction)) yield [edge.to, edge.from, edge.id, edge.toAnchor || "w"];
+  }
+}
+
+export function parentNodeIds(board) {
+  const parents = new Set();
+  if (board.edges.length) {
+    for (const [from] of directedLinks(board, graphNodes(board, null, true), true)) parents.add(from);
+  }
+  return parents;
+}
+
+function graph(board, limit, includeHidden = false) {
+  const nodes = graphNodes(board, limit, includeHidden);
   const outgoing = new Map(), incoming = new Map();
   for (const id of nodes.keys()) { outgoing.set(id, []); incoming.set(id, []); }
-  const add = (from, to, edge) => {
-    outgoing.get(from).push({ id: to, edge });
+  for (const [from, to, edge, side] of directedLinks(board, nodes, includeHidden)) {
+    outgoing.get(from).push({ id: to, edge, side });
     incoming.get(to).push({ id: from, edge });
-  };
-  for (const edge of board.edges) {
-    if (edge.hidden || !nodes.has(edge.from) || !nodes.has(edge.to)) continue;
-    if (edge.direction !== "backward") add(edge.from, edge.to, edge.id);
-    if (["backward", "both"].includes(edge.direction)) add(edge.to, edge.from, edge.id);
   }
   return { nodes, outgoing, incoming };
+}
+
+export function directChildren(root) {
+  const { nodes, outgoing } = graph(state.board);
+  const children = new Map();
+  for (const { id, side } of outgoing.get(root) || []) {
+    if (!children.has(id)) children.set(id, { node: nodes.get(id), side });
+  }
+  return [...children.values()];
+}
+
+export function movableBranch(root) {
+  const { nodes, outgoing } = graph(state.board, null, true);
+  const visited = new Set(), movers = [], pending = [root];
+  while (pending.length) {
+    const id = pending.pop();
+    if (visited.has(id) || !nodes.has(id)) continue;
+    visited.add(id);
+    const node = nodes.get(id);
+    if (!isEffectivelyLocked(node) && !node.axisBinding) movers.push(node);
+    for (const link of outgoing.get(id)) pending.push(link.id);
+  }
+  return movers;
 }
 
 export function prerequisites(root) {

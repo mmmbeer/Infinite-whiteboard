@@ -1,6 +1,9 @@
+import { palettes, nodeStyles, pathTypes } from "./appearance.js";
+import { paletteStrip } from "./color-picker.js";
 import { tool } from "./icons.js";
+import { canCleanChildren, cleanChildren } from "./clean-children.js";
 import { activeSkill, arrangeTree, togglePrerequisites } from "./skill-tree.js";
-import { InfiniteCanvas } from "./canvas.js?v=a374053dead9";
+import { InfiniteCanvas } from "./canvas.js";
 import { newTimelineFields, readTimelineFields } from "./timeline-controls.js";
 import { createAxis } from "./axes.js";
 import { copySelection, cutSelection, duplicateSelection, pasteSelection, readPasteEvent } from "./clipboard.js";
@@ -76,11 +79,16 @@ function showAxisDialog(point = canvas.viewportCenter()) {
 
 function showSettings() {
   const form = document.createElement("div");
-  const current = state.board.settings?.connectionType || "curved";
-  form.innerHTML = `<div class="field"><label>Default connection type</label><select data-connection-type><option value="curved" ${current === "curved" ? "selected" : ""}>Curved</option><option value="straight" ${current === "straight" ? "selected" : ""}>Straight</option></select></div><label class="check-field"><input type="checkbox" data-snap-enabled ${state.board.settings.snapEnabled !== false ? "checked" : ""}/> Alignment snapping</label><label class="check-field"><input type="checkbox" data-grid-snap ${state.board.settings.gridSnap ? "checked" : ""}/> Snap to dot grid</label><label class="check-field"><input type="checkbox" data-axis-snap ${state.board.settings.axisSnap !== false ? "checked" : ""}/> Attach cards dropped on axis ticks</label><div class="field"><label>Snap distance</label><input type="number" min="2" max="30" data-snap-distance value="${state.board.settings.snapDistance || 8}" /></div><p class="modal-copy">Hold Alt while moving cards to bypass alignment snapping. Hold Ctrl or Cmd while dragging a path endpoint to bypass anchor snapping.</p><div class="settings-tour"><p>Replay the guided tour of canvas gestures and board features.</p><button type="button" class="button" data-open-tutorial>View tutorial</button></div>`;
+  const settings = state.board.settings;
+  const options = (choices, value) => choices.map(([id, label]) => `<option value="${id}" ${id === value ? "selected" : ""}>${label}</option>`).join("");
+  form.innerHTML = `<label class="field"><span>Board palette</span><select data-board-palette>${options(palettes.map(p => [p.id, p.name]), settings.palette)}</select></label>
+    <div class="palette-strip" aria-hidden="true">${paletteStrip(settings)}</div>
+    <div class="field-row"><label class="field"><span>Default node style</span><select data-node-style>${options(nodeStyles, settings.nodeStyle)}</select></label>
+    <label class="field"><span>Default connection type</span><select data-connection-type>${options(pathTypes, settings.connectionType)}</select></label></div><label class="check-field"><input type="checkbox" data-snap-enabled ${state.board.settings.snapEnabled !== false ? "checked" : ""}/> Alignment snapping</label><label class="check-field"><input type="checkbox" data-grid-snap ${state.board.settings.gridSnap ? "checked" : ""}/> Snap to dot grid</label><label class="check-field"><input type="checkbox" data-axis-snap ${state.board.settings.axisSnap !== false ? "checked" : ""}/> Attach cards dropped on axis ticks</label><div class="field"><label>Snap distance</label><input type="number" min="2" max="30" data-snap-distance value="${state.board.settings.snapDistance || 8}" /></div><p class="modal-copy">Hold Alt while moving cards to bypass alignment snapping. Hold Ctrl or Cmd while dragging a path endpoint to bypass anchor snapping.</p><div class="settings-tour"><p>Replay the guided tour of canvas gestures and board features.</p><button type="button" class="button" data-open-tutorial>View tutorial</button></div>`;
+  $("[data-board-palette]", form).onchange = event => { $(".palette-strip", form).innerHTML = paletteStrip({ palette: event.target.value }); };
   const modal = openModal({ title: "Board settings", content: form, actions: [
     { label: "Cancel", onClick: () => null },
-    { label: "Save settings", className: "primary", onClick: (body) => { snapshot(); Object.assign(state.board.settings, { connectionType: $("[data-connection-type]", body).value, snapEnabled: $("[data-snap-enabled]", body).checked, gridSnap: $("[data-grid-snap]", body).checked, axisSnap: $("[data-axis-snap]", body).checked, snapDistance: Number($("[data-snap-distance]", body).value) || 8 }); commit("settings", false); canvas.refresh("settings"); return true; } },
+    { label: "Save settings", className: "primary", onClick: (body) => { snapshot(); Object.assign(state.board.settings, { palette: $("[data-board-palette]", body).value, nodeStyle: $("[data-node-style]", body).value, connectionType: $("[data-connection-type]", body).value, snapEnabled: $("[data-snap-enabled]", body).checked, gridSnap: $("[data-grid-snap]", body).checked, axisSnap: $("[data-axis-snap]", body).checked, snapDistance: Number($("[data-snap-distance]", body).value) || 8 }); commit("settings", false); canvas.refresh("settings"); return true; } },
   ] });
   $("[data-open-tutorial]", form).onclick = () => { modal.close(); setTimeout(() => showTutorial({ force: true }), 0); };
 }
@@ -219,7 +227,8 @@ function showItemContext({ type, id, x, y, point }) {
   openContextMenu({ x, y, items: [
     { label: state.selected.size > 1 ? "Edit selection" : "Edit properties", action: showSelectionEditor },
     ...(node && node.type !== "image" ? [{ label: "Edit", shortcut: "Enter", action: editSelected }, { separator: true }] : []),
-    ...(node ? [{ label: "Arrange as tree", action: () => { arrangeTree(); canvas.refresh("arrange-tree"); } },
+    ...(node ? [{ label: "Clean up children", disabled: isEffectivelyLocked(node) || !canCleanChildren(id), action: () => { cleanChildren(id); canvas.refresh("clean-children"); } },
+      { label: "Arrange as tree", action: () => { arrangeTree(); canvas.refresh("arrange-tree"); } },
       { label: activeSkill() === id ? "Clear prerequisites" : "Highlight prerequisites", action: () => {
         state.selected = new Set([id]); togglePrerequisites(id); canvas.refreshSelection();
       } }] : []),

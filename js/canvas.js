@@ -4,7 +4,7 @@ import { activeSkill, prerequisites } from "./skill-tree.js";
 import { SelectionTransform } from "./selection-transform.js";
 import { PathEditing } from "./path-editing.js";
 import { $, $$, boundsOf, clamp, rectsIntersect } from "./utils.js";
-import { state, commit, snapshot } from "./state.js";
+import { state, getNode, commit, snapshot } from "./state.js";
 import { renderNodes, bindNodeInteractions, updateNodeFrame } from "./nodes.js";
 import { bindEdgeInteractions, renderEdges } from "./connections.js";
 import { bindGroupInteractions, renderGroups, updateGroupBounds, visualBounds } from "./groups.js";
@@ -32,7 +32,7 @@ export class InfiniteCanvas {
     this.selectionTransform = new SelectionTransform(this, $("#selection-transform"));
     this.preview = null; this.drag = null; this.longPress = null;
     this.liveFrame = null; this.minimapFrame = null;
-    this.liveNodeIds = new Set(); this.liveGroups = new Set(); this.liveAxes = new Set();
+    this.liveNodes = new Map(); this.liveGroups = new Set(); this.liveAxes = new Set();
     this.touchPoints = new Map(); this.pinch = null; this.touchGestureActive = false;
     this.lastTouchTap = null; this.suppressDoubleClickUntil = 0; this.wheelCommitTimer = null;
   }
@@ -144,12 +144,15 @@ export class InfiniteCanvas {
   }
 
   beginLiveTransform(nodes = []) {
-    nodes.forEach((node) => this.nodesLayer.querySelector(`[data-id="${node.id}"]`)?.classList.add("is-dragging"));
+    const moving = new Set(nodes.map(node => node.id));
+    for (const element of this.nodesLayer.children) {
+      if (moving.has(element.dataset.id)) element.classList.add("is-dragging");
+    }
   }
 
   queueLiveNodes(nodes = []) {
     nodes.forEach((node) => {
-      this.liveNodeIds.add(node.id);
+      this.liveNodes.set(node.id, node);
       if (node.groupId) { this.liveGroups.add(node.groupId); ancestorGroups(node.groupId).forEach((group) => this.liveGroups.add(group.id)); }
     });
     this.queueLiveFrame();
@@ -158,7 +161,7 @@ export class InfiniteCanvas {
   queueLiveItem(item, members = []) {
     if (state.board.groups.includes(item)) { this.liveGroups.add(item.id); ancestorGroups(item.parentId).forEach((group) => this.liveGroups.add(group.id)); }
     if (state.board.axes.includes(item)) this.liveAxes.add(item.id);
-    members.forEach((node) => this.liveNodeIds.add(node.id));
+    members.forEach((node) => this.liveNodes.set(node.id, node));
     this.queueLiveFrame();
   }
 
@@ -169,10 +172,10 @@ export class InfiniteCanvas {
 
   flushLiveFrame() {
     this.liveFrame = null;
-    this.liveNodeIds.forEach((id) => {
-      const node = state.board.nodes.find((item) => item.id === id);
-      updateNodeFrame(this.nodesLayer.querySelector(`[data-id="${id}"]`), node);
-    });
+    for (const element of this.nodesLayer.children) {
+      const node = this.liveNodes.get(element.dataset.id);
+      if (node) updateNodeFrame(element, node);
+    }
     [...this.liveGroups].sort((a, b) => ancestorGroups(b).length - ancestorGroups(a).length).forEach((id) => {
       updateGroupBounds(id);
       const group = state.board.groups.find((item) => item.id === id);
@@ -184,9 +187,9 @@ export class InfiniteCanvas {
       const element = this.axesLayer.querySelector(`[data-id="${id}"]`);
       if (axis && element) Object.assign(element.style, { left: `${axis.x}px`, top: `${axis.y}px` });
     });
-    if (this.liveNodeIds.size) { renderEdges(this.edgesLayer, this.preview); this.paintTrace(); }
-    if (this.liveGroups.size || this.liveNodeIds.size) this.selectionTransform.sync();
-    this.liveNodeIds.clear(); this.liveGroups.clear(); this.liveAxes.clear();
+    if (this.liveNodes.size) { renderEdges(this.edgesLayer, this.preview); this.paintTrace(); }
+    if (this.liveGroups.size || this.liveNodes.size) this.selectionTransform.sync();
+    this.liveNodes.clear(); this.liveGroups.clear(); this.liveAxes.clear();
   }
 
   finishLiveTransform(reason) {
@@ -248,6 +251,10 @@ export class InfiniteCanvas {
     if (event.target.closest(".create-fab,.zoom-controls,#path-tools,.minimap")) return;
     if (this.isGesturing() || this.cancelItemDrag || this.cancelPan || this.cancelMarquee || this.selectionTransform.cancel) return;
     if (this.shouldPan(event)) return this.startPan(event);
+    if (event.target.closest(".move-branch")) {
+      const node = getNode(event.target.closest(".board-node").dataset.id);
+      return selectAndDrag(event, node, this, true);
+    }
     const interactive = event.target.closest(".board-node,.anchor,.edge-hit,.group-box,.axis,.create-fab,.zoom-controls,.minimap");
     if (interactive && event.pointerType === "touch") {
       const target = this.contextTarget(interactive);
