@@ -30,18 +30,29 @@ function field(label, key, value, multiline = false, type = "text") {
   return `<label class="field"><span>${escapeHtml(label)}</span>${control}</label>`;
 }
 
-function selectField(label, key, options, value) {
-  return `<label class="field"><span>${escapeHtml(label)}</span><select aria-label="${escapeHtml(label)}" data-field="${key}">${options.map(([v, text]) =>
-    `<option value="${escapeHtml(v)}" ${String(value ?? "") === String(v) ? "selected" : ""}>${escapeHtml(text)}</option>`).join("")}</select></label>`;
+function selectField(label, key, options, value, help = "") {
+  return `<label class="field"><span>${escapeHtml(label)}</span><select aria-label="${escapeHtml(label)}" data-field="${key}"${help ? ` aria-description="${escapeHtml(help)}"` : ""}>${options.map(([v, text]) =>
+    `<option value="${escapeHtml(v)}" ${String(value ?? "") === String(v) ? "selected" : ""}>${escapeHtml(text)}</option>`).join("")}</select>${help ? `<small class="field-help">${escapeHtml(help)}</small>` : ""}</label>`;
 }
 
 const row = (...fields) => `<div class="property-row">${fields.join("")}</div>`;
 const section = (...fields) => `<section class="property-section">${fields.join("")}</section>`;
 const toolsRow = (label, buttons) => `<div class="property-tools" role="group" aria-label="${label}"><span>${label}</span><div>${buttons}</div></div>`;
 const metadata = item => row(field("Category", "category", item.category), field("Tags (comma separated)", "tags", item.tags?.join(", ")));
-const size = item => row(field("Width", "w", item.w, false, "number"), field("Height", "h", item.h, false, "number"));
+const size = item => `<div class="dimension-fields" role="group" aria-label="Size in board pixels">
+  ${field("Width", "w", item.w, false, "number")}${field("Height", "h", item.h, false, "number")}
+</div>`;
 const color = item => field("Color", "color", item.color, false, "color");
-const frameOptions = () => [["", "No frame"], ...state.board.groups.filter(g => !g.hidden).map(g => [g.id, g.title])];
+
+function frameMembership(nodes, bulk = false) {
+  if (!nodes.length) return "";
+  const frames = state.board.groups.filter(frame => !frame.hidden || (!bulk && frame.id === nodes[0].groupId));
+  if (!frames.length) return "";
+  const options = [["", "Ungrouped"], ...frames.map(frame => [frame.id, frame.title || "Untitled frame"])];
+  if (bulk) options.unshift(["__keep", "Keep current frames"]);
+  return selectField(bulk ? "Group cards in frame" : "Group card in frame", bulk ? "bulkGroup" : "groupId", options,
+    bulk ? "__keep" : nodes[0].groupId, "Cards move with their frame and hide when it collapses.");
+}
 
 function inspectorHead(title, locked, { edge = false, duplicate = true } = {}) {
   const lock = tool(locked ? "LockOpen" : "LockKeyhole", locked ? "Unlock" : "Lock", "data-lock");
@@ -51,7 +62,7 @@ function inspectorHead(title, locked, { edge = false, duplicate = true } = {}) {
   return `<header class="inspector-head"><h2>${escapeHtml(title)}</h2><div class="head-tools">${lock}${hide}${copy}${del}</div></header>`;
 }
 
-const groupTool = () => tool("Group", "Group selection", "data-frame-selection");
+const groupTool = (label = "Group selection") => tool("Group", label, "data-frame-selection");
 const ungroupTool = () => tool("Ungroup", "Ungroup selection", "data-unframe-selection");
 
 function nodeInspector(node) {
@@ -66,10 +77,10 @@ function nodeInspector(node) {
   const binding = axes.length > 1 || axis ? section(row(selectField("Attach to axis", "axisId", axes, axis?.id), axis?.mode === "date" ? "" : axisValue),
     axis?.mode === "date" ? axisValue : axis ? `<label class="check-field"><input type="checkbox" data-axis-snap ${node.axisBinding.snap !== false ? "checked" : ""}> Keep snapped to axis</label>` : "") : "";
   return inspectorHead(`${node.type} card`, isEffectivelyLocked(node)) +
-    section(toolsRow("Organize", groupTool() + tool("Rows3", "Clean up children", `data-clean-children ${canCleanChildren(node.id) ? "" : "disabled"}`) + tool("Network", "Arrange as tree", "data-tree") +
-      tool("GitPullRequest", trace ? "Clear prerequisites" : "Highlight prerequisites", `data-trace aria-pressed="${trace}"`))) +
+    section(toolsRow("Organize", groupTool("Create frame around card") + tool("Rows3", "Clean up children", `data-clean-children ${canCleanChildren(node.id) ? "" : "disabled"}`) + tool("Network", "Arrange as tree", "data-tree") +
+      tool("GitPullRequest", trace ? "Clear prerequisites" : "Highlight prerequisites", `data-trace aria-pressed="${trace}"`)), frameMembership([node])) +
     section(field("Title", "title", node.title), content, field("Description", "description", node.description, true)) +
-    section(size(node), row(selectField("Frame", "groupId", frameOptions(), node.groupId), selectField("Node style", "nodeStyle", [["inherit","Board default"], ...nodeStyles], node.nodeStyle || "inherit")), color(node), metadata(node)) + binding;
+    section(size(node), selectField("Node style", "nodeStyle", [["inherit","Board default"], ...nodeStyles], node.nodeStyle || "inherit"), color(node), metadata(node)) + binding;
 }
 
 function groupInspector(group) {
@@ -137,9 +148,8 @@ function bulkInspector(items) {
   const count = topLevelSelection().filter(i => !isEffectivelyLocked(i)).length;
   return inspectorHead(`${items.length} selected`, items.every(i => i.locked)) +
     section(arrangeTools(count), `<div class="organization-tools">${toolsRow("Stack", toolSet("order", orderTools))}
-      ${nodes.length || frames.length ? toolsRow("Frame", groupTool() + (frames.length ? ungroupTool() : "")) : ""}</div>`) +
+      ${nodes.length || frames.length ? toolsRow("Frame", groupTool() + (frames.length ? ungroupTool() : "")) : ""}</div>`, frameMembership(nodes, true)) +
     section(row(field("Set category", "bulkCategory", ""), field("Add tags", "bulkTags", "")),
-      nodes.length ? selectField("Move cards to frame", "bulkGroup", [["__keep","Current frames"], ...frameOptions()], "__keep") : "",
       nodes.length ? field("Card color", "bulkColor", nodes[0].color, false, "color") : "");
 }
 
@@ -187,7 +197,7 @@ function bindItemFields(root, item, kind, onChange, rerender) {
       } else item[key] = value || (["groupId", "parentId"].includes(key) ? null : value);
       if (kind === "axis") { item.step = Math.max(0.0001, Number(item.step) || 1); if (item.max <= item.min) item.max = item.min + item.step; reflowAxis(item.id); } if (kind === "group" && ["w", "h"].includes(key)) item.manualSize = true;
       commit("inspector", false); onChange();
-      if (["axisId", "mode", "orientation", "from", "to"].includes(key)) rerender?.();
+      if (["groupId", "axisId", "mode", "orientation", "from", "to"].includes(key)) rerender?.();
     });
   });
 }
