@@ -1,0 +1,144 @@
+import { getNode, state, snapshot, commit } from "./state.js";
+import { isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
+import { anchorPoint, nearestPort } from "./path-geometry.js";
+import { createEdge, redirectEndpoint, renderEdges } from "./connections.js";
+
+export class PathEditing {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.bar = document.querySelector("#path-tools");
+    this.handles = [...document.querySelectorAll("[data-path-end]")];
+    for (const handle of this.handles) {
+      handle.addEventListener("pointerdown", (event) => {
+        const edge = this.selectedEdge();
+        if (event.button !== 0 || !edge || canvas.shouldPan(event)) return;
+        const end = handle.dataset.pathEnd;
+        const fixed = end === "from" ? "to" : "from";
+        this.start(event, edge[fixed], edge[fixed + "Anchor"], edge, end);
+      });
+      handle.addEventListener("click", (event) => {
+        if (event.detail === 0) this.bar.querySelector("[data-path-properties]").click();
+      });
+    }
+    this.bar.addEventListener("click", (event) => {
+      const color = event.target.closest("[data-path-color]")?.dataset.pathColor;
+      if (color) this.style("color", color);
+    });
+    this.bar.addEventListener("change", (event) => {
+      const field = event.target.dataset.pathField;
+      if (field) this.style(field, event.target.value);
+    });
+  }
+
+  selectedEdge() {
+    return state.board?.edges.find((edge) => edge.id === state.selectedEdge);
+  }
+
+  style(field, value) {
+    const edge = this.selectedEdge();
+    if (!edge || edge.locked || edge[field] === value) return;
+    snapshot();
+    edge[field] = value;
+    commit("path-style", false);
+    this.canvas.refresh("path-style");
+  }
+
+  sync() {
+    const edge = this.selectedEdge();
+    const from = edge && getNode(edge.from);
+    const to = edge && getNode(edge.to);
+    const editable = from && to && !edge.hidden && !edge.locked && !isEffectivelyHidden(from) && !isEffectivelyHidden(to);
+    this.bar.hidden = !editable;
+    for (const handle of this.handles) {
+      handle.hidden = !editable || Boolean(this.cancel);
+      if (!editable) continue;
+      const end = handle.dataset.pathEnd;
+      const p = anchorPoint(end === "from" ? from : to, edge[end + "Anchor"], edge[end + "Offset"]);
+      handle.style.left = p.x + "px";
+      handle.style.top = p.y + "px";
+    }
+    if (!editable) return;
+    this.bar.querySelector('[data-path-field="style"]').value = edge.style || "solid";
+    this.bar.querySelector('[data-path-field="color"]').value = edge.color || "#cbd2d0";
+    for (const swatch of this.bar.querySelectorAll("[data-path-color]")) {
+      swatch.setAttribute("aria-pressed", String(swatch.dataset.pathColor === edge.color));
+    }
+  }
+
+  dropTarget(event, fixedId, world) {
+    const { canvas } = this;
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    if (!hit || !canvas.viewport.contains(hit) || hit.closest("#path-tools,.zoom-controls,.minimap,.create-fab")) return null;
+    const direct = hit.closest(".board-node");
+    if (direct) {
+      const node = getNode(direct.dataset.id);
+      return node && node.id !== fixedId && !isEffectivelyLocked(node) ? nearestPort(node, world) : null;
+    }
+    // An endpoint on the right or bottom border can be just outside the card's hit box.
+    const tolerance = (event.pointerType === "touch" ? 14 : 8) / state.board.viewport.zoom;
+    let best = null;
+    for (const node of state.board.nodes) {
+      if (node.id === fixedId) continue;
+      const distance = Math.hypot(world.x - node.x - node.w / 2, world.y - node.y - node.h / 2);
+      if (distance > Math.hypot(node.w, node.h) / 2 + tolerance || isEffectivelyHidden(node) || isEffectivelyLocked(node)) continue;
+      const port = nearestPort(node, world);
+      if (port.distance <= tolerance && (!best || port.distance <= best.distance)) best = port;
+    }
+    return best;
+  }
+
+  start(event, fixedId, side, edge = null, end = "to") {
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancel?.();
+    const { canvas } = this;
+    const fixedEnd = end === "to" ? "from" : "to";
+    const fixed = anchorPoint(getNode(fixedId), side, edge?.[fixedEnd + "Offset"]);
+    const board = state.board;
+    let snap = null;
+    let moved = false;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const finish = () => {
+      controller.abort();
+      this.cancel = null;
+      canvas.preview = null;
+      canvas.setConnectionSnap(null);
+      canvas.refresh("connection");
+    };
+    this.cancel = finish;
+    this.sync();
+    const update = (e) => {
+      const world = canvas.screenToWorld({ x: e.clientX, y: e.clientY });
+      snap = this.dropTarget(e, fixedId, world);
+      canvas.setConnectionSnap(snap);
+      const moving = snap?.point || { ...world, normal: { x: -fixed.normal.x, y: -fixed.normal.y } };
+      canvas.preview = {
+        start: end === "to" ? fixed : moving, end: end === "to" ? moving : fixed,
+        edgeId: edge?.id, type: edge?.connectionType === "inherit" ? null : edge?.connectionType,
+      };
+      renderEdges(canvas.edgesLayer, canvas.preview);
+    };
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== event.pointerId) return;
+      if (canvas.isGesturing() || state.board !== board) return finish();
+      if (!moved && Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 3) return;
+      moved = true;
+      update(e);
+    }, options);
+    document.addEventListener("pointerup", (e) => {
+      if (e.pointerId !== event.pointerId) return;
+      if (moved && state.board === board && !canvas.isGesturing()) {
+        update(e);
+        if (snap && edge) redirectEndpoint(edge, end, snap);
+        else if (snap) createEdge(fixedId, snap.nodeId, side, snap.anchor, snap.offset);
+      }
+      finish();
+    }, options);
+    document.addEventListener("pointercancel", (e) => { if (e.pointerId === event.pointerId) finish(); }, options);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); finish(); }
+    }, { ...options, capture: true });
+    window.addEventListener("blur", finish, options);
+  }
+}

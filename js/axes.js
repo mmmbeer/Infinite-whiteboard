@@ -21,16 +21,3 @@ export function renderAxes(layer) {
     return `<div class="axis ${axis.orientation} ${axis.locked ? "locked" : ""} ${state.selected.has(axis.id) ? "selected" : ""}" data-id="${axis.id}" style="left:${axis.x}px;top:${axis.y}px;--axis-length:${axis.length}px;--axis-color:${axis.color}"><strong class="axis-label">${axis.locked ? "▣ " : ""}${escapeHtml(axis.label)}</strong>${ticks}</div>`;
   }).join("");
 }
-
-export function bindAxisInteractions(layer, onSelect, shouldPan = () => false) {
-  layer.addEventListener("pointerdown", (event) => {
-    if (shouldPan(event)) return;
-    const axis = event.target.closest(".axis");
-    if (!axis) return;
-    const id = axis.dataset.id; const item = state.board.axes.find((entry) => entry.id === id);
-    if (isEffectivelyLocked(item)) return;
-    if (event.shiftKey || event.ctrlKey || event.metaKey || state.tool === "multi") state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id);
-    else if (!state.selected.has(id)) { state.selected.clear(); state.selected.add(id); }
-    state.selectedEdge = null; onSelect();
-  });
-}

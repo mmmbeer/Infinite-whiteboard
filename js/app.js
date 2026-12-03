@@ -245,6 +245,7 @@ function updateActionStates() {
 }
 
 function bindToolbar() {
+  $("[data-path-properties]").onclick = showSelectionEditor;
   $$('[data-tooltip]').forEach((button) => { if (!button.title) button.title = button.dataset.tooltip; });
   $$(".tool").forEach((button) => button.addEventListener("click", () => setTool(button.dataset.tool)));
   $("#create-fab").onclick = () => showCreateMenu();
@@ -279,6 +280,7 @@ function bindDragDrop() {
 function bindKeyboard() {
   document.addEventListener("keydown", (event) => {
     if (event.target.closest?.(".modal-backdrop,.context-menu,.tutorial-popover")) return;
+    if (["Enter", " "].includes(event.key) && event.target.closest?.(".add-child,.path-handles,#path-tools")) return;
     if (event.code === "Space" && !isTypingTarget(event.target)) { event.preventDefault(); canvas.setSpace(true); }
     if (isTypingTarget(event.target)) return;
     const command = event.ctrlKey || event.metaKey;

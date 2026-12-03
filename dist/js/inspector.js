@@ -1,12 +1,13 @@
 import { state, commit, snapshot } from "./state.js";
-import { $, csvList, escapeHtml } from "./utils.js";
+import { $, clamp, csvList, escapeHtml } from "./utils.js";
 import { confirmDialog, promptDialog } from "./ui.js";
 import { renderMarkdown } from "./markdown.js";
 import { openMarkdownEditor } from "./markdown-editor.js";
 import { alignSelection, autoLayoutSelection, distributeSelection } from "./arrange.js";
 import { reorderSelected, setSelectedState } from "./item-actions.js";
 import { attachNodeToAxis, detachNodeFromAxis, reflowAxis } from "./axis-bindings.js";
-import { ancestorGroups, descendantGroupIds, getItem, isEffectivelyLocked, selectedItems } from "./item-tree.js";
+import { ancestorGroups, descendantGroupIds, getItem, isEffectivelyHidden, isEffectivelyLocked, selectedItems } from "./item-tree.js";
+import { redirectEndpoint } from "./connections.js";
 
 function findSelected() {
   const id = [...state.selected][0]; if (!id) return null;
@@ -20,11 +21,10 @@ function field(label, key, value, multiline = false, type = "text") {
 }
 
 function selectField(label, key, options, value) {
-  return `<div class="field"><label>${escapeHtml(label)}</label><select data-field="${key}">${options.map(([optionValue, optionLabel]) => `<option value="${escapeHtml(optionValue)}" ${String(value ?? "") === String(optionValue) ? "selected" : ""}>${escapeHtml(optionLabel)}</option>`).join("")}</select></div>`;
+  return `<div class="field"><label>${escapeHtml(label)}</label><select aria-label="${escapeHtml(label)}" data-field="${key}">${options.map(([optionValue, optionLabel]) => `<option value="${escapeHtml(optionValue)}" ${String(value ?? "") === String(optionValue) ? "selected" : ""}>${escapeHtml(optionLabel)}</option>`).join("")}</select></div>`;
 }
 
 const stateActions = (item) => `<section class="inspector-section compact-actions"><button class="button" data-item-lock>${isEffectivelyLocked(item) ? "Unlock" : "Lock"}</button><button class="button" data-item-hide>Hide</button></section>`;
-const nodeOptions = () => state.board.nodes.filter((node) => !node.hidden).map((node) => [node.id, node.title || "Untitled"]);
 
 function nodeInspector(node) {
   const groups = [["", "No frame"], ...state.board.groups.filter((group) => !group.hidden).map((group) => [group.id, group.title])];
@@ -48,9 +48,21 @@ function axisInspector(axis) {
   return `<header class="inspector-head"><h2>Axis</h2><span class="node-kind">${axis.orientation}</span></header><section class="inspector-section">${field("Label", "label", axis.label)}${selectField("Orientation", "orientation", [["x", "Horizontal"], ["y", "Vertical"]], axis.orientation)}${selectField("Scale", "mode", [["eras", "Eras / stages"], ["number", "Numeric values"]], axis.mode)}${numeric ? `<div class="field-row">${field("Minimum", "min", axis.min, false, "number")}${field("Maximum", "max", axis.max, false, "number")}</div>${field("Step", "step", axis.step, false, "number")}` : field("Eras — comma separated", "eras", axis.eras.join(", "))}<div class="field-row">${field("Length", "length", axis.length, false, "number")}<div class="field"><label>Color</label><input type="color" data-field="color" value="${axis.color}" /></div></div><p class="inspector-note">Attached cards follow their era or value when this axis moves, rotates, resizes, or changes scale.</p></section>${stateActions(axis)}<div class="inspector-actions"><button class="button danger" data-delete>Delete axis</button></div>`;
 }
 
+function endpointFields(edge, end, label) {
+  const opposite = end === "from" ? "to" : "from";
+  const nodes = state.board.nodes.filter((node) => node.id === edge[end] || (
+    node.id !== edge[opposite] && !isEffectivelyHidden(node) && !isEffectivelyLocked(node)
+  )).map((node) => [node.id, node.title || "Untitled"]);
+  const sides = [["n", "Top"], ["e", "Right"], ["s", "Bottom"], ["w", "Left"]];
+  const offset = Math.round((edge[end + "Offset"] ?? .5) * 1000) / 10;
+  return `${selectField(label, end, nodes, edge[end])}<div class="field-row">
+    ${selectField(label + " side", end + "Anchor", sides, edge[end + "Anchor"])}
+    <label class="field">Position (%)<input type="number" min="0" max="100" step="0.1" aria-label="${label} position (%)" data-field="${end}Offset" value="${offset}"></label>
+  </div>`;
+}
+
 function edgeInspector(edge) {
-  const anchors = [["n", "Top"], ["e", "Right"], ["s", "Bottom"], ["w", "Left"]];
-  return `<header class="inspector-head"><h2>Connection</h2><span class="node-kind">PATH</span></header><section class="inspector-section">${field("Label", "label", edge.label)}${field("Category", "category", edge.category)}${field("Tags — comma separated", "tags", edge.tags?.join(", "))}<div class="field-row">${selectField("Source", "from", nodeOptions(), edge.from)}${selectField("Source point", "fromAnchor", anchors, edge.fromAnchor)}</div><div class="field-row">${selectField("Destination", "to", nodeOptions(), edge.to)}${selectField("Destination point", "toAnchor", anchors, edge.toAnchor)}</div>${selectField("Direction", "direction", [["none", "No arrows"], ["forward", "Source → destination"], ["backward", "Source ← destination"], ["both", "Both directions"]], edge.direction)}${selectField("Line style", "style", [["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"]], edge.style)}${selectField("Path", "connectionType", [["inherit", "Use board setting"], ["curved", "Curved"], ["straight", "Straight"]], edge.connectionType)}<div class="field"><label>Color</label><input type="color" data-field="color" value="${edge.color}" /></div></section><section class="inspector-section compact-actions"><button class="button" data-edge-lock>${edge.locked ? "Unlock" : "Lock"}</button><button class="button" data-edge-hide>Hide</button></section><div class="inspector-actions"><button class="button danger" data-delete>Delete path</button></div>`;
+  return `<header class="inspector-head"><h2>Connection</h2><span class="node-kind">PATH</span></header><section class="inspector-section">${field("Label", "label", edge.label)}${field("Category", "category", edge.category)}${field("Tags — comma separated", "tags", edge.tags?.join(", "))}${endpointFields(edge, "from", "Source")}${endpointFields(edge, "to", "Destination")}${selectField("Direction", "direction", [["none", "No arrows"], ["forward", "Source → destination"], ["backward", "Source ← destination"], ["both", "Both directions"]], edge.direction)}${selectField("Line style", "style", [["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"], ["dash-dot", "Dash-dot"], ["long-dash", "Long dash"]], edge.style)}${selectField("Path", "connectionType", [["inherit", "Use board setting"], ["curved", "Curved"], ["straight", "Straight"]], edge.connectionType)}<div class="field"><label>Color</label><input type="color" data-field="color" value="${edge.color}" /></div></section><section class="inspector-section compact-actions"><button class="button" data-edge-lock>${edge.locked ? "Unlock" : "Lock"}</button><button class="button" data-edge-hide>Hide</button></section><div class="inspector-actions"><button class="button danger" data-delete>Delete path</button></div>`;
 }
 
 function bulkInspector(items) {
@@ -62,6 +74,22 @@ function bulkInspector(items) {
 
 function bindItemFields(root, item, kind, onChange, rerender) {
   root.querySelectorAll("[data-field]").forEach((control) => {
+    const endpoint = kind === "edge" && /^(from|to)(Anchor|Offset)?$/.exec(control.dataset.field);
+    if (endpoint) {
+      control.addEventListener("change", () => {
+        const [, end, part] = endpoint;
+        if (part !== "Offset" || (control.value !== "" && Number.isFinite(control.valueAsNumber))) {
+          redirectEndpoint(item, end, {
+            nodeId: part ? item[end] : control.value,
+            anchor: part === "Anchor" ? control.value : item[end + "Anchor"],
+            offset: part === "Offset" ? clamp(control.valueAsNumber / 100, 0, 1) : item[end + "Offset"],
+          });
+        }
+        onChange();
+        rerender();
+      });
+      return;
+    }
     const eventName = control.tagName === "SELECT" || control.type === "color" ? "change" : "input"; let editing = false;
     control.addEventListener("focus", () => { if (!editing) snapshot("Before inspector edit"); editing = true; }); control.addEventListener("blur", () => { editing = false; });
     control.addEventListener(eventName, () => {
@@ -77,7 +105,7 @@ function bindItemFields(root, item, kind, onChange, rerender) {
       } else item[key] = value || (["groupId", "parentId"].includes(key) ? null : value);
       if (kind === "axis") { item.step = Math.max(0.0001, Number(item.step) || 1); if (item.max <= item.min) item.max = item.min + item.step; reflowAxis(item.id); } if (kind === "group" && ["w", "h"].includes(key)) item.manualSize = true;
       commit("inspector", false); onChange();
-      if (["axisId", "mode"].includes(key)) rerender?.();
+      if (["axisId", "mode", "from", "to"].includes(key)) rerender?.();
     });
   });
 }

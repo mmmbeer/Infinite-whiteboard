@@ -32,12 +32,11 @@
 .alignment-guide.grid { opacity: .6; }
 
 .edge { fill: none; stroke: var(--edge-color, #9fa9a5); stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: stroke; cursor: pointer; }
-.edge-dashed { stroke-dasharray: 9 6; }
-.edge-dotted { stroke-dasharray: 2 6; stroke-linecap: round; }
+.edge-dotted { stroke-linecap: round; }
 .edge-group.locked .edge-hit { pointer-events: none; }
-.edge-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
-.edge.selected { stroke: var(--accent); stroke-width: 2.5; filter: drop-shadow(0 0 4px rgba(255, 113, 91, .45)); }
-.edge.preview-edge { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 7 5; filter: drop-shadow(0 0 3px rgba(255, 113, 91, .45)); animation: connection-flow .55s linear infinite; }
+.edge-hit { fill: none; stroke: transparent; stroke-width: 14; vector-effect: non-scaling-stroke; pointer-events: stroke; cursor: pointer; }
+.edge.selected { stroke-width: 2.5; filter: drop-shadow(0 0 3px var(--edge-color)); }
+.edge.preview-edge { pointer-events: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 7 5; filter: drop-shadow(0 0 3px rgba(255, 113, 91, .45)); animation: connection-flow .55s linear infinite; }
 .edge-label { fill: var(--ink); font-family: "Segoe UI Variable Display", Inter, sans-serif; font-size: 11px; font-weight: 620; paint-order: stroke; stroke: var(--canvas); stroke-width: 5px; stroke-linejoin: round; }
 @keyframes connection-flow { to { stroke-dashoffset: -12; } }
 
@@ -64,7 +63,6 @@
   left: 0;
   top: 0;
   width: 260px;
-  min-height: 120px;
   overflow: visible;
   border: 1px solid #505b56;
   background: #343c38;
@@ -193,4 +191,57 @@
   .group-resize-handle[data-group-resize="ne"] { right: -11px; top: -11px; }
   .group-resize-handle[data-group-resize="se"] { right: -11px; bottom: -11px; }
   .group-resize-handle[data-group-resize="sw"] { left: -11px; bottom: -11px; }
+}
+
+.path-handles { position: absolute; inset: 0; z-index: 21; pointer-events: none; }
+.path-handles button {
+  position: absolute;
+  width: 32px; height: 32px; padding: 0;
+  transform: translate(-50%, -50%) scale(var(--inverse-zoom, 1));
+  background: transparent; border: 0;
+  pointer-events: auto; touch-action: none; cursor: crosshair;
+}
+.path-handles button::after {
+  content: ""; display: block; margin: auto; width: 11px; height: 11px;
+  background: var(--canvas); border: 2px solid var(--ink); border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--canvas);
+}
+.path-handles [data-path-end="to"]::after { border-radius: 2px; }
+.path-handles button:is(:hover, :focus-visible)::after { background: var(--accent); }
+#path-tools {
+  position: absolute; z-index: 8; top: 10px; left: 66px;
+  max-width: calc(100% - 76px); display: flex; align-items: center; flex-wrap: wrap;
+  gap: 2px; padding: 3px; color: var(--ink); background: #292f2c;
+  border: 1px solid var(--line); box-shadow: 0 3px 12px #0005; cursor: default;
+}
+#path-tools[hidden], .path-handles [hidden] { display: none; }
+#path-tools :is(button, input, select) {
+  height: 30px; margin: 0; color: inherit; font: inherit; font-size: 12px;
+  background: transparent; border: 1px solid transparent; cursor: pointer;
+}
+#path-tools button { min-width: 28px; padding: 0 4px; }
+#path-tools [data-path-color]::after {
+  content: ""; display: block; width: 13px; height: 13px; margin: auto;
+  border-radius: 50%; background: var(--swatch);
+}
+#path-tools [aria-pressed="true"]::after { outline: 1px solid var(--ink); outline-offset: 2px; }
+#path-tools input { width: 30px; padding: 3px; }
+#path-tools select { flex: 0 1 auto; width: auto; padding: 0 3px; background: #292f2c; border-color: var(--line); }
+#path-tools :is(button, input):hover { background: #3a413d; }
+.add-child {
+  display: none; flex: none; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0; border: 1px solid var(--line);
+  color: var(--ink); background: transparent; font: 18px/1 sans-serif; cursor: pointer;
+}
+.board-node.selected:not(.locked) .add-child { display: inline-flex; }
+.add-child:is(:hover, :focus-visible) { color: var(--accent); border-color: var(--accent); }
+.multi-selection .board-node.selected .node-body { cursor: grab; }
+.multi-selection .board-node.selected .node-text,
+.multi-mode .board-node .node-text { user-select: none; touch-action: none; }
+@media (pointer: coarse) {
+  .path-handles button { width: 44px; height: 44px; }
+  #path-tools { left: 60px; max-width: calc(100% - 68px); }
+  #path-tools :is(button, input, select) { min-height: 38px; }
+  #path-tools button { min-width: 32px; }
+  .add-child { width: 34px; height: 32px; }
 }

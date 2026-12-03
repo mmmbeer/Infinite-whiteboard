@@ -17,11 +17,11 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Drop images, `.txt`, `.md`, or `.markdown` files exactly where they should appear.
 - Drag empty canvas with the primary mouse button or one finger to pan. Scroll to pan, hold `Ctrl`/`Cmd` while scrolling to zoom around the pointer, or pinch with two fingers to pan and zoom together.
 - Double-click, right-click, or long-press empty canvas space to create a card or era axis.
-- Drag a card by its header. Ctrl/Cmd-click toggles an item in the current selection. Shift-click remains available for additive selection.
+- Drag a card by its header. Ctrl/Cmd-click or Shift-click to change the selection. Drag the body or header of any selected card to move the whole selection together.
 - Use the **Multi** tool on touch devices to tap several items into or out of a selection.
 - Copy, cut, paste, or duplicate individual items, mixed selections, and complete groups. Internal connections between copied cards are retained. Paste a screenshot, plain text, or an HTTP(S) URL at the pointer or use **Paste here** from the canvas menu. URLs become editable link cards.
-- Choose **Connect**, then drag from one card anchor to another card anchor.
-- Drag from any selected card's anchor toward another card. The preview snaps to the nearest target anchor.
+- Choose **Connect**, then drag from a card anchor onto another card.
+- Select a card and click **+** in its header to add a linked text card below it.
 - Select an image to reveal four resize handles and a rotation handle. Hold `Shift` while resizing to preserve its aspect ratio or while rotating to snap to 15° increments.
 - Select cards and choose **Group** or press `Ctrl/Cmd+G`.
 - Drag selected cards with alignment snapping and live guides. Hold `Alt` to bypass snapping. Board settings can also enable dot-grid and axis-tick snapping.
@@ -31,7 +31,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Frames are resizable sections. They can contain other frames, switch between content-fit and fixed sizing, and collapse without deleting their nested content.
 - Choose **Navigate** to save named views or selection areas. Use **Sel** in the zoom controls or press `2` to zoom to the current selection.
 - Click or drag anywhere on the minimap to recenter the visible canvas.
-- Select a path to set its label, color, solid/dashed/dotted style, arrow direction, curved/straight routing, source and destination cards, and endpoint anchors.
+- Select a path to change its color and line pattern. Drag its round source handle or square destination handle to any position along a card edge. Drop it on a different card to reconnect it. Open connection properties for precise endpoint positions, labels, arrows, and routing.
 - Use the multi-selection inspector to apply categories, tags, frame membership, color, locks, and visibility to many cards at once.
 - Era axes now support categorical eras and numeric ranges. Attach a card from its inspector, choose an era or value, and the card will follow axis movement and scale changes. Cards dropped directly on a tick can attach automatically. Arrange tools preserve a card’s axis value while changing its perpendicular offset. Select **Detach from axis** in the inspector to move it freely.
 - Use the inspector to edit descriptions, categories, tags, groups, dimensions, and text. Markdown cards open a full editor with visual and source modes, formatting controls, tables, task lists, quotes, code blocks, links, and keyboard formatting shortcuts.
@@ -87,6 +87,8 @@ Run the regression checks with:
 ```bash
 node --test tests/*.test.mjs
 ```
+
+To run the touch regression against Chromium, install Python Playwright and its Chromium browser, then run `python tests/browser/canvas_gestures.py`. Set `WHITEBOARD_CHROMIUM` to use an existing Chromium executable.
 
 ## Data and privacy
 

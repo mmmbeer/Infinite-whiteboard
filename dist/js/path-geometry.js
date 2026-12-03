@@ -1,0 +1,46 @@
+import { clamp } from "./utils.js";
+
+export const linePatterns = {
+  __proto__: null,
+  solid: [], dashed: [9, 6], dotted: [2, 6], "dash-dot": [12, 5, 2, 5], "long-dash": [20, 7],
+};
+
+const sides = { __proto__: null, n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+
+function rotate(x, y, angle) {
+  const radians = angle * Math.PI / 180;
+  return { x: x * Math.cos(radians) - y * Math.sin(radians), y: x * Math.sin(radians) + y * Math.cos(radians) };
+}
+
+export function anchorPoint(node, side, offset = .5) {
+  const [nx, ny] = sides[side] || sides.e;
+  const fraction = Number.isFinite(offset) ? clamp(offset, 0, 1) : .5;
+  const angle = node.rotation || 0;
+  const local = rotate((nx ? nx / 2 : fraction - .5) * node.w, (ny ? ny / 2 : fraction - .5) * node.h, angle);
+  return { x: node.x + node.w / 2 + local.x, y: node.y + node.h / 2 + local.y, normal: rotate(nx, ny, angle) };
+}
+
+export function nearestPort(node, point) {
+  const p = rotate(point.x - node.x - node.w / 2, point.y - node.y - node.h / 2, -(node.rotation || 0));
+  let nearest = null;
+  for (const side of Object.keys(sides)) {
+    const horizontal = side === "n" || side === "s";
+    const ratio = clamp(.5 + (horizontal ? p.x / node.w : p.y / node.h), 0, 1);
+    const offset = Math.abs(ratio - .5) < .035 ? .5 : Math.round(ratio * 1000) / 1000;
+    const port = anchorPoint(node, side, offset);
+    const distance = Math.hypot(point.x - port.x, point.y - port.y);
+    if (!nearest || distance < nearest.distance) nearest = { nodeId: node.id, anchor: side, offset, point: port, distance };
+  }
+  return nearest;
+}
+
+export function controlPoints(start, end) {
+  const distance = clamp(Math.hypot(end.x - start.x, end.y - start.y) * .44, 48, 250);
+  return [start, end].map((point) => ({ x: point.x + point.normal.x * distance, y: point.y + point.normal.y * distance }));
+}
+
+export function pathData(start, end, type) {
+  if (type === "straight") return `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
+  const [a, b] = controlPoints(start, end);
+  return `M ${start.x} ${start.y} C ${a.x} ${a.y}, ${b.x} ${b.y}, ${end.x} ${end.y}`;
+}
