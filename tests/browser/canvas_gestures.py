@@ -14,7 +14,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def touch_drag(session, start, end):
+def touch_drag(session, start, end, while_held=None):
     def dispatch(kind, point):
         touches = [{"id": 1, "x": point[0], "y": point[1]}] if point else []
         session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": touches})
@@ -22,6 +22,8 @@ def touch_drag(session, start, end):
     dispatch("touchStart", start)
     for step in range(1, 7):
         dispatch("touchMove", [s + (e - s) * step / 6 for s, e in zip(start, end)])
+    if while_held:
+        while_held()
     dispatch("touchEnd", None)
 
 
@@ -52,7 +54,13 @@ def check(page, session, url):
     first.locator(".node-text").tap()
     second.locator(".node-text").tap()
     start = point(second.locator(".node-text"))
-    touch_drag(session, start, [start[0] + 30, start[1] + 24])
+    mark = page.locator("#canvas-ruler .ruler-readout")
+    def check_center():
+        expect(mark).to_be_visible()
+        page.evaluate("() => new Promise(requestAnimationFrame)")
+        assert abs(mark.bounding_box()["x"] - point(second)[0]) < .1
+    touch_drag(session, start, [start[0] + 30, start[1] + 24], while_held=check_center)
+    expect(mark).to_be_hidden()
     expect(page.locator(".board-node.selected")).to_have_count(2)
     positions = page.evaluate("""async () => (await import("/js/state.js")).state.board.nodes.map(n => [n.x, n.y])""")
     for actual, wanted in zip(positions, [[50, 40], [390, 40]]):

@@ -87,6 +87,50 @@ def exercise(page, url):
     aligned(page, "y")
 
 
+def drag_readout(page, direction, pinned):
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.evaluate("""async ([direction, visible]) => {
+      const {state, newNode, commit, flushBoardSave} = await import('/js/state.js');
+      const b = state.board;
+      Object.assign(b.settings.ruler, {orientation:direction, visible, preset:'number', value:-40, anchor:20, spacing:10});
+      Object.assign(b, {viewport:{x:120, y:80, zoom:1.25}, axes:[{id:'rule', mode:'ruler', label:'Measure',
+        orientation:direction, length:500, x:50, y:50, color:'#91b5ff'}], groups:[], edges:[],
+        nodes:[newNode({id:'card', title:'Measure me', x:144, y:150, w:180, h:100, rotation:17})]});
+      commit('seed', false); await flushBoardSave();
+    }""", [direction, pinned])
+    page.reload()
+    card = page.locator('.board-node[data-id="card"]')
+    start = point(card.locator(".node-title"), .2)
+    marks = page.locator(".ruler-readout:visible")
+    page.mouse.move(*start)
+    page.mouse.down()
+    expect(marks).to_have_count(0)
+    page.mouse.move(start[0] + 75, start[1] + 90, steps=6)
+    expect(marks).to_have_count(2 if pinned else 1)
+    center = point(card)[0 if direction == "x" else 1]
+    node = board(page)["nodes"][0]
+    world_center = node[direction] + node["w" if direction == "x" else "h"] / 2
+    for mark in marks.all():
+        assert abs(mark.bounding_box()[direction] - center) < .1
+        assert abs(float(mark.inner_text()) - (-40 + (world_center - 20) / 10)) < .0051
+    assert page.locator(".ruler-projection").is_visible() == pinned
+    if pinned:
+        # The pinned ruler still measures the card beyond the movable ruler's end.
+        dx, dy = (460, 90) if direction == "x" else (75, 480)
+        page.mouse.move(start[0] + dx, start[1] + dy, steps=5)
+        expect(marks).to_have_count(1)
+        expect(page.locator("#canvas-ruler .ruler-readout")).to_be_visible()
+        page.keyboard.press("Escape")
+    page.mouse.up()
+    expect(marks).to_have_count(0)
+    expect(page.locator(".ruler-projection")).to_be_hidden()
+    if pinned:
+        assert board(page)["nodes"][0]["x"] == 144
+    page.keyboard.press("ArrowRight")
+    expect(marks.first).to_be_visible()
+    expect(marks).to_have_count(0)
+
+
 if __name__ == "__main__":
     dist = Path(__file__).resolve().parents[2] / "dist"
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=dist)) as server:
@@ -98,5 +142,8 @@ if __name__ == "__main__":
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.set_default_timeout(5000)
             exercise(page, f"http://127.0.0.1:{server.server_port}/app/")
+            drag_readout(page, "x", True)
+            drag_readout(page, "y", True)
+            drag_readout(page, "y", False)
             assert not errors, errors
             browser.close()

@@ -18,7 +18,7 @@ import { addNode, canRedo, canUndo, commit, getNode, loadBoard, onSaveStatus, re
 import { closeContextMenu, openContextMenu, openModal, promptDialog, toast } from "./ui.js";
 import { $, $$, csvList, escapeHtml, isTypingTarget } from "./utils.js";
 import { restoreBoardFile, showBoardManager, showSearch } from "./workspace.js";
-import { alignSelection, autoLayoutSelection, distributeSelection } from "./arrange.js";
+import { alignSelection, autoLayoutSelection, distributeSelection, selectionBounds } from "./arrange.js";
 import { reorderSelected, setSelectedState, toggleGroupCollapse, translateSelection } from "./item-actions.js";
 import { showBookmarks } from "./navigation.js";
 import { showLayers } from "./layers.js";
@@ -178,7 +178,12 @@ function duplicateItems() {
   else toast("Nothing to duplicate", "Select an item first.", "error");
 }
 
-function nudgeSelection(dx, dy) { if (translateSelection(dx, dy)) canvas.refresh("move"); }
+function nudgeSelection(dx, dy) {
+  if (!translateSelection(dx, dy)) return;
+  canvas.refresh("move");
+  const movable = topLevelSelection().filter(item => !isEffectivelyLocked(item));
+  canvas.setRulerTarget(movable.length === 1 ? movable[0] : selectionBounds(), true);
+}
 
 function showArrange() {
   const content = document.createElement("div"); content.className = "arrange-menu";

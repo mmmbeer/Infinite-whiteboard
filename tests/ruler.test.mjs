@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { initialRuler, normalizeRuler, rulerTicks } from "../js/ruler-scale.js";
+import { initialRuler, normalizeRuler, rulerTicks, rulerValueLabel } from "../js/ruler-scale.js";
 import { dayNumber } from "../js/timeline.js";
 import { axisTicks } from "../js/axes.js";
 import { normalizeBoard } from "../js/state.js";
@@ -57,4 +57,19 @@ test("legacy scales calibrate once and preserve custom axes, bindings and visibi
 test("custom numeric tick positions follow their values when the range ends between steps", () => {
   const axis = {mode:"number", min:0, max:10, step:3};
   assert.deepEqual(axisTicks(axis).map(tick => tick.ratio), [0, .3, .6, .9, 1]);
+});
+
+test("the center readout interpolates calibrated numeric values and calendar dates between ticks", () => {
+  const scale = normalizeRuler({preset:"number", anchor:-80, value:-2, spacing:4, date:"2024-02-28"});
+  assert.equal(rulerValueLabel(scale, -71, 1.25), "0.25");
+  assert.equal(rulerValueLabel(scale, -85, .12), "-3.25");
+  for (const preset of ["days", "weeks", "months", "years"]) {
+    assert.equal(rulerValueLabel({...scale, preset}, -76, 1), "2024-02-29");
+    assert.equal(rulerValueLabel({...scale, preset}, -72, 1), "2024-03-01");
+    assert.equal(rulerValueLabel({...scale, preset}, 1e15, 1), "After 9999-12-31");
+  }
+  const eras = {...scale, preset:"eras", stages:["Design", "Build"]};
+  assert.equal(rulerValueLabel(eras, -77, 1), "Build");
+  assert.equal(rulerValueLabel(eras, -75, 1), "After Build");
+  assert.equal(rulerValueLabel(eras, -90, 1), "Before Design");
 });

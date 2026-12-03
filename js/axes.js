@@ -34,7 +34,7 @@ export function renderAxes(layer) {
   layer.innerHTML = state.board.axes.filter((axis) => !isEffectivelyHidden(axis)).map((axis) => {
     const linked = axis.mode === "ruler";
     const direction = axis.orientation === "y" ? "y" : "x";
-    const ticks = linked ? '<div class="ruler-strip"><div class="ruler-track"></div></div>' : axisTicks(axis).map((tick) => `<span class="axis-tick" style="${axis.orientation === "x" ? "left" : "top"}:${tick.ratio * 100}%" data-axis-value="${escapeHtml(tick.value)}"><span>${escapeHtml(tick.value)}</span></span>`).join("");
+    const ticks = linked ? '<div class="ruler-strip"><div class="ruler-track"></div><span class="ruler-readout" hidden><b></b></span></div>' : axisTicks(axis).map((tick) => `<span class="axis-tick" style="${axis.orientation === "x" ? "left" : "top"}:${tick.ratio * 100}%" data-axis-value="${escapeHtml(tick.value)}"><span>${escapeHtml(tick.value)}</span></span>`).join("");
     const lanes = axis.mode === "date" ? laneLayout(axis, state.board.nodes).map(lane =>
       `<div class="timeline-lane" style="--lane-offset:${lane.offset}px"><span>${escapeHtml(lane.name)}</span></div>`).join("") : "";
     const extra = linked ? `data-direction="${direction}" data-length="${Number(axis.length)}"` : "";

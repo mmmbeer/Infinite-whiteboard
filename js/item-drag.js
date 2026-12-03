@@ -40,6 +40,7 @@ export function selectAndDrag(event, item, canvas, branch = false) {
   function cleanup() {
     controller.abort();
     canvas.cancelItemDrag = null;
+    canvas.setRulerTarget(null);
   }
   const cancel = () => {
     cleanup();
@@ -67,6 +68,7 @@ export function selectAndDrag(event, item, canvas, branch = false) {
       framesAndAxes = [...board.groups, ...board.axes].filter((entry) => movers.has(entry));
       top = topLevelSelection().filter((entry) => !isEffectivelyLocked(entry));
       if (board.settings.snapEnabled) lines = snapCandidates(ids);
+      canvas.setRulerTarget(item);
       canvas.beginLiveTransform(nodes);
       moved = true;
     }
@@ -107,5 +109,8 @@ export function selectAndDrag(event, item, canvas, branch = false) {
     canvas.finishLiveTransform("move");
   }, options);
   document.addEventListener("pointercancel", (e) => { if (e.pointerId === event.pointerId) cancel(); }, options);
+  document.addEventListener("keydown", e => {
+    if (moved && e.key === "Escape") { e.stopImmediatePropagation(); cancel(); }
+  }, { ...options, capture: true });
   window.addEventListener("blur", cancel, options);
 }

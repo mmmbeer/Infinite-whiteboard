@@ -8,7 +8,7 @@ import { state, getNode, commit, snapshot } from "./state.js";
 import { renderNodes, bindNodeInteractions, updateNodeFrame } from "./nodes.js";
 import { bindEdgeInteractions, renderEdges } from "./connections.js";
 import { bindGroupInteractions, renderGroups, updateGroupBounds, visualBounds } from "./groups.js";
-import { renderRulers } from "./rulers.js";
+import { renderRulers, renderRulerTarget } from "./rulers.js";
 import { renderAxes } from "./axes.js";
 import { selectionBounds } from "./arrange.js";
 import { ancestorGroups, getItem, isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
@@ -45,6 +45,7 @@ export class InfiniteCanvas {
         const child = addLinkedChild(id);
         if (child) { this.revealChild(child); this.refresh("linked-child"); }
       },
+      rotateCard: (event, node) => this.selectionTransform.start(event, "rotate", node),
       setCancelStretch: action => { this.cancelStretch = action; },
       startConnection: (...args) => this.paths.start(...args),
       screenToWorld: (point) => this.screenToWorld(point), refreshSelection: () => this.refreshSelection(),
@@ -107,6 +108,7 @@ export class InfiniteCanvas {
   }
 
   async refresh(reason = "render") {
+    this.setRulerTarget(null);
     if (reason === "history") this.applyTransform();
     this.world.classList.toggle("multi-selection", state.selected.size > 1);
     this.paths.sync();
@@ -191,6 +193,7 @@ export class InfiniteCanvas {
       if (axis && element) Object.assign(element.style, { left: `${axis.x}px`, top: `${axis.y}px` });
     });
     if (this.liveAxes.size) this.paintRulers();
+    else if (this.rulerTarget) renderRulerTarget(state.board, this.viewport, this.rulerTarget);
     if (this.liveNodes.size) { renderEdges(this.edgesLayer, this.preview); this.paintTrace(); }
     if (this.liveGroups.size || this.liveNodes.size) this.selectionTransform.sync();
     this.liveNodes.clear(); this.liveGroups.clear(); this.liveAxes.clear();
@@ -513,7 +516,7 @@ export class InfiniteCanvas {
   }
 
   handleTouchTap(event, target) {
-    if (state.tool === "multi" || event.target.closest(".path-handles,.anchor")) return;
+    if (state.tool === "multi" || event.target.closest(".path-handles,.anchor,.rotate-handle")) return;
     const key = target ? `${target.type}:${target.id}` : "canvas"; const now = Date.now();
     const repeated = this.lastTouchTap && this.lastTouchTap.key === key && now - this.lastTouchTap.at < 320 && Math.hypot(event.clientX - this.lastTouchTap.x, event.clientY - this.lastTouchTap.y) < 28;
     this.lastTouchTap = { key, at: now, x: event.clientX, y: event.clientY };
@@ -525,7 +528,18 @@ export class InfiniteCanvas {
 
   isGesturing() { return this.touchGestureActive; }
 
-  paintRulers() { renderRulers(state.board, this.ruler, this.axesLayer, this.viewport); }
+  setRulerTarget(item, brief = false) {
+    if (!item && !this.rulerTarget) return;
+    clearTimeout(this.rulerTargetTimer);
+    this.rulerTarget = item;
+    if (!item || brief) renderRulerTarget(state.board, this.viewport, item);
+    if (brief) this.rulerTargetTimer = setTimeout(() => this.setRulerTarget(null), 650);
+  }
+
+  paintRulers() {
+    renderRulers(state.board, this.ruler, this.axesLayer, this.viewport);
+    if (this.rulerTarget) renderRulerTarget(state.board, this.viewport, this.rulerTarget);
+  }
 
   queueMinimapUpdate() {
     if (this.minimapFrame) return;

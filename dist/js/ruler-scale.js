@@ -48,6 +48,24 @@ function niceStep(minimum) {
 }
 
 const firstDay = dayNumber("0001-01-01"), lastDay = dayNumber("9999-12-31");
+export function rulerValueLabel(scale, position, zoom) {
+  const units = (position - scale.anchor) / scale.spacing;
+  if (scale.preset === "number") {
+    const value = scale.value + units;
+    const decimals = Math.min(12, Math.max(2, Math.ceil(Math.log10(scale.spacing * zoom))));
+    return String(Number(value.toFixed(decimals)));
+  }
+  if (scale.preset === "eras") {
+    if (units < 0) return `Before ${scale.stages[0]}`;
+    if (units > scale.stages.length - 1) return `After ${scale.stages.at(-1)}`;
+    return scale.stages[Math.round(units)];
+  }
+  const day = dayNumber(scale.date) + Math.round(units);
+  if (day < firstDay) return "Before 0001-01-01";
+  if (day > lastDay) return "After 9999-12-31";
+  return isoDate(day);
+}
+
 function calendarGrid(minDays) {
   if (minDays <= 1) return { days: 1 };
   if (minDays <= 7) return { days: 7 };

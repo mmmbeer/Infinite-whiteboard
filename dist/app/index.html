@@ -9,7 +9,7 @@
   <title>Canvas | Infinite Whiteboard</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/base.css" />
-  <link rel="stylesheet" href="../css/canvas.css?v=b9a5efa6250e" />
+  <link rel="stylesheet" href="../css/canvas.css?v=2fb8f71bea95" />
   <link rel="stylesheet" href="../css/ui.css?v=b53965ca6ae2" />
   <link rel="stylesheet" href="../css/appearance.css" />
 </head>
@@ -51,7 +51,8 @@
 
     <section id="viewport" class="viewport" tabindex="0" aria-label="Whiteboard canvas">
       <div id="drop-hint" class="drop-hint">Drop images, text, or Markdown exactly where you want them</div>
-      <div id="canvas-ruler" aria-label="Canvas ruler" role="group" hidden><div class="ruler-track"></div></div>
+      <div id="canvas-ruler" aria-label="Canvas ruler" role="group" hidden><div class="ruler-track"></div><span class="ruler-readout" hidden><b></b></span></div>
+      <div class="ruler-projection" aria-hidden="true" hidden></div>
       <div id="world" class="world">
         <div id="grid" class="grid"></div>
         <div id="axes-layer" class="axes-layer"></div>
@@ -102,20 +103,21 @@
   <script type="importmap">
 {
   "imports": {
-    "../js/axes.js": "../js/axes.js?v=ba935e916fb9",
+    "../js/axes.js": "../js/axes.js?v=447cc35842ed",
     "../js/axis-bindings.js": "../js/axis-bindings.js?v=a450de7f9d61",
-    "../js/canvas.js": "../js/canvas.js?v=6b04e3b042af",
+    "../js/canvas.js": "../js/canvas.js?v=b2fb2e0e8e37",
     "../js/connections.js": "../js/connections.js?v=c649406079e7",
     "../js/groups.js": "../js/groups.js?v=3bcd7467b491",
     "../js/inspector.js": "../js/inspector.js?v=29a90bd6650d",
-    "../js/item-drag.js": "../js/item-drag.js?v=034944ce886e",
-    "../js/nodes.js": "../js/nodes.js?v=2633553598d6",
+    "../js/item-drag.js": "../js/item-drag.js?v=0d182d975571",
+    "../js/nodes.js": "../js/nodes.js?v=d0091ee19ee6",
     "../js/path-editing.js": "../js/path-editing.js?v=21b7713909ab",
     "../js/path-geometry.js": "../js/path-geometry.js?v=1fa8cb14e27a",
     "../js/ruler-controls.js": "../js/ruler-controls.js?v=855fb262db93",
-    "../js/ruler-scale.js": "../js/ruler-scale.js?v=df90c583e10f",
-    "../js/rulers.js": "../js/rulers.js?v=853f04371c34",
+    "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
+    "../js/rulers.js": "../js/rulers.js?v=a680901b0d90",
     "../js/screenshot.js": "../js/screenshot.js?v=45077e4539a3",
+    "../js/selection-transform.js": "../js/selection-transform.js?v=a52ee76bea6e",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
     "../js/state.js": "../js/state.js?v=6cc2fff20c96",
     "../js/tutorial.js": "../js/tutorial.js?v=f15bf33e04b1",
@@ -124,6 +126,6 @@
   }
 }
   </script>
-  <script type="module" src="../js/app.js?v=efc578849aeb"></script>
+  <script type="module" src="../js/app.js?v=8d8bbf3991ea"></script>
 </body>
 </html>
