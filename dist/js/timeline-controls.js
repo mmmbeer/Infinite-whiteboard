@@ -39,8 +39,8 @@ export function timelineFields(axis) {
 
 export function eventFields(node, axis) {
   const b = node.axisBinding;
-  return '<div class="property-row">' + dateField("Start date", "value", b.value, axis.startDate, b.endDate || axis.endDate) +
-    dateField("End date (optional)", "endDate", b.endDate, b.value, axis.endDate, false) + '</div>' +
+  return dateField("Start date", "value", b.value, axis.startDate, b.endDate || axis.endDate) +
+    dateField("End date (optional)", "endDate", b.endDate, b.value, axis.endDate, false) +
     `<label class="field">Lane<select data-event-lane aria-label="Lane">${axis.lanes.map(lane =>
       `<option value="${escapeHtml(lane.id)}" ${lane.id === b.laneId ? "selected" : ""}>${escapeHtml(lane.name)}</option>`).join("")}</select></label>`;
 }

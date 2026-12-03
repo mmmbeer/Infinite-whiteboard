@@ -22,11 +22,11 @@ function findSelected() {
   return { kind: state.board.nodes.includes(item) ? "node" : state.board.groups.includes(item) ? "group" : "axis", item };
 }
 
-function field(label, key, value, multiline = false, type = "text") {
+function field(label, key, value, multiline = false, type = "text", placeholder = "") {
   if (type === "color") return `<div class="field"><span>${label}</span>${colorPicker(state.board.settings, value, key, label)}</div>`;
   const text = escapeHtml(type === "number" && Number.isFinite(value) ? Number(value.toFixed(2)) : value ?? "");
   const control = multiline ? `<textarea data-field="${key}" rows="2">${text}</textarea>`
-    : `<input type="${type}" data-field="${key}" value="${text}">`;
+    : `<input type="${type}" data-field="${key}" value="${text}"${placeholder ? ` placeholder="${escapeHtml(placeholder)}"` : ""}>`;
   return `<label class="field"><span>${escapeHtml(label)}</span>${control}</label>`;
 }
 
@@ -38,7 +38,7 @@ function selectField(label, key, options, value, help = "") {
 const row = (...fields) => `<div class="property-row">${fields.join("")}</div>`;
 const section = (...fields) => `<section class="property-section">${fields.join("")}</section>`;
 const toolsRow = (label, buttons) => `<div class="property-tools" role="group" aria-label="${label}"><span>${label}</span><div>${buttons}</div></div>`;
-const metadata = item => row(field("Category", "category", item.category), field("Tags (comma separated)", "tags", item.tags?.join(", ")));
+const metadata = item => row(field("Category", "category", item.category), field("Tags", "tags", item.tags?.join(", "), false, "text", "work, ideas"));
 const size = item => `<div class="dimension-fields" role="group" aria-label="Size in board pixels">
   ${field("Width", "w", item.w, false, "number")}${field("Height", "h", item.h, false, "number")}
 </div>`;
@@ -70,12 +70,12 @@ function nodeInspector(node) {
   const axes = [["", axis ? "Detach from axis" : "Not attached"], ...state.board.axes.filter(a => !a.hidden && a.mode !== "ruler").map(a => [a.id, a.label])];
   const trace = activeSkill() === node.id;
   const content = node.type === "markdown" ? `<div class="field"><div class="field-heading"><span>Markdown</span>${tool("Pencil", "Edit Markdown", "data-edit-markdown")}</div><div class="markdown-inspector-preview node-markdown">${renderMarkdown(node.content)}</div></div>`
-    : node.type === "image" ? "" : field(node.type === "link" ? "URL" : "Text", "content", node.content, true);
+    : node.type === "image" ? "" : node.type === "link" ? field("URL", "content", node.content, false, "url") : field("Text", "content", node.content, true);
   const axisValue = axis?.mode === "date" ? eventFields(node, axis) : axis?.mode === "eras" ?
     selectField("Era", "axisValue", axis.eras.map(v => [v, v]), node.axisBinding.value) :
     axis ? field("Axis value", "axisValue", node.axisBinding.value, false, "number") : "";
-  const binding = axes.length > 1 || axis ? section(row(selectField("Attach to axis", "axisId", axes, axis?.id), axis?.mode === "date" ? "" : axisValue),
-    axis?.mode === "date" ? axisValue : axis ? `<label class="check-field"><input type="checkbox" data-axis-snap ${node.axisBinding.snap !== false ? "checked" : ""}> Keep snapped to axis</label>` : "") : "";
+  const binding = axes.length > 1 || axis ? section(selectField("Attach to axis", "axisId", axes, axis?.id), axisValue,
+    axis && axis.mode !== "date" ? `<label class="check-field"><input type="checkbox" data-axis-snap ${node.axisBinding.snap !== false ? "checked" : ""}> Keep snapped to axis</label>` : "") : "";
   return inspectorHead(`${node.type} card`, isEffectivelyLocked(node)) +
     section(toolsRow("Organize", groupTool("Create frame around card") + tool("Rows3", "Clean up children", `data-clean-children ${canCleanChildren(node.id) ? "" : "disabled"}`) + tool("Network", "Arrange as tree", "data-tree") +
       tool("GitPullRequest", trace ? "Clear prerequisites" : "Highlight prerequisites", `data-trace aria-pressed="${trace}"`)), frameMembership([node])) +
@@ -237,7 +237,7 @@ export function renderInspector(root, onChange, actions) {
   const item = edge || selected.item;
   const kind = edge ? "edge" : selected.kind;
   const content = document.createElement("div");
-  content.className = "property-sheet";
+  content.className = !bulk && kind === "node" ? "property-sheet card-inspector" : "property-sheet";
   content.innerHTML = bulk ? bulkInspector(items) : edge ? edgeInspector(edge) : kind === "node" ? nodeInspector(item) : kind === "group" ? groupInspector(item) : axisInspector(item);
   root.replaceChildren(content);
   bindColorPicker(content);

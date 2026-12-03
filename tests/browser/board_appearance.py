@@ -62,6 +62,31 @@ def check_size_fields(sheet):
     assert abs(centers[0] - centers[1]) <= 1
 
 
+def check_card_fields(sheet):
+    errors = sheet.locator('.card-inspector').evaluate("""panel => {
+      const errors = [];
+      for (const field of panel.querySelectorAll('.field')) {
+        const control = field.querySelector(':scope > :is(input, select, textarea, .color-picker, .markdown-inspector-preview)');
+        if (!control) continue;
+        const range = document.createRange();
+        range.selectNodeContents(field.firstChild);
+        const label = range.getBoundingClientRect();
+        const box = control.getBoundingClientRect();
+        const name = field.firstChild.textContent.trim();
+        if (control.matches('textarea, .markdown-inspector-preview')) {
+          const section = field.closest('.property-section');
+          if (label.bottom > box.top + 1 || field.parentElement !== section || box.width < field.clientWidth - 1)
+            errors.push(name + ' needs its own full-width row');
+        } else if (label.right > box.left + 1 || label.top >= box.bottom || label.bottom <= box.top) {
+          errors.push(name + ' needs an inline label');
+        }
+      }
+      if (panel.scrollWidth > panel.clientWidth) errors.push('horizontal overflow');
+      return errors;
+    }""")
+    assert not errors, errors
+
+
 def desktop(page, url):
     seed(page, url)
     root = page.locator('[data-id=n0].board-node')
@@ -212,6 +237,7 @@ def card_transforms(page, url):
     for i, card_id in enumerate(ids):
         card = page.locator(f'.board-node[data-id="{card_id}"]')
         card.locator('.node-body').click(position={'x':12, 'y':12})
+        check_card_fields(page.locator('#inspector'))
         before = read(card_id)
         rotate(page, card, 23)
         after = read(card_id)
@@ -290,6 +316,7 @@ def mobile(page, session, url):
     page.get_by_role('button', name='Open inspector').tap()
     dialog = page.get_by_role('dialog', name='Item properties')
     check_size_fields(dialog)
+    check_card_fields(dialog)
     control = dialog.get_by_label('Height', exact=True)
     assert control.bounding_box()['height'] >= 40
     control.fill('135')

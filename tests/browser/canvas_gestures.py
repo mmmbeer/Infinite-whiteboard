@@ -48,6 +48,8 @@ def check(page, session, url):
         await flushBoardSave();
     }""")
     page.reload()
+    first = page.locator('.board-node[data-id="a"]')
+    expect(first).to_be_visible()
     canvas_menu = page.get_by_role("menu", name="Canvas actions")
     session.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 165, "y": 495}]})
     expect(canvas_menu).to_be_visible()
@@ -60,7 +62,6 @@ def check(page, session, url):
     expect(canvas_menu).to_have_count(0)
     editor.get_by_role("button", name="Cancel").tap()
 
-    first = page.locator('.board-node[data-id="a"]')
     second = page.locator('.board-node[data-id="b"]')
     page.locator('[data-tool="multi"]').tap()
     first.locator(".node-text").tap()
