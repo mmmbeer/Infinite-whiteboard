@@ -26,6 +26,13 @@ def close(a, b):
     return math.isclose(a, b, abs_tol=0.05)
 
 
+def late_context_menu(target):
+    # Windows can dispatch contextmenu after pointerup, targeting the newly opened UI.
+    return target.evaluate("""el => !el.dispatchEvent(new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, button: 2
+    }))""")
+
+
 def check(page):
     page.locator("[data-tutorial-skip]").click()
     page.evaluate("""async () => {
@@ -65,8 +72,26 @@ def check(page):
     expect(page.locator('.context-menu,.modal')).to_have_count(0)
     drag(page, end, start, "right")
     a.locator('.node-title').click(button="right")
-    expect(page.locator('.context-menu')).to_be_visible()
+    menu = page.get_by_role('menu')
+    expect(menu).to_be_visible()
+    assert late_context_menu(menu.get_by_role('menuitem').first), 'native item menu escaped cancellation'
+    expect(menu).to_have_count(1)
     page.keyboard.press('Escape')
+    page.mouse.click(660, 510, button='right')
+    dialog = page.get_by_role('dialog', name='Create on board')
+    expect(dialog).to_be_visible()
+    assert late_context_menu(dialog), 'native canvas menu escaped cancellation'
+    expect(dialog).to_have_count(1)
+    page.keyboard.press('Escape')
+    # A delayed contextmenu after panning must also be consumed without opening a menu.
+    drag(page, start, end, 'right')
+    assert late_context_menu(page.locator('#viewport'))
+    expect(page.locator('.modal,.context-menu')).to_have_count(0)
+    drag(page, end, start, 'right')
+    field = sheet.locator('input').first
+    field.click(button='right')
+    assert not late_context_menu(field), 'inspector fields need native editing commands'
+
     page.mouse.click(650, 460)
     drag(page, (150, 155), (595, 368))
     handle = page.locator('[data-transform="se"]')
