@@ -1,5 +1,7 @@
 import { boundsOf } from "./utils.js";
 import { rotate } from "./path-geometry.js";
+import { positionBoundNode } from "./axis-bindings.js";
+import { laneLayout } from "./timeline.js";
 import { visualBounds } from "./groups.js";
 import { ancestorGroups, groupContents, isEffectivelyLocked, topLevelSelection } from "./item-tree.js";
 import { state, snapshot, commit } from "./state.js";
@@ -33,6 +35,34 @@ export function transformBox(box, pivot, scale, degrees) {
   const delta = rotate((c.x - pivot.x) * scale, (c.y - pivot.y) * scale, degrees);
   const w = box.w * scale, h = box.h * scale;
   return { x: pivot.x + delta.x - w / 2, y: pivot.y + delta.y - h / 2, w, h, rotation: box.rotation + degrees };
+}
+
+// Work in card coordinates so the opposite corner stays fixed at any rotation.
+function resizeCard(box, handle, delta, keepRatio, axis, lanes) {
+  const sx = handle.includes("w") ? -1 : 1, sy = handle.includes("n") ? -1 : 1;
+  const local = rotate(delta.x, delta.y, -box.rotation);
+  const minW = Math.min(box.w, box.type === "image" ? 90 : 40);
+  const minH = Math.min(box.h, box.type === "image" ? 80 : 40);
+  let w = Math.max(minW, box.w + sx * local.x), h = Math.max(minH, box.h + sy * local.y);
+  const range = axis?.mode === "date" && box.axisBinding.endDate;
+  if (range) {
+    if (axis.orientation === "x") w = box.w;
+    else h = box.h;
+  } else if (keepRatio) {
+    const scale = Math.max(minW / box.w, minH / box.h, (w * box.w + h * box.h) / (box.w ** 2 + box.h ** 2));
+    w = box.w * scale; h = box.h * scale;
+  }
+  const shift = rotate(sx * (w - box.w) / 2, sy * (h - box.h) / 2, box.rotation);
+  const next = { w, h, x: box.x + (box.w - w) / 2 + shift.x, y: box.y + (box.h - h) / 2 + shift.y };
+  if (axis) {
+    next.axisBinding = { ...box.axisBinding };
+    if (axis.mode === "date") {
+      if (!range || axis.orientation !== "x") next.axisBinding.baseW = w;
+      if (!range || axis.orientation !== "y") next.axisBinding.baseH = h;
+    }
+    positionBoundNode(next, axis, lanes);
+  }
+  return next;
 }
 
 export class SelectionTransform {
@@ -71,6 +101,9 @@ export class SelectionTransform {
     const start = canvas.screenToWorld({ x: event.clientX, y: event.clientY });
     const middle = center(box);
     const rotating = handle === "rotate";
+    const originalCard = card && !rotating ? { ...card } : null;
+    const axis = originalCard?.axisBinding && board.axes.find(a => a.id === originalCard.axisBinding.axisId);
+    const lanes = axis?.mode === "date" ? laneLayout(axis, board.nodes) : null;
     const opposite = rotate((handle.includes("w") ? 1 : -1) * box.w / 2,
       (handle.includes("n") ? 1 : -1) * box.h / 2, box.rotation);
     const pivot = rotating ? middle : { x: middle.x + opposite.x, y: middle.y + opposite.y };
@@ -84,9 +117,10 @@ export class SelectionTransform {
         if (!items.has(frame) && !ancestors.has(frame)) ancestors.set(frame, geometry(frame));
       }
     }
-    let moved = false, scale = 1, degrees = 0;
+    let moved = false, scale = 1, degrees = 0, resized = null;
 
     const apply = () => {
+      if (resized) { Object.assign(card, resized); return; }
       if (card) { card.rotation = box.rotation + degrees; return; }
       for (const [item, original] of origins) Object.assign(item, transformBox(original, pivot, scale, degrees));
       for (const [frame, padding] of paddings) frame.padding = padding * scale;
@@ -103,6 +137,8 @@ export class SelectionTransform {
           const angle = box.rotation + degrees;
           degrees = (e.shiftKey ? Math.round(angle / 15) * 15 : Math.round(angle * 10) / 10) - box.rotation;
         } else if (e.shiftKey) degrees = Math.round(degrees / 15) * 15;
+      } else if (originalCard) {
+        resized = resizeCard(originalCard, handle, { x: p.x - start.x, y: p.y - start.y }, e.shiftKey, axis, lanes);
       } else {
         scale = Math.max(minScale, ((p.x - pivot.x) * dx + (p.y - pivot.y) * dy) / (dx * dx + dy * dy || 1));
       }
@@ -116,9 +152,10 @@ export class SelectionTransform {
       this.cancel = null;
       if (board === state.board && moved) {
         for (const [item, original] of origins) Object.assign(item, original);
+        if (axis) card.axisBinding = originalCard.axisBinding;
         for (const [frame, padding] of paddings) frame.padding = padding;
         for (const [frame, original] of ancestors) Object.assign(frame, original);
-        if (save) {
+        if (save && (!resized || resized.w !== box.w || resized.h !== box.h)) {
           snapshot(rotating ? "Rotate selection" : "Resize selection");
           apply();
           commit("selection-transform", false);

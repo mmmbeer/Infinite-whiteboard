@@ -45,7 +45,7 @@ export class InfiniteCanvas {
         const child = addLinkedChild(id);
         if (child) { this.revealChild(child); this.refresh("linked-child"); }
       },
-      rotateCard: (event, node) => this.selectionTransform.start(event, "rotate", node),
+      transformCard: (event, node, handle) => this.selectionTransform.start(event, handle, node),
       setCancelStretch: action => { this.cancelStretch = action; },
       startConnection: (...args) => this.paths.start(...args),
       screenToWorld: (point) => this.screenToWorld(point), refreshSelection: () => this.refreshSelection(),
@@ -516,7 +516,7 @@ export class InfiniteCanvas {
   }
 
   handleTouchTap(event, target) {
-    if (state.tool === "multi" || event.target.closest(".path-handles,.anchor,.rotate-handle")) return;
+    if (state.tool === "multi" || event.target.closest(".path-handles,.anchor,.node-transform-handle")) return;
     const key = target ? `${target.type}:${target.id}` : "canvas"; const now = Date.now();
     const repeated = this.lastTouchTap && this.lastTouchTap.key === key && now - this.lastTouchTap.at < 320 && Math.hypot(event.clientX - this.lastTouchTap.x, event.clientY - this.lastTouchTap.y) < 28;
     this.lastTouchTap = { key, at: now, x: event.clientX, y: event.clientY };

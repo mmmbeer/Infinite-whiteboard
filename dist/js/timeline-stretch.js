@@ -1,4 +1,4 @@
-import { dateAt } from "./timeline.js";
+import { dateAt, dateRatio } from "./timeline.js";
 import { positionBoundNode } from "./axis-bindings.js";
 import { state, snapshot, commit } from "./state.js";
 
@@ -9,6 +9,10 @@ export function stretchTimelineEvent(event, node, end, canvas) {
   const axis = board.axes.find(a => a.id === node.axisBinding?.axisId);
   if (axis?.mode !== "date") return;
   const original = { ...node.axisBinding };
+  const along = axis.orientation;
+  const start = canvas.screenToWorld({ x: event.clientX, y: event.clientY });
+  const initialDate = end === "start" ? original.value : original.endDate || original.value;
+  const datePosition = axis[along] + dateRatio(axis, initialDate) * axis.length;
   const controller = new AbortController();
   const options = { signal: controller.signal };
   const restore = () => {
@@ -25,7 +29,7 @@ export function stretchTimelineEvent(event, node, end, canvas) {
   canvas.beginLiveTransform([node]);
   function update(e) {
     const point = canvas.screenToWorld({ x: e.clientX, y: e.clientY });
-    const date = dateAt(axis, point[axis.orientation]);
+    const date = dateAt(axis, datePosition + point[along] - start[along]);
     const fixed = end === "start" ? original.endDate || original.value : original.value;
     node.axisBinding.value = date < fixed ? date : fixed;
     node.axisBinding.endDate = date === fixed ? undefined : date > fixed ? date : fixed;
