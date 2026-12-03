@@ -5,7 +5,7 @@ import { stretchTimelineEvent } from "./timeline-stretch.js";
 import { visualBounds } from "./groups.js";
 import { assetDb } from "./database.js";
 import { renderMarkdown } from "./markdown.js";
-import { state, getNode, commit, snapshot } from "./state.js";
+import { state, getNode } from "./state.js";
 import { $, escapeHtml, rectsIntersect, webUrl } from "./utils.js";
 import { isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 
@@ -49,8 +49,8 @@ function bodyHtml(node) {
 }
 
 const directionName = { n: "top", e: "right", s: "bottom", w: "left", nw: "top left", ne: "top right", sw: "bottom left", se: "bottom right" };
-const imageResizeHandles = ["nw", "ne", "se", "sw"].map(handle =>
-  `<button type="button" class="node-transform-handle resize-handle" data-resize="${handle}" aria-label="Resize image from ${directionName[handle]}" title="Resize image from ${directionName[handle]}"></button>`).join("");
+const resizeHandles = ["nw", "ne", "se", "sw"].map(handle =>
+  `<button type="button" class="node-transform-handle resize-handle" data-resize="${handle}" aria-label="Resize card from ${directionName[handle]}" title="Resize card from ${directionName[handle]}"></button>`).join("");
 const rotationHandle = '<button type="button" class="node-transform-handle rotate-handle" aria-label="Rotate card" title="Drag to rotate card (Shift for 15° steps)"></button>';
 
 const cornerAnchors = [["nw", "n", 0], ["ne", "n", 1], ["sw", "s", 0], ["se", "s", 1]]
@@ -99,7 +99,7 @@ export function renderNodes(layer, region = null) {
     }
     if (contentChanged(element, node)) {
       releaseImage(element);
-      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="move-branch" aria-label="Move branch" title="Drag to move this node and its descendants">${icon("Network")}</button><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">${icon("Plus")}</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${directionName[anchor]}" title="Connect from ${directionName[anchor]}"></button>`).join("")}${cornerAnchors}${node.axisBinding?.laneId ? '<span class="event-date"></span><button class="date-grip" data-stretch="start" title="Drag start date" aria-label="Drag start date"></button><button class="date-grip" data-stretch="end" title="Drag end date" aria-label="Drag end date"></button>' : node.type === "image" ? imageResizeHandles : ""}${rotationHandle}`;
+      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="move-branch" aria-label="Move branch" title="Drag to move this node and its descendants">${icon("Network")}</button><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">${icon("Plus")}</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${directionName[anchor]}" title="Connect from ${directionName[anchor]}"></button>`).join("")}${cornerAnchors}${node.axisBinding?.laneId ? '<span class="event-date"></span><button class="date-grip" data-stretch="start" title="Drag start date" aria-label="Drag start date"></button><button class="date-grip" data-stretch="end" title="Drag end date" aria-label="Drag end date"></button>' : ""}${resizeHandles}${rotationHandle}`;
       if (node.type === "image") {
         const image = $("img", element);
         mountImage(element, image, node.assetId);
@@ -133,8 +133,7 @@ export function bindNodeInteractions(layer, canvasApi) {
     if (isEffectivelyLocked(selectedNode)) return;
     const grip = event.target.closest("[data-stretch]");
     if (grip) return stretchTimelineEvent(event, selectedNode, grip.dataset.stretch, canvasApi);
-    if (resizeHandle) return startResize(event, getNode(element.dataset.id), resizeHandle.dataset.resize, canvasApi);
-    if (rotateHandle) return canvasApi.rotateCard(event, selectedNode);
+    if (resizeHandle || rotateHandle) return canvasApi.transformCard(event, selectedNode, resizeHandle?.dataset.resize || "rotate");
     if (anchor) return canvasApi.startConnection(event, element.dataset.id, anchor.dataset.anchor || anchor.dataset.side, null, "to", Number(anchor.dataset.offset ?? .5));
     if (event.target.closest(".add-child")) event.stopPropagation();
   });
@@ -148,33 +147,6 @@ export function bindNodeInteractions(layer, canvasApi) {
     if (!element) return;
     const node = getNode(element.dataset.id); if (!isEffectivelyLocked(node)) canvasApi.editNode(node);
   });
-}
-
-function rotateVector(point, degrees) {
-  const radians = degrees * Math.PI / 180; const cosine = Math.cos(radians); const sine = Math.sin(radians);
-  return { x: point.x * cosine - point.y * sine, y: point.x * sine + point.y * cosine };
-}
-
-function startResize(event, node, handle, canvasApi) {
-  if (!node || isEffectivelyLocked(node)) return; event.preventDefault(); event.stopPropagation(); snapshot();
-  canvasApi.beginLiveTransform([node]);
-  const signs = { nw: [-1, -1], ne: [1, -1], se: [1, 1], sw: [-1, 1] }[handle];
-  const center = { x: node.x + node.w / 2, y: node.y + node.h / 2 };
-  const fixedOffset = rotateVector({ x: -signs[0] * node.w / 2, y: -signs[1] * node.h / 2 }, node.rotation || 0);
-  const fixed = { x: center.x + fixedOffset.x, y: center.y + fixedOffset.y }; const ratio = node.w / node.h;
-  const move = (moveEvent) => {
-    if (moveEvent.pointerId !== event.pointerId || canvasApi.isGesturing?.()) return;
-    const point = canvasApi.screenToWorld({ x: moveEvent.clientX, y: moveEvent.clientY });
-    const local = rotateVector({ x: point.x - fixed.x, y: point.y - fixed.y }, -(node.rotation || 0));
-    let width = Math.max(90, signs[0] * local.x); let height = Math.max(80, signs[1] * local.y);
-    if (moveEvent.shiftKey) { if (width / height > ratio) height = width / ratio; else width = height * ratio; }
-    const centerOffset = rotateVector({ x: signs[0] * width / 2, y: signs[1] * height / 2 }, node.rotation || 0);
-    const nextCenter = { x: fixed.x + centerOffset.x, y: fixed.y + centerOffset.y };
-    node.w = width; node.h = height; node.x = nextCenter.x - width / 2; node.y = nextCenter.y - height / 2;
-    canvasApi.queueLiveNodes([node]);
-  };
-  const up = (upEvent) => { if (upEvent.pointerId !== event.pointerId) return; document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); commit("resize", false); canvasApi.finishLiveTransform("transform"); };
-  document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
 }
 
 export function resizeNodeToContent(id, height) {

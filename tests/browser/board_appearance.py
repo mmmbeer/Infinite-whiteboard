@@ -145,7 +145,7 @@ def rotate(page, card, degrees, session=None, cancel=False):
         page.mouse.up()
 
 
-def card_rotation(page, url):
+def card_transforms(page, url):
     seed(page, url)
     page.evaluate("""async () => {
       const {state, newNode, commit, flushBoardSave} = await import('/js/state.js');
@@ -168,7 +168,9 @@ def card_rotation(page, url):
     def read(card_id):
         return page.evaluate("""async id => (await import('/js/state.js')).getNode(id)""", card_id)
 
-    for card_id in [f'card{i}' for i in range(8)] + ['date']:
+    ids = [f'card{i}' for i in range(8)] + ['date']
+    corners = ['nw', 'ne', 'se', 'sw']
+    for i, card_id in enumerate(ids):
         card = page.locator(f'.board-node[data-id="{card_id}"]')
         card.locator('.node-body').click(position={'x':12, 'y':12})
         before = read(card_id)
@@ -178,8 +180,52 @@ def card_rotation(page, url):
         assert {**after, 'rotation': 0} == before
         if card_id == 'date':
             expect(card.locator('[data-stretch=end]')).to_be_visible()
-        if before['type'] == 'image':
-            expect(card.locator('.resize-handle:visible')).to_have_count(4)
+        handles = card.locator('.resize-handle:visible')
+        expect(handles).to_have_count(4)
+        assert handles.evaluate_all("""hs => hs.every(h => {
+            const r = h.getBoundingClientRect();
+            return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2) === h;
+        })"""), card_id
+        corner = corners[i % 4]
+        handle = card.locator(f'[data-resize="{corner}"]')
+        opposite = card.locator(f'[data-resize="{corners[(i + 2) % 4]}"]')
+        fixed = point(opposite)
+        sx = -1 if 'w' in corner else 1
+        sy = -1 if 'n' in corner else 1
+        angle = math.radians(after['rotation'])
+        dx = 35*sx*math.cos(angle) - 20*sy*math.sin(angle)
+        dy = 35*sx*math.sin(angle) + 20*sy*math.cos(angle)
+        drag(page, handle, dx, dy)
+        resized = read(card_id)
+        assert abs(resized['h'] - after['h'] - 20) < 2
+        assert resized['rotation'] == after['rotation']
+        if card_id == 'date':
+            assert resized['w'] == after['w']
+            assert {**resized['axisBinding'], 'baseH': after['h']} == after['axisBinding']
+            for grip in card.locator('.date-grip:visible').all():
+                assert grip.evaluate("""h => { const r = h.getBoundingClientRect();
+                    return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2) === h; }""")
+        else:
+            assert abs(resized['w'] - after['w'] - 35) < 2
+            assert math.dist(point(opposite), fixed) < 1
+        page.keyboard.press('Control+z')
+        assert read(card_id) == after
+        page.keyboard.press('Control+Shift+z')
+        assert read(card_id) == resized
+        if i == 0:
+            page.keyboard.down('Shift')
+            drag(page, handle, -24, 5)
+            page.keyboard.up('Shift')
+            proportional = read(card_id)
+            assert proportional['w'] != resized['w']
+            assert math.isclose(proportional['w']/proportional['h'], resized['w']/resized['h'])
+            start = point(handle)
+            page.mouse.move(*start)
+            page.mouse.down()
+            page.mouse.move(start[0]+12,start[1]+20,steps=5)
+            page.keyboard.press('Escape')
+            page.mouse.up()
+            assert read(card_id) == proportional
     card = page.locator('.board-node[data-id="date"]')
     original = read('date')['rotation']
     page.keyboard.down('Shift')
@@ -194,7 +240,8 @@ def card_rotation(page, url):
     assert read('date')['rotation'] == 45
     page.evaluate("""async () => (await import('/js/state.js')).flushBoardSave()""")
     page.reload()
-    assert read('date')['rotation'] == 45
+    saved = read('date')
+    assert saved['rotation'] == 45 and saved['h'] == resized['h']
 
 
 def mobile(page, session, url):
@@ -209,6 +256,12 @@ def mobile(page, session, url):
     rotate(page, root, 27, session=session)
     angle = page.evaluate("""async () => (await import('/js/state.js')).getNode('n0').rotation""")
     assert abs(angle - 27) < 1, angle
+    corner = point(root.locator('[data-resize=se]'))
+    touch_drag(session, corner, (corner[0]+17, corner[1]+36))
+    width, height = page.evaluate("""async () => {
+        const n = (await import('/js/state.js')).getNode('n0'); return [n.w, n.h];
+    }""")
+    assert width > 175 and height > 110, (width, height)
 
 
 if __name__ == '__main__':
@@ -219,7 +272,7 @@ if __name__ == '__main__':
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.getenv('WHITEBOARD_CHROMIUM'))
             desktop(browser.new_page(viewport={'width':1300,'height':820}), url)
-            card_rotation(browser.new_page(viewport={'width':1300,'height':820}), url)
+            card_transforms(browser.new_page(viewport={'width':1300,'height':820}), url)
             context = browser.new_context(viewport={'width':414,'height':820},has_touch=True,is_mobile=True)
             page = context.new_page()
             mobile(page,context.new_cdp_session(page),url)
