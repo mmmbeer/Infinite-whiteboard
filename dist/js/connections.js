@@ -1,3 +1,4 @@
+import { pathLabel } from "./path-label.js";
 import { stackRank } from "./layer-order.js";
 import { paletteFor } from "./appearance.js";
 import { state, getNode, commit, snapshot } from "./state.js";
@@ -11,14 +12,19 @@ export function renderEdges(svg, preview = null, editing = null) {
   const marker = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" /></marker></defs>`;
   const scene = edgeScene(state.board);
   let selectedGeometry = null;
-  const html = state.board.edges.map((edge) => {
+  const html = state.board.edges.map((edge, index) => {
     if (preview?.edgeId === edge.id) return "";
     const geometry = scene.geometry(editing?.id === edge.id ? editing : edge);
     if (!geometry) return "";
     if (state.selectedEdge === edge.id) selectedGeometry = geometry;
-    const { d: path, midpoint } = geometry;
+    const path = geometry.d;
+    let label = "";
+    if (edge.label) {
+      const { guide, value } = pathLabel(edge,geometry);
+      label = `<defs><path id="edge-label-${index}" d="${guide.labelD}"/></defs><text class="edge-label" dy="-4" text-anchor="middle" style="fill:${escapeHtml(edge.color || "#cbd2d0")}"><textPath href="#edge-label-${index}" startOffset="50%">${escapeHtml(value)}</textPath></text>`;
+    }
     const direction = edge.direction || "forward"; const markers = `${["backward", "both"].includes(direction) ? `marker-start="url(#arrow)"` : ""} ${["forward", "both"].includes(direction) ? `marker-end="url(#arrow)"` : ""}`;
-    return `<svg class="edge-surface" style="z-index:${stackRank(state.board, edge.id)}"><g data-edge="${edge.id}" class="edge-group ${edge.locked ? "locked" : ""}"><path class="edge-hit" d="${path}"/><path class="edge edge-${linePatterns[edge.style] ? edge.style : "solid"} ${state.selectedEdge === edge.id ? "selected" : ""}" style="--edge-color:${escapeHtml(edge.color || "#cbd2d0")}" stroke-dasharray="${(linePatterns[edge.style] || []).join(" ") || "none"}" d="${path}" ${markers}/>${edge.label ? `<text class="edge-label" x="${midpoint.x}" y="${midpoint.y - 8}" text-anchor="middle">${escapeHtml(edge.label)}</text>` : ""}</g></svg>`;
+    return `<svg class="edge-surface" style="z-index:${stackRank(state.board, edge.id)}"><g data-edge="${escapeHtml(edge.id)}" class="edge-group ${edge.locked ? "locked" : ""}"><path class="edge-hit" d="${path}"/><path class="edge edge-${linePatterns[edge.style] ? edge.style : "solid"} ${state.selectedEdge === edge.id ? "selected" : ""}" style="--edge-color:${escapeHtml(edge.color || "#cbd2d0")}" stroke-dasharray="${(linePatterns[edge.style] || []).join(" ") || "none"}" d="${path}" ${markers}/>${label}</g></svg>`;
   }).join("");
   const previewHtml = preview ? `<path class="edge preview-edge" d="${pathGeometry(preview.start, preview.end, preview.type || connectionType, preview.sourceBox, preview.targetBox, scene.obstacles(preview.type || connectionType, preview.fromId, preview.toId), preview.waypoints).d}" marker-end="url(#arrow)"/>` : "";
   svg.innerHTML = `<svg class="edge-defs">${marker}</svg>` + html +

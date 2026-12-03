@@ -12,7 +12,7 @@ function itemRow(item, kind, byId) {
   const selected = state.selected.has(item.id) || state.selectedEdge === item.id;
   const id = escapeHtml(item.id);
   const symbols = { group: "Group", axis: "Ruler", edge: "Spline" };
-  const type = symbols[kind] || (["drawing", "shape"].includes(item.type) ? "Pencil" : "SquareCode");
+  const type = symbols[kind] || ({ drawing:"Pencil", shape:"Pencil", "free-text":"Pilcrow" }[item.type] || "SquareCode");
   return `<div class="layer-row ${hidden ? "hidden-item" : ""} ${selected ? "selected" : ""}" data-item-id="${id}">
     ${grip(id, name, true, locked)}
     <button class="layer-focus" data-layer-focus="${id}" title="${escapeHtml(name)}">${icon(type)}<strong>${escapeHtml(name)}</strong></button>

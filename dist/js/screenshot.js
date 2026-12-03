@@ -1,5 +1,7 @@
 import { stackRank } from "./layer-order.js";
-import { drawingPath, isDrawing } from "./drawing.js";
+import { drawPathLabel } from "./path-label.js";
+import { drawFreeText, isFreeText } from "./free-text.js";
+import { drawingPath, isDrawing, isOutline } from "./drawing.js";
 import { drawGlyph, validIcon } from "./board-icons.js";
 import { edgeScene } from "./edge-scene.js";
 import { assetDb } from "./database.js";
@@ -94,7 +96,7 @@ function drawArrow(ctx, tip, previous, color) {
 function drawEdge(ctx, edge, scene) {
   const geometry = scene.geometry(edge);
   if (!geometry) return;
-  const { start: { x: sx, y: sy }, end: { x: ex, y: ey }, d, first, last, midpoint } = geometry;
+  const { start: { x: sx, y: sy }, end: { x: ex, y: ey }, d, first, last } = geometry;
   const color = edge.color || "#cbd2d0";
   ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2;
   ctx.setLineDash(linePatterns[edge.style] || []);
@@ -102,7 +104,7 @@ function drawEdge(ctx, edge, scene) {
   ctx.stroke(new Path2D(d)); ctx.restore();
   if (["forward", "both"].includes(edge.direction)) drawArrow(ctx, [ex, ey], [last.x, last.y], color);
   if (["backward", "both"].includes(edge.direction)) drawArrow(ctx, [sx, sy], [first.x, first.y], color);
-  if (edge.label) { ctx.save(); ctx.fillStyle = "#fffdfd"; ctx.font = "12px system-ui"; ctx.fillText(edge.label, midpoint.x, midpoint.y - 7); ctx.restore(); }
+  if (edge.label) return drawPathLabel(ctx,edge,geometry);
 }
 
 async function drawItems(ctx) {
@@ -123,7 +125,7 @@ async function drawItems(ctx) {
   try {
     for (const { item, draw } of items) {
       if (isEffectivelyHidden(item)) continue;
-      if (draw) { draw(ctx, item, scene); continue; }
+      if (draw) { const painting = draw(ctx,item,scene); if (painting) await painting; continue; }
       const node = item;
       const { x, y, w, h } = node;
       const style = effectiveNodeStyle(node, state.board.settings);
@@ -136,10 +138,11 @@ async function drawItems(ctx) {
       ctx.translate(x + w / 2, y + h / 2);
       ctx.rotate((node.rotation || 0) * Math.PI / 180);
       ctx.translate(-w / 2, -h / 2);
+      if (isFreeText(node)) { await drawFreeText(ctx,node); ctx.restore(); continue; }
       if (isDrawing(node)) {
         ctx.strokeStyle = node.color; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.lineCap = "round";
         ctx.stroke(new Path2D(drawingPath(node)));
-        if (node.shape !== "freehand" && node.content) {
+        if (isOutline(node.shape) && node.content) {
           ctx.fillStyle = "#fff"; ctx.font = "600 14px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(node.content, w/2, h/2, w * .7);
         }

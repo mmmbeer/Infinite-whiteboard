@@ -1,5 +1,6 @@
 import { installAgentTools } from "./agent-tools.js";
 import { showAgentEditor } from "./agent-dialog.js";
+import { editFreeText, isFreeText } from "./free-text.js";
 import { isDrawing } from "./drawing.js";
 import { nameTemplate, showTemplates } from "./templates.js";
 import { renderBoardInspector } from "./board-inspector.js";
@@ -78,6 +79,7 @@ function creationActions(point) {
   return [
     { id: "text", label: "Text card", detail: "A quick editable note.", action: () => createText(point) },
     { id: "markdown", label: "Markdown card", detail: "Headings, emphasis, lists, and links.", action: () => createText(point, "markdown") },
+    { id: "free-text", label: "Free text", detail: "Type a heading directly on the canvas.", action: () => editFreeText(canvas, point) },
     { id: "template", label: "Templates", detail: "Insert a saved card or frame.", action: () => showTemplates(point, () => canvas.refresh("template")) },
     { id: "upload", label: "Upload assets", detail: "Images, text, Markdown, CSV, or TSV files.", action: () => chooseUpload(point) },
     { id: "paste", label: "Paste here", detail: "Spreadsheet rows, screenshots, text, URLs, or board items.", action: () => pasteItems(point) },
@@ -277,6 +279,7 @@ function showSelectionEditor() {
 function editSelected() {
   if (state.selected.size !== 1) return;
   const node = getNode([...state.selected][0]);
+  if (isFreeText(node)) return editFreeText(canvas, null, node);
   if (isDrawing(node)) return showSelectionEditor();
   if (node && node.type !== "image") editTextNode(node, () => canvas.refresh("edit"));
 }
@@ -284,7 +287,7 @@ function editSelected() {
 function showShortcuts() {
   const shortcuts = [
     ["Select / multi-select / pan / connect", "V / M / H / C"], ["Pan canvas", "Right drag / one finger"], ["Trackpad or wheel pan", "Scroll"], ["Pointer-centered zoom", "Ctrl/Cmd + scroll"],
-    ["Draw freehand or shapes", "D"], ["Square or circle", "Shift + drag"], ["Marquee select", "Left drag / Multi tool"], ["Free path anchor", "Ctrl/Cmd + drag"], ["Snap rotation to 15°", "Shift + rotate"], ["Create item / upload", "N / U"], ["Add axis / capture", "A / P"],
+    ["Draw strokes, paths, or shapes", "D"], ["Place free text", "T"], ["Square or circle", "Shift + drag"], ["Marquee select", "Left drag / Multi tool"], ["Free path anchor", "Ctrl/Cmd + drag"], ["Snap rotation to 15°", "Shift + rotate"], ["Create item / upload", "N / U"], ["Add axis / capture", "A / P"],
     ["Add or remove from selection", "Ctrl/Cmd + click"], ["Select all", "Ctrl/Cmd + A"], ["Copy / cut / paste", "Ctrl/Cmd + C / X / V"],
     ["Duplicate selection", "Ctrl/Cmd + D"], ["Group / ungroup", "Ctrl/Cmd + G / Shift + Ctrl/Cmd + G"],
     ["Find on board", "Ctrl/Cmd + K"],
@@ -421,7 +424,7 @@ function bindKeyboard() {
     if (key === "]") { event.preventDefault(); reorderSelected(event.shiftKey ? "front" : "forward"); canvas.refresh("layers"); return; }
     if (key === "[") { event.preventDefault(); reorderSelected(event.shiftKey ? "back" : "backward"); canvas.refresh("layers"); return; }
     if (["Backspace", "Delete"].includes(event.key)) { event.preventDefault(); deleteSelection(); return; }
-    if (event.key === "Escape" && state.tool === "draw") { canvas.setTool("select"); return; }
+    if (event.key === "Escape" && ["draw","free-text"].includes(state.tool)) { canvas.setTool("select"); return; }
     if (event.key === "Escape") { closeContextMenu(); if (!clearSelection()) setTool("select"); return; }
     if (event.key === "Enter") { event.preventDefault(); editSelected(); return; }
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
@@ -430,7 +433,7 @@ function bindKeyboard() {
     }
     if (["+", "="].includes(event.key)) { event.preventDefault(); canvas.zoomBy(1.2); return; }
     if (["-", "_"].includes(event.key)) { event.preventDefault(); canvas.zoomBy(1 / 1.2); return; }
-    const toolKeys = { v: "select", m: "multi", h: "hand", c: "connect", d: "draw" };
+    const toolKeys = { v: "select", m: "multi", h: "hand", c: "connect", d: "draw", t: "free-text" };
     if (toolKeys[key]) setTool(toolKeys[key]);
     if (key === "g") createSelectedGroup();
     if (key === "a") showAxisDialog();
@@ -463,7 +466,7 @@ async function start() {
     }
   }
   $("#board-title").value = state.board.title;
-  canvas = new InfiniteCanvas({ onSelection: selectionChanged, onCreate: showCreateMenu, onContext: showBoardContext, onCapture: (region) => captureRegion(region).catch((error) => toast("Capture failed", error.message, "error")), onEditNode: (node) => isDrawing(node) ? showSelectionEditor() : node.type !== "image" && editTextNode(node, () => canvas.refresh("edit")) });
+  canvas = new InfiniteCanvas({ onSelection: selectionChanged, onCreate: showCreateMenu, onContext: showBoardContext, onCapture: (region) => captureRegion(region).catch((error) => toast("Capture failed", error.message, "error")), onEditNode: (node) => isFreeText(node) ? editFreeText(canvas, null, node) : isDrawing(node) ? showSelectionEditor() : node.type !== "image" && editTextNode(node, () => canvas.refresh("edit")) });
   onSaveStatus((status, error) => { const element = $("#save-status"); element.textContent = status === "saving" ? "Saving locally…" : status === "error" ? "Save failed" : "Saved locally"; element.classList.toggle("saving", status === "saving"); element.classList.toggle("error", status === "error"); element.title = status === "error" ? error?.message || "Local save failed" : ""; });
   bindToolbar(); bindDragDrop(); bindClipboard(); bindKeyboard(); subscribe((reason) => { if (reason === "viewport") return; if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
   if (created && (created.nodes.length || created.groups.length || created.axes.length)) canvas.fitBoard();

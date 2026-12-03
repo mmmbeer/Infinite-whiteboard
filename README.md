@@ -15,7 +15,9 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 ## Core interactions
 
 - Drop images, text, Markdown, CSV, or TSV files at the intended canvas position.
-- Choose **Draw** (`D`) to sketch with a mouse, finger, or pen. Use the adjacent menu to switch to a rectangle, ellipse, or diamond. Drag to size a shape or click to place one. Hold Shift while dragging for a square or circle. Press `V` to select and drag a stroke or an outline. Select the drawing and its card together and press `Ctrl/Cmd+G` to frame them. Use the inspector to change the stroke color or give a shape a label.
+- Open **Draw** (`D`) to choose Freehand, Path, Line, Arrow, or one of six shapes. Drag to draw. For a path, click or tap each corner, then choose **Finish path** or press Enter. Escape cancels. Adjust **Smoothing** before drawing or select an existing freehand stroke and adjust it in the inspector. Set smoothing to zero to restore the original stroke.
+- Press `T` or choose **Free text**, click the canvas, and type a heading. Enter finishes, Shift+Enter starts another line, and double-click reopens the text. The inspector offers 26 locally hosted Google Fonts, size, alignment, bold, italic, and color. Pasting plain text onto the canvas creates a text note.
+- Select a connection and choose **Edit path text** or type in its **Label** field. The label follows the middle of the route and uses the connection color on the canvas and in PNG captures.
 - Left-drag empty canvas to box-select items. Click empty canvas to clear the selection. Right-drag to pan from anywhere on the canvas. On touch screens, pan with one finger. Scroll to pan, hold `Ctrl`/`Cmd` while scrolling to zoom around the pointer, or pinch with two fingers to pan and zoom together.
 - Right-click or long-press empty canvas to open a menu at that spot. Choose a card, frame, ruler, axis, upload, or paste. Double-click empty canvas to open the full Create dialog.
 - Drag a card by its header. Ctrl/Cmd-click or Shift-click to change the selection. Drag the body or header of any selected card to move the whole selection together.
@@ -71,6 +73,8 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 | `M` | Touch-friendly multi-select tool |
 | `H` | Pan tool |
 | `C` | Connect tool |
+| `D` | Drawing tools |
+| `T` | Free text |
 | `N` | Create item |
 | `U` | Upload assets |
 | `A` | Add era axis |
@@ -144,6 +148,7 @@ python tests/browser/canvas_gestures.py
 python tests/browser/board_appearance.py
 python tests/browser/templates_and_waypoints.py
 python tests/browser/drawing_import_agents.py
+python tests/browser/drawing_and_type.py
 python tests/browser/timelines_and_trees.py
 python tests/browser/canvas_ruler.py
 python tests/browser/large_board_benchmark.py

@@ -1,3 +1,4 @@
+import { promptDialog } from "./ui.js";
 import { WaypointHandles } from "./waypoint-editor.js";
 import { visualBounds } from "./groups.js";
 import { paletteFor } from "./appearance.js";
@@ -34,6 +35,12 @@ export class PathEditing {
         if (event.detail === 0) this.bar.querySelector("[data-path-properties]").click();
       });
     }
+    this.bar.querySelector("[data-path-label]").onclick = async () => {
+      const edge = this.selectedEdge(), board = state.board;
+      if (!edge || edge.locked) return;
+      const text = await promptDialog({ title:"Path text", label:"Text on connection", value:edge.label || "", confirmLabel:"Apply" });
+      if (text !== null && state.board === board && this.selectedEdge() === edge) this.style("label",text);
+    };
     this.pickerHost = this.bar.querySelector("[data-path-picker]");
     bindColorPicker(this.pickerHost);
     this.bar.addEventListener("change", (event) => {

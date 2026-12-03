@@ -39,13 +39,15 @@ def drawing(page):
     expect(art).to_have_count(1)
     stroke = board(page)["board"]["nodes"][-1]
     assert len(stroke["points"]) >= 4 and stroke["shape"] == "freehand"
-    page.get_by_label("Drawing tool").select_option("ellipse")
+    page.get_by_role("button", name="Draw", exact=True).click()
+    page.get_by_role("button", name="Ellipse", exact=True).click()
     page.keyboard.down("Shift")
     page.mouse.move(x-70,y-30); page.mouse.down(); page.mouse.move(x+20,y+30,steps=8); page.mouse.up()
     page.keyboard.up("Shift")
     ellipse = board(page)["board"]["nodes"][-1]
     assert ellipse["shape"] == "ellipse" and ellipse["w"] == ellipse["h"]
-    page.get_by_label("Drawing tool").select_option("diamond")
+    page.get_by_role("button", name="Draw", exact=True).click()
+    page.get_by_role("button", name="Diamond", exact=True).click()
     page.mouse.click(360,200)
     page.get_by_role("button",name="Select",exact=True).click()
     diamond = board(page)["board"]["nodes"][-1]
@@ -134,6 +136,7 @@ def touch_and_agent_tools(browser, url):
     page.goto(url)
     start_blank_board(page)
     page.get_by_role("button",name="Draw",exact=True).tap()
+    page.get_by_role("button",name="Freehand",exact=True).tap()
     session = context.new_cdp_session(page)
     touch_drag(session,(90,420),(280,505))
     assert len(board(page)["board"]["nodes"]) == 1

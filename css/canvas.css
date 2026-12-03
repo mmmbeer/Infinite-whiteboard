@@ -40,7 +40,7 @@
 .edge-hit { fill: none; stroke: transparent; stroke-width: 14; vector-effect: non-scaling-stroke; pointer-events: stroke; cursor: pointer; }
 .edge.selected { stroke-width: 2.5; filter: drop-shadow(0 0 3px var(--edge-color)); }
 .edge.preview-edge { pointer-events: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 7 5; filter: drop-shadow(0 0 3px rgba(255, 113, 91, .45)); animation: connection-flow .55s linear infinite; }
-.edge-label { fill: var(--ink); font-family: "Segoe UI Variable Display", Inter, sans-serif; font-size: 11px; font-weight: 620; paint-order: stroke; stroke: var(--canvas); stroke-width: 5px; stroke-linejoin: round; }
+.edge-label { font: 600 12px system-ui; paint-order: stroke; stroke: var(--canvas); stroke-width: 3px; pointer-events: visiblePainted; stroke-linejoin: round; }
 @keyframes connection-flow { to { stroke-dashoffset: -12; } }
 
 .group-box {

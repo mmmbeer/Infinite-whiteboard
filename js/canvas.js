@@ -1,3 +1,5 @@
+import { setupDrawPanel } from "./draw-panel.js";
+import { editFreeText } from "./free-text.js";
 import { startDrawing } from "./drawing.js";
 import { drawMinimap, minimapBounds, minimapLayout } from "./minimap.js";
 import { timelineBounds } from "./timeline.js";
@@ -31,6 +33,7 @@ export class InfiniteCanvas {
     this.guidesLayer = $("#guides-layer");
     this.selectionBox = $("#selection-box"); this.captureBox = $("#capture-box");
     this.onSelection = onSelection; this.onCreate = onCreate; this.onCapture = onCapture; this.onEditNode = onEditNode; this.onContext = onContext;
+    this.drawPanel = setupDrawPanel();
     this.paths = new PathEditing(this);
     this.selectionTransform = new SelectionTransform(this, $("#selection-transform"));
     this.preview = null; this.drag = null; this.longPress = null;
@@ -67,10 +70,11 @@ export class InfiniteCanvas {
     });
     this.viewport.addEventListener("pointerdown", (event) => this.trackTouchStart(event), true);
     this.viewport.addEventListener("pointerdown", event => {
-      if (state.tool !== "draw" || event.button !== 0 || this.shouldPan(event) || !event.isPrimary) return;
-      if (event.target.closest(".create-fab,.zoom-controls,#path-tools,.minimap,#canvas-ruler")) return;
-      event.preventDefault(); event.stopPropagation();
-      if (!this.cancelDrawing) startDrawing(event, this, $("#drawing-shape").value);
+      if (!["draw","free-text"].includes(state.tool) || event.button !== 0 || this.shouldPan(event) || !event.isPrimary) return;
+      if (event.target.closest(".create-fab,.zoom-controls,#path-tools,.minimap,#canvas-ruler,#finish-drawing,.free-text-editor")) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (state.tool === "free-text") editFreeText(this, this.screenToWorld({ x:event.clientX, y:event.clientY }));
+      else startDrawing(event, this, this.drawPanel.shape, this.drawPanel.smoothing);
     }, true);
     this.viewport.addEventListener("pointermove", (event) => this.trackTouchMove(event), true);
     this.viewport.addEventListener("pointerup", (event) => this.trackTouchEnd(event), true);
@@ -115,6 +119,7 @@ export class InfiniteCanvas {
   }
 
   async refresh(reason = "render") {
+    if (["history","board","restore"].includes(reason)) { this.cancelDrawing?.(); this.finishText?.(false); }
     this.setRulerTarget(null);
     if (reason === "history") this.applyTransform();
     this.world.classList.toggle("multi-selection", state.selected.size > 1);
@@ -224,9 +229,9 @@ export class InfiniteCanvas {
 
   setTool(tool) {
     this.cancelDrawing?.();
-    $("#drawing-options").hidden = tool !== "draw";
-    $('[data-tool="draw"]').setAttribute("aria-expanded", String(tool === "draw"));
+    this.drawPanel.show(tool === "draw" && (state.tool !== "draw" || $("#drawing-options").hidden));
     this.world.classList.toggle("drawing-mode", tool === "draw");
+    this.viewport.classList.toggle("type-mode", tool === "free-text");
     state.tool = tool; $$(".tool").forEach((button) => button.classList.toggle("active", button.dataset.tool === tool));
     this.world.classList.toggle("connect-mode", tool === "connect");
     this.world.classList.toggle("multi-mode", tool === "multi");
@@ -275,7 +280,7 @@ export class InfiniteCanvas {
 
   pointerDown(event) {
     if (![0, 1, 2].includes(event.button)) return;
-    if (event.target.closest(".create-fab,.zoom-controls,#path-tools,.minimap")) return;
+    if (event.target.closest(".create-fab,.zoom-controls,#path-tools,.minimap,#finish-drawing,.free-text-editor")) return;
     if (this.isGesturing() || this.cancelItemDrag || this.cancelPan || this.cancelMarquee || this.selectionTransform.cancel) return;
     if (this.shouldPan(event)) return this.startPan(event);
     if (event.target.closest(".move-branch")) {
@@ -472,7 +477,7 @@ export class InfiniteCanvas {
     view.x = rect.width / 2 - (item.x + width / 2) * view.zoom; view.y = rect.height / 2 - (item.y + height / 2) * view.zoom;
     this.applyTransform(); commit("viewport", false); this.refreshSelection(); return true;
   }
-  doubleClick(event) { if (state.tool === "draw" || Date.now() < this.suppressDoubleClickUntil) return; if (!event.target.closest(".board-node,.group-box,.axis,#path-tools,.path-handles,[data-edge]")) this.onCreate(this.screenToWorld({ x: event.clientX, y: event.clientY })); }
+  doubleClick(event) { if (state.tool === "draw" || event.target.closest(".free-text-editor,#finish-drawing") || Date.now() < this.suppressDoubleClickUntil) return; if (!event.target.closest(".board-node,.group-box,.axis,#path-tools,.path-handles,[data-edge]")) this.onCreate(this.screenToWorld({ x: event.clientX, y: event.clientY })); }
   contextTarget(target) {
     const node = target.closest?.(".board-node"); if (node) return { type: "node", id: node.dataset.id };
     const group = target.closest?.(".group-box"); if (group) return { type: "group", id: group.dataset.id };
@@ -490,7 +495,7 @@ export class InfiniteCanvas {
   viewportCenter() { const rect = this.viewport.getBoundingClientRect(); return this.screenToWorld({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }); }
 
   trackTouchStart(event) {
-    if (event.pointerType !== "touch" || event.target.closest("#path-tools,.add-child")) return;
+    if (event.pointerType !== "touch" || event.target.closest("#path-tools,.add-child,#finish-drawing,.free-text-editor")) return;
     this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, startedAt: Date.now(), target: this.contextTarget(event.target) });
     if (this.touchPoints.size !== 2) return;
     this.cancelDrawing?.();

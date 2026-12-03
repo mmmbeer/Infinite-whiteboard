@@ -58,6 +58,7 @@ export function promptDialog({ title, label, value = "", multiline = false, plac
     const control = multiline ? "textarea" : "input";
     field.innerHTML = `<label>${escapeHtml(label)}</label><${control} placeholder="${escapeHtml(placeholder)}">${multiline ? escapeHtml(value) : ""}</${control}>`;
     const input = $(control, field);
+    input.setAttribute("aria-label", label);
     if (!multiline) input.value = value;
     openModal({
       title,

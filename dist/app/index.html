@@ -9,10 +9,12 @@
   <title>Canvas | Infinite Whiteboard</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/base.css" />
-  <link rel="stylesheet" href="../css/canvas.css?v=caa9e21775c9" />
+  <link rel="stylesheet" href="../css/canvas.css?v=ad397ba849db" />
   <link rel="stylesheet" href="../css/ui.css?v=a0a3e23dfdc2" />
-  <link rel="stylesheet" href="../css/appearance.css?v=650afe7fc70f" />
+  <link rel="stylesheet" href="../css/appearance.css?v=d26d8d3cfcba" />
   <link rel="stylesheet" href="../css/new-board.css?v=8d790ea2fff5" />
+  <link rel="stylesheet" href="../css/typefaces.css?v=663dd4f8ed7c" />
+  <link rel="stylesheet" href="../css/drawing-type.css?v=05e5dc8bda17" />
   <link rel="stylesheet" href="../css/layers.css?v=260d1b39e8fe" />
 </head>
 <body>
@@ -47,8 +49,9 @@
       <button class="tool" data-tool="hand" title="Pan (H or right drag)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Hand"/></svg><small>Pan</small></button>
       <div class="drawing-picker">
         <button class="tool" data-tool="draw" aria-label="Draw" aria-expanded="false" aria-controls="drawing-options" title="Draw with pen or shapes (D)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Pencil"/></svg><small>Draw</small></button>
-        <div id="drawing-options" hidden><select id="drawing-shape" aria-label="Drawing tool"><option value="freehand">Freehand</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="diamond">Diamond</option></select></div>
+        <div id="drawing-options" role="group" aria-label="Drawing tools" hidden></div>
       </div>
+      <button class="tool" data-tool="free-text" aria-label="Free text" title="Place free text (T)"><svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V4h18v3M12 4v16m-4 0h8"/></svg><small>Text</small></button>
       <button class="tool" data-tool="connect" title="Connect (C)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Spline"/></svg><small>Connect</small></button>
       <button class="tool" data-tool="group" title="Create frame from selection (G)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Group"/></svg><small>Frame</small></button>
       <button class="tool" data-tool="axis" title="Canvas ruler settings" aria-label="Canvas ruler settings"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Ruler"/></svg><small>Ruler</small></button>
@@ -80,11 +83,13 @@
           <button hidden type="button" data-path-end="to" title="Drag the destination endpoint. Hold Ctrl or Cmd for free placement." aria-label="Move destination endpoint"></button>
         </div>
       </div>
+      <button class="button" id="finish-drawing" hidden title="Tap each corner. Enter or double-click to finish.">Finish path</button>
       <div id="path-tools" role="group" aria-label="Selected path" hidden>
         <div data-path-picker></div>
         <select data-path-field="style" aria-label="Path pattern">
           <option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="dash-dot">Dash-dot</option><option value="long-dash">Long dash</option>
         </select>
+        <button type="button" data-path-label title="Edit path text" aria-label="Edit path text"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Pilcrow"/></svg></button>
         <button type="button" data-path-properties title="Connection properties" aria-label="Connection properties"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#SlidersHorizontal"/></svg></button>
       </div>
       <div id="selection-box" class="selection-box hidden"></div>
@@ -120,35 +125,38 @@
     "../js/board-icons.js": "../js/board-icons.js?v=7fc7b5a738df",
     "../js/board-inspector.js": "../js/board-inspector.js?v=ecbef144db1b",
     "../js/board-starters.js": "../js/board-starters.js?v=905ff6179fb2",
-    "../js/canvas.js": "../js/canvas.js?v=7114ce721e87",
+    "../js/canvas.js": "../js/canvas.js?v=8ac128cf162e",
     "../js/clipboard.js": "../js/clipboard.js?v=fe4f00a7e59b",
-    "../js/connections.js": "../js/connections.js?v=b7433f49326a",
+    "../js/connections.js": "../js/connections.js?v=e082ba28592a",
     "../js/database.js": "../js/database.js?v=8051c4ba6a82",
-    "../js/drawing.js": "../js/drawing.js?v=be620273bf5e",
+    "../js/draw-panel.js": "../js/draw-panel.js?v=5d34296790fe",
+    "../js/drawing.js": "../js/drawing.js?v=c76e65cf1c1d",
     "../js/edge-scene.js": "../js/edge-scene.js?v=39a82779110d",
     "../js/exporter.js": "../js/exporter.js?v=693c736ada97",
+    "../js/free-text.js": "../js/free-text.js?v=de2e49fa0a64",
     "../js/glyph-data.js": "../js/glyph-data.js?v=51379bef23c8",
     "../js/groups.js": "../js/groups.js?v=0dce9b76671d",
     "../js/importer.js": "../js/importer.js?v=db707dde6c28",
-    "../js/inspector.js": "../js/inspector.js?v=169ffdff955f",
+    "../js/inspector.js": "../js/inspector.js?v=5efa03497407",
     "../js/item-actions.js": "../js/item-actions.js?v=047d768dffaf",
-    "../js/item-drag.js": "../js/item-drag.js?v=65cb94998dd3",
+    "../js/item-drag.js": "../js/item-drag.js?v=88f0364bc392",
     "../js/layer-actions.js": "../js/layer-actions.js?v=5412d8d0d4e6",
     "../js/layer-drag.js": "../js/layer-drag.js?v=df14fa5c33e5",
     "../js/layer-order.js": "../js/layer-order.js?v=b061e3b29fd9",
-    "../js/layers.js": "../js/layers.js?v=747a35ada12a",
+    "../js/layers.js": "../js/layers.js?v=7a65512d3873",
     "../js/new-board.js": "../js/new-board.js?v=74d23d2fe45d",
-    "../js/nodes.js": "../js/nodes.js?v=91259e023ba7",
+    "../js/nodes.js": "../js/nodes.js?v=6acb55091c70",
     "../js/obstacle-routing.js": "../js/obstacle-routing.js?v=70f10ccd4fd8",
     "../js/orthogonal.js": "../js/orthogonal.js?v=38510f1f1ff0",
-    "../js/path-editing.js": "../js/path-editing.js?v=d0b9d7984b73",
-    "../js/path-geometry.js": "../js/path-geometry.js?v=0bdff51e72d6",
+    "../js/path-editing.js": "../js/path-editing.js?v=dfbdfa16e759",
+    "../js/path-geometry.js": "../js/path-geometry.js?v=a5c8777a7a4c",
+    "../js/path-label.js": "../js/path-label.js?v=f8d285415c87",
     "../js/restore.js": "../js/restore.js?v=72199a8116f5",
     "../js/route-index.js": "../js/route-index.js?v=04d7086b32dc",
     "../js/ruler-controls.js": "../js/ruler-controls.js?v=309384e6b2af",
     "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
     "../js/rulers.js": "../js/rulers.js?v=a680901b0d90",
-    "../js/screenshot.js": "../js/screenshot.js?v=2de922d555b1",
+    "../js/screenshot.js": "../js/screenshot.js?v=3c0237aed19a",
     "../js/selection-transform.js": "../js/selection-transform.js?v=db7ff99de99e",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
     "../js/starter-preview.js": "../js/starter-preview.js?v=4b3e4b535eae",
@@ -160,7 +168,7 @@
     "../js/timeline-stretch.js": "../js/timeline-stretch.js?v=0e96771bb413",
     "../js/timeline.js": "../js/timeline.js?v=864d7ec2525e",
     "../js/tutorial.js": "../js/tutorial.js?v=4d910fe60fb6",
-    "../js/ui.js": "../js/ui.js?v=171c3d76b508",
+    "../js/ui.js": "../js/ui.js?v=6cb8cc06f5d7",
     "../js/utils.js": "../js/utils.js?v=20878d8148bf",
     "../js/waypoint-data.js": "../js/waypoint-data.js?v=abcf52357b13",
     "../js/waypoint-editor.js": "../js/waypoint-editor.js?v=ff3df94bcf32",
@@ -168,6 +176,6 @@
   }
 }
   </script>
-  <script type="module" src="../js/app.js?v=f28c0c9a9cc3"></script>
+  <script type="module" src="../js/app.js?v=510cf1fbd898"></script>
 </body>
 </html>
