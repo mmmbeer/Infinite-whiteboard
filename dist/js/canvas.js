@@ -6,7 +6,7 @@ import { bindGroupInteractions, renderGroups, updateGroupBounds } from "./groups
 import { bindAxisInteractions, renderAxes } from "./axes.js";
 import { snapAdjustment, selectionBounds } from "./arrange.js";
 import { ancestorGroups, isEffectivelyHidden, isEffectivelyLocked, movableItemsForSelection, topLevelSelection } from "./item-tree.js";
-import { reflowAxis } from "./axis-bindings.js";
+import { settleAxisBindings } from "./axis-bindings.js";
 
 export function visibleWorldBounds(view, rect) {
   return { x: -view.x / view.zoom, y: -view.y / view.zoom, w: rect.width / view.zoom, h: rect.height / view.zoom };
@@ -269,7 +269,7 @@ export class InfiniteCanvas {
       movers.forEach((entry) => { const origin = origins.get(entry.id); entry.x = origin.x + snapped.dx; entry.y = origin.y + snapped.dy; });
       this.showGuides(snapped.guides); topItems.forEach((entry) => this.queueLiveItem(entry, movingNodes));
     };
-    const up = (e) => { if (e.pointerId !== event.pointerId) return; document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); this.showGuides([]); movingNodes.filter((node) => node.axisBinding && !state.selected.has(node.axisBinding.axisId)).forEach((node) => { node.axisBinding = null; }); state.board.axes.filter((axis) => state.selected.has(axis.id)).forEach((axis) => reflowAxis(axis.id)); commit("move-item", false); this.finishLiveTransform(group ? "move" : "move-item"); };
+    const up = (e) => { if (e.pointerId !== event.pointerId) return; document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); this.showGuides([]); settleAxisBindings(new Set(origins.keys())); commit("move-item", false); this.finishLiveTransform(group ? "move" : "move-item"); };
     document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
   }
 

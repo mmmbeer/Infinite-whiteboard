@@ -33,3 +33,10 @@ export const colorFor = (index = 0) => ["#ff715b", "#8b2635", "#cbd2d0", "#fffdf
 export const fileBase = (name = "Untitled") => name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
 export const safeName = (name = "whiteboard") => name.trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "whiteboard";
 export const isTypingTarget = (target) => ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName) || target?.isContentEditable;
+
+export function webUrl(text) {
+  if (typeof text !== "string") return null;
+  const value = text.trim();
+  if (!/^https?:\/\//i.test(value) || /\s/.test(value)) return null;
+  try { return new URL(value); } catch { return null; }
+}

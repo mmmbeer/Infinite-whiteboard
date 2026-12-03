@@ -1,7 +1,7 @@
 import { InfiniteCanvas } from "./canvas.js";
 import { createAxis } from "./axes.js";
-import { copySelection, cutSelection, duplicateSelection, pasteSelection } from "./clipboard.js";
-import { exportBoard } from "./exporter.js";
+import { copySelection, cutSelection, duplicateSelection, pasteSelection, readPasteEvent } from "./clipboard.js";
+import { showExportOptions } from "./exporter.js";
 import { createGroup } from "./groups.js";
 import { importFiles } from "./importer.js";
 import { editTextNode, renderInspector } from "./inspector.js";
@@ -47,11 +47,12 @@ function chooseUpload(point) { pendingImportPoint = point; $("#file-input").clic
 
 function showCreateMenu(point = canvas.viewportCenter()) {
   const content = document.createElement("div"); content.className = "create-menu";
-  content.innerHTML = `<button class="create-choice" data-create="text"><strong>Text card</strong><span>A quick editable note.</span></button><button class="create-choice" data-create="markdown"><strong>Markdown card</strong><span>Headings, emphasis, lists, and links.</span></button><button class="create-choice" data-create="upload"><strong>Upload assets</strong><span>Images, text, or Markdown files.</span></button><button class="create-choice" data-create="axis"><strong>Era or value axis</strong><span>A functional horizontal or vertical scale.</span></button><button class="create-choice" data-create="frame"><strong>Empty frame</strong><span>A resizable section for nested content.</span></button>`;
+  content.innerHTML = `<button class="create-choice" data-create="text"><strong>Text card</strong><span>A quick editable note.</span></button><button class="create-choice" data-create="markdown"><strong>Markdown card</strong><span>Headings, emphasis, lists, and links.</span></button><button class="create-choice" data-create="upload"><strong>Upload assets</strong><span>Images, text, or Markdown files.</span></button><button class="create-choice" data-create="paste"><strong>Paste here</strong><span>Screenshot, text, URL, or copied board items.</span></button><button class="create-choice" data-create="axis"><strong>Era or value axis</strong><span>A functional horizontal or vertical scale.</span></button><button class="create-choice" data-create="frame"><strong>Empty frame</strong><span>A resizable section for nested content.</span></button>`;
   const modal = openModal({ title: "Create on board", content });
   content.addEventListener("click", (event) => {
     const choice = event.target.closest("[data-create]")?.dataset.create; if (!choice) return; modal.close();
     if (choice === "text" || choice === "markdown") createText(point, choice);
+    if (choice === "paste") pasteItems(point);
     if (choice === "upload") chooseUpload(point);
     if (choice === "axis") showAxisDialog(point);
     if (choice === "frame") { createGroup([], "New frame", point); canvas.refresh("group"); }
@@ -103,21 +104,49 @@ function clearSelection() {
   state.selected.clear(); state.selectedEdge = null; canvas.refreshSelection(); return true;
 }
 
-function copyItems() {
-  const count = copySelection();
+function copyItems(transfer) {
+  const count = copySelection(transfer);
   toast(count ? "Copied" : "Nothing to copy", count ? `${count} item${count === 1 ? "" : "s"} copied.` : "Select an item first.", count ? "success" : "error");
 }
 
-function cutItems() {
-  const count = cutSelection();
+function cutItems(transfer) {
+  const count = cutSelection(transfer);
   if (count) { canvas.refresh("cut"); toast("Cut", `${count} item${count === 1 ? "" : "s"} moved to the clipboard.`, "success"); }
   else toast("Nothing to cut", "Select an item first.", "error");
 }
 
-async function pasteItems(point = null) {
-  const count = await pasteSelection(point);
-  if (count) { canvas.refresh("paste"); toast("Pasted", `${count} item${count === 1 ? "" : "s"} added.`, "success"); }
-  else toast("Clipboard is empty", "Copy or cut a whiteboard item first.", "error");
+async function pasteItems(point, data, externalPoint = point) {
+  try {
+    const count = await pasteSelection(point, data, externalPoint);
+    if (count) {
+      canvas.refresh("paste");
+      toast("Pasted", `${count} item${count === 1 ? "" : "s"} added.`);
+    } else toast("Nothing to paste", "Copy a screenshot, text, a URL, or board items and paste on the canvas.", "error");
+  } catch (error) { toast("Paste failed", error.message, "error"); }
+}
+
+function bindClipboard() {
+  const viewport = $("#viewport");
+  let pointer = null;
+  viewport.addEventListener("pointerdown", (event) => {
+    if (isTypingTarget(document.activeElement) && !event.target.closest("button,a,input,textarea,select,[contenteditable]")) viewport.focus({ preventScroll: true });
+  }, true);
+  viewport.addEventListener("pointermove", (event) => { pointer = { x: event.clientX, y: event.clientY }; });
+  viewport.addEventListener("pointerleave", () => { pointer = null; });
+  for (const type of ["copy", "cut", "paste"]) {
+    document.addEventListener(type, (event) => {
+      if (event.defaultPrevented || !event.clipboardData || isTypingTarget(event.target) || $(".modal-backdrop") || event.target.closest?.(".tutorial-popover")) return;
+      if (type === "paste") {
+        const data = readPasteEvent(event.clipboardData);
+        event.preventDefault();
+        pasteItems(null, data, pointer ? canvas.screenToWorld(pointer) : canvas.viewportCenter());
+      } else if (state.selected.size && !window.getSelection()?.toString()) {
+        event.preventDefault();
+        if (type === "copy") copyItems(event.clipboardData);
+        else cutItems(event.clipboardData);
+      }
+    });
+  }
 }
 
 function duplicateItems() {
@@ -227,7 +256,7 @@ function bindToolbar() {
   $("#import-btn").onclick = () => chooseUpload(canvas.viewportCenter());
   $("#settings-btn").onclick = showSettings;
   $("#shortcuts-btn").onclick = showShortcuts;
-  $("#export-btn").onclick = () => exportBoard().catch((error) => toast("Export failed", error.message, "error"));
+  $("#export-btn").onclick = showExportOptions;
   $("#undo-btn").onclick = () => { if (undo()) canvas.refresh("history"); };
   $("#redo-btn").onclick = () => { if (redo()) canvas.refresh("history"); };
   $("#zoom-in").onclick = () => canvas.zoomBy(1.2); $("#zoom-out").onclick = () => canvas.zoomBy(1 / 1.2);
@@ -257,9 +286,7 @@ function bindKeyboard() {
     if (command && key === "z") { event.preventDefault(); event.shiftKey ? redo() : undo(); canvas.refresh("history"); return; }
     if (command && key === "y") { event.preventDefault(); redo(); canvas.refresh("history"); return; }
     if (command && key === "a") { event.preventDefault(); selectAll(); return; }
-    if (command && key === "c") { event.preventDefault(); copyItems(); return; }
-    if (command && key === "x") { event.preventDefault(); cutItems(); return; }
-    if (command && key === "v") { event.preventDefault(); pasteItems(); return; }
+    if (command && ["c", "x", "v"].includes(key)) return; // Let the browser dispatch clipboard events.
     if (command && key === "d") { event.preventDefault(); duplicateItems(); return; }
     if (command && key === "g") { event.preventDefault(); event.shiftKey ? ungroupSelection() : createSelectedGroup(); return; }
     if (command && key === "k") { event.preventDefault(); showSearch(canvas); return; }
@@ -284,7 +311,7 @@ function bindKeyboard() {
     if (key === "s") showSettings();
     if (key === "l") showLayers(canvas);
     if (key === "b") showBookmarks(canvas);
-    if (key === "e") exportBoard().catch((error) => toast("Export failed", error.message, "error"));
+    if (key === "e") showExportOptions();
     if (key === "?") showShortcuts();
     if (event.key === "1") canvas.resetZoom();
     if (event.key === "2") canvas.zoomToSelection();
@@ -297,7 +324,7 @@ async function start() {
   await loadBoard(); $("#board-title").value = state.board.title;
   canvas = new InfiniteCanvas({ onSelection: selectionChanged, onCreate: showCreateMenu, onContext: showItemContext, onCapture: (region) => captureRegion(region).catch((error) => toast("Capture failed", error.message, "error")), onEditNode: (node) => node.type !== "image" && editTextNode(node, () => canvas.refresh("edit")) });
   onSaveStatus((status, error) => { const element = $("#save-status"); element.textContent = status === "saving" ? "Saving locally…" : status === "error" ? "Save failed" : "Saved locally"; element.classList.toggle("saving", status === "saving"); element.classList.toggle("error", status === "error"); element.title = status === "error" ? error?.message || "Local save failed" : ""; });
-  bindToolbar(); bindDragDrop(); bindKeyboard(); subscribe((reason) => { if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
+  bindToolbar(); bindDragDrop(); bindClipboard(); bindKeyboard(); subscribe((reason) => { if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
   setTimeout(() => showTutorialOnce(), 420);
   if (!state.board.nodes.length && !state.board.axes.length) toast("Board ready", "Double-click, right-click, or long-press anywhere to create.");
 }

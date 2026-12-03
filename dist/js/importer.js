@@ -1,5 +1,5 @@
 import { assetDb } from "./database.js";
-import { addNode, state } from "./state.js";
+import { commit, newNode, snapshot, state } from "./state.js";
 import { fileBase, uid } from "./utils.js";
 import { toast } from "./ui.js";
 
@@ -14,24 +14,42 @@ async function imageDimensions(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export async function importFiles(files, point) {
+export async function importFiles(files, point, { announce = true } = {}) {
   const accepted = [...files].filter((file) => file.type.startsWith("image/") || /\.(txt|md|markdown)$/i.test(file.name));
-  if (!accepted.length) return toast("Nothing imported", "Use an image, .txt, .md, or .markdown file.", "error");
-  let offset = 0;
-  for (const file of accepted) {
-    if (file.type.startsWith("image/")) {
-      const assetId = uid("asset");
-      await assetDb.put({ id: assetId, boardId: state.board.id, name: file.name, type: file.type, size: file.size, blob: file, createdAt: Date.now() });
-      const size = await imageDimensions(file);
-      addNode({ type: "image", title: fileBase(file.name), description: file.name, assetId, x: point.x + offset, y: point.y + offset, ...size });
-    } else {
-      const content = await file.text();
-      addNode({ type: /\.md|\.markdown$/i.test(file.name) ? "markdown" : "text", title: fileBase(file.name), content, description: file.name, x: point.x + offset, y: point.y + offset, w: 300, h: 180 });
-    }
-    offset += 28;
+  if (!accepted.length) {
+    if (announce) toast("Nothing imported", "Use an image, .txt, .md, or .markdown file.", "error");
+    return 0;
   }
-  state.selected.clear();
-  const recent = state.board.nodes.slice(-accepted.length);
-  recent.forEach((node) => state.selected.add(node.id));
-  toast("Added to board", `${accepted.length} ${accepted.length === 1 ? "asset" : "assets"} placed at the drop point.`);
+  const board = state.board;
+  const nodes = [];
+  const saved = [];
+  try {
+    for (const file of accepted) {
+      const offset = nodes.length * 28;
+      const place = { x: point.x + offset, y: point.y + offset };
+      if (file.type.startsWith("image/")) {
+        const name = file.name || `Screenshot.${file.type.split("/")[1]}`;
+        const size = await imageDimensions(file);
+        const id = uid("asset");
+        await assetDb.put({ id, boardId: board.id, name, type: file.type, size: file.size, blob: file, createdAt: Date.now() });
+        saved.push(id);
+        nodes.push(newNode({ type: "image", title: fileBase(name), description: name, assetId: id, ...place, ...size }));
+      } else {
+        nodes.push(newNode({ type: /\.(md|markdown)$/i.test(file.name) ? "markdown" : "text", title: fileBase(file.name), content: await file.text(), description: file.name, ...place, w: 300, h: 180 }));
+      }
+    }
+    if (state.board !== board) throw new Error("The board changed during import. Try again on the intended board.");
+  } catch (error) {
+    await Promise.all(saved.map((id) => assetDb.delete(id)));
+    if (!announce) throw error;
+    toast("Import failed", error.message, "error");
+    return 0;
+  }
+  snapshot();
+  board.nodes.push(...nodes);
+  state.selected = new Set(nodes.map((node) => node.id));
+  state.selectedEdge = null;
+  commit("import", false);
+  if (announce) toast("Added to board", `${nodes.length} ${nodes.length === 1 ? "asset" : "assets"} placed at the drop point.`);
+  return nodes.length;
 }

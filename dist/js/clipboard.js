@@ -1,6 +1,7 @@
-import { commit, snapshot, state } from "./state.js";
-import { boundsOf, uid } from "./utils.js";
+import { addNode, commit, snapshot, state } from "./state.js";
+import { boundsOf, uid, webUrl } from "./utils.js";
 import { descendantGroupIds } from "./item-tree.js";
+import { importFiles } from "./importer.js";
 
 const FORMAT = "infinite-whiteboard-selection-v1";
 let clipboard = null;
@@ -28,32 +29,57 @@ function itemBounds(payload) {
   return boundsOf([...payload.nodes, ...payload.groups, ...axes]);
 }
 
-function writeSystemClipboard(payload) {
-  if (!navigator.clipboard?.writeText) return;
-  navigator.clipboard.writeText(JSON.stringify(payload)).catch(() => {});
+function writeSystemClipboard(payload, transfer) {
+  const text = JSON.stringify(payload);
+  if (transfer) transfer.setData("text/plain", text);
+  else navigator.clipboard?.writeText?.(text).catch(() => {});
+}
+
+export function readPasteEvent(transfer) {
+  const images = [...transfer.files].filter((file) => file.type.startsWith("image/"));
+  if (!images.length) {
+    for (const item of transfer.items) {
+      if (item.kind !== "file" || !item.type.startsWith("image/")) continue;
+      const file = item.getAsFile();
+      if (file) images.push(file);
+    }
+  }
+  return { images, text: transfer.getData("text/plain"), uri: transfer.getData("text/uri-list") };
 }
 
 async function readSystemClipboard() {
-  if (!navigator.clipboard?.readText) return null;
+  const system = navigator.clipboard;
+  if (system?.read) {
+    try {
+      const data = { images: [], text: "", uri: "" };
+      for (const item of await system.read()) {
+        const imageType = item.types.find((type) => type.startsWith("image/"));
+        if (imageType) data.images.push(await item.getType(imageType));
+        else if (item.types.includes("text/plain")) data.text = await (await item.getType("text/plain")).text();
+        if (item.types.includes("text/uri-list")) data.uri = await (await item.getType("text/uri-list")).text();
+      }
+      return data;
+    } catch { /* Some browsers only allow plain text reads outside a paste event. */ }
+  }
   try {
-    const parsed = JSON.parse(await navigator.clipboard.readText());
-    return parsed?.format === FORMAT ? parsed : null;
-  } catch { return null; }
+    if (system?.readText) return { images: [], text: await system.readText(), uri: "" };
+  } catch { /* The in-app clipboard remains available when access is denied. */ }
+  return null;
 }
 
 export function hasClipboard() { return Boolean(clipboard); }
 
-export function copySelection() {
+export function copySelection(transfer = null) {
   const payload = selectedPayload();
   if (!payload) return 0;
-  clipboard = payload; pasteCount = 0; writeSystemClipboard(payload);
+  clipboard = payload; pasteCount = 0; writeSystemClipboard(payload, transfer);
   return payload.nodes.length + payload.groups.length + payload.axes.length;
 }
 
-export function cutSelection() {
+export function cutSelection(transfer = null) {
   const payload = selectedPayload();
   if (!payload) return 0;
-  clipboard = payload; pasteCount = 0; writeSystemClipboard(payload);
+  clipboard = payload; pasteCount = 0; writeSystemClipboard(payload, transfer);
   const nodeIds = new Set(payload.nodes.map((node) => node.id));
   const groupIds = new Set(payload.groups.map((group) => group.id));
   const axisIds = new Set(payload.axes.map((axis) => axis.id));
@@ -101,11 +127,33 @@ function pastePayload(payload, point) {
   return nodes.length + groups.length + axes.length;
 }
 
-export async function pasteSelection(point = null) {
-  const payload = clipboard || await readSystemClipboard();
-  if (!payload) return 0;
-  clipboard = structuredClone(payload);
-  return pastePayload(clipboard, point);
+export async function pasteSelection(point = null, data = null, externalPoint = point) {
+  const board = state.board;
+  data ??= await readSystemClipboard();
+  if (board !== state.board) return 0;
+  if (!data) return clipboard ? pastePayload(clipboard, point) : 0;
+
+  const place = externalPoint || { x: 0, y: 0 };
+  if (data.images.length) return importFiles(data.images, place, { announce: false });
+  const text = data.text;
+  if (text.trimStart().startsWith("{")) {
+    let parsed;
+    try { parsed = JSON.parse(text); } catch { /* Ordinary text can start with a brace. */ }
+    if (parsed?.format === FORMAT && ["groups", "axes", "nodes", "edges"].every((key) => Array.isArray(parsed[key]))) {
+      clipboard = parsed;
+      return pastePayload(parsed, point);
+    }
+  }
+  const uri = data.uri.split(/\r?\n/).find((line) => line.trim() && !line.startsWith("#")) || "";
+  const textUrl = webUrl(text);
+  const url = webUrl(uri) || textUrl;
+  if (!url && !text.trim()) return 0;
+  let title = text.trim().split(/\r?\n/, 1)[0];
+  if (url && (!title || textUrl)) title = url.hostname;
+  const node = addNode({ type: url ? "link" : "text", title: title.slice(0, 80), content: url?.href ?? text, ...place, w: 300, h: 180 });
+  state.selected = new Set([node.id]);
+  state.selectedEdge = null;
+  return 1;
 }
 
 export function duplicateSelection() {

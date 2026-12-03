@@ -68,12 +68,6 @@ export function isEffectivelyHidden(item) {
   return Boolean(item?.hidden || hasCollapsedAncestor(item));
 }
 
-export function isExportHidden(item) {
-  if (!item) return false;
-  const parentId = state.board.nodes.includes(item) ? item.groupId : item.parentId;
-  return Boolean(item.hidden || ancestorGroups(parentId).some((group) => group.hidden));
-}
-
 export function isEffectivelyLocked(item) {
   if (!item) return false;
   const parentId = state.board.nodes.includes(item) ? item.groupId : item.parentId;

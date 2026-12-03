@@ -31,6 +31,21 @@ export function reflowAxis(axisId) {
   const moved = state.board.nodes.filter((node) => positionBoundNode(node, axis)); return moved;
 }
 
+// Layout can change a card's lane while its era or numeric value stays fixed.
+export function settleAxisBindings(movedIds) {
+  const axes = new Map(state.board.axes.map((axis) => [axis.id, axis]));
+  for (const node of state.board.nodes) {
+    const binding = node.axisBinding;
+    if (!binding || (!movedIds.has(node.id) && !movedIds.has(binding.axisId))) continue;
+    const axis = axes.get(binding.axisId);
+    if (!axis) continue;
+    if (movedIds.has(node.id)) {
+      binding.offset = axis.orientation === "x" ? node.y - axis.y : node.x - axis.x;
+    }
+    positionBoundNode(node, axis);
+  }
+}
+
 export function attachNodeToAxis(node, axis, value, snap = true) {
   if (!node || !axis) return false;
   const offset = axis.orientation === "x" ? node.y - axis.y : node.x - axis.x;

@@ -1,3 +1,4 @@
+import { settleAxisBindings } from "./axis-bindings.js";
 import { commit, snapshot, state } from "./state.js";
 import { isEffectivelyHidden, isEffectivelyLocked, topLevelSelection, visibleBoardItems } from "./item-tree.js";
 import { translateItem } from "./item-actions.js";
@@ -19,7 +20,7 @@ function sourceItems() {
 function moveSources(moves, reason) {
   if (!moves.length) return 0;
   snapshot(); const moved = new Set(); moves.forEach(({ item, dx, dy }) => translateItem(item, dx, dy, moved));
-  state.board.nodes.filter((node) => moved.has(node.id) && node.axisBinding && !state.selected.has(node.axisBinding.axisId)).forEach((node) => { node.axisBinding = null; });
+  settleAxisBindings(moved);
   commit(reason, false); return moves.length;
 }
 

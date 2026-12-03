@@ -14,16 +14,19 @@ function parseBoard(text) {
 }
 
 export async function readBoardBackup(file) {
-  if (/\.json$/i.test(file.name)) return { board: parseBoard(await file.text()), assets: [] };
-  const entries = await readZip(file); const boardBytes = entries.get("board.json");
+  const entries = /\.json$/i.test(file.name) ? new Map([["board.json", new Uint8Array(await file.arrayBuffer())]]) : await readZip(file);
+  const boardBytes = entries.get("board.json");
   if (!boardBytes) throw new Error("This ZIP does not contain board.json.");
-  const board = parseBoard(decoder.decode(boardBytes)); const manifest = Array.isArray(board.assetManifest) ? board.assetManifest : [];
+  const board = parseBoard(decoder.decode(boardBytes));
+  const manifest = Array.isArray(board.assetManifest) ? board.assetManifest : [];
   const assets = manifest.map((item) => {
     const bytes = entries.get(`assets/${item.name}`); if (!bytes) return null;
     return { oldId: item.id, name: item.originalName || item.name, type: item.type || "application/octet-stream", blob: new Blob([bytes], { type: item.type || "application/octet-stream" }) };
   }).filter(Boolean);
   delete board.assetManifest;
-  return { board, assets };
+  const embedded = new Set(assets.map((asset) => asset.oldId));
+  const missingAssets = [...new Set(board.nodes.map((node) => node.assetId).filter((id) => id && !embedded.has(id)))];
+  return { board, assets, missingAssets };
 }
 
 function prepareBackup(bundle) {
