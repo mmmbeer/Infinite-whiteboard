@@ -16,7 +16,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 
 - Drop images, `.txt`, `.md`, or `.markdown` files exactly where they should appear.
 - Left-drag empty canvas to box-select items. Click empty canvas to clear the selection. Right-drag to pan from anywhere on the canvas. On touch screens, pan with one finger. Scroll to pan, hold `Ctrl`/`Cmd` while scrolling to zoom around the pointer, or pinch with two fingers to pan and zoom together.
-- Double-click, right-click, or long-press empty canvas space to create a card or era axis.
+- Right-click or long-press empty canvas to open a menu at that spot. Choose a card, frame, ruler, axis, upload, or paste. Double-click empty canvas to open the full Create dialog.
 - Drag a card by its header. Ctrl/Cmd-click or Shift-click to change the selection. Drag the body or header of any selected card to move the whole selection together.
 - Use the **Multi** tool on touch devices to tap several items into or out of a selection.
 - Copy, cut, paste, or duplicate individual items, mixed selections, and complete groups. Internal connections between copied cards are retained. Paste a screenshot, plain text, or an HTTP(S) URL at the pointer or use **Paste here** from the canvas menu. URLs become editable link cards.

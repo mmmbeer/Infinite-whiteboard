@@ -295,6 +295,8 @@
   z-index: 1800;
   display: grid;
   min-width: 205px;
+  max-height: calc(100dvh - 12px);
+  overflow-y: auto;
   padding: 4px;
   border: 1px solid var(--line-strong);
   background: rgba(46, 53, 50, .99);

@@ -83,7 +83,7 @@ export function alertDialog({ title = "Notice", message }) {
 let activeContextMenu = null;
 
 export function closeContextMenu() {
-  activeContextMenu?.remove();
+  activeContextMenu?.abort();
   activeContextMenu = null;
 }
 
@@ -103,7 +103,9 @@ export function openContextMenu({ x, y, label = "Selection actions", items = [] 
     button.addEventListener("click", async () => { closeContextMenu(); await item.action?.(); });
     menu.append(button);
   });
-  document.body.append(menu); activeContextMenu = menu;
+  document.body.append(menu);
+  activeContextMenu = new AbortController();
+  activeContextMenu.signal.addEventListener("abort", () => menu.remove(), { once: true });
   const rect = menu.getBoundingClientRect();
   menu.style.left = `${Math.max(6, Math.min(x, innerWidth - rect.width - 6))}px`;
   menu.style.top = `${Math.max(6, Math.min(y, innerHeight - rect.height - 6))}px`;
@@ -117,7 +119,7 @@ export function openContextMenu({ x, y, label = "Selection actions", items = [] 
     const offset = event.key === "ArrowDown" ? 1 : -1;
     buttons[(current + offset + buttons.length) % buttons.length]?.focus();
   };
-  setTimeout(() => document.addEventListener("pointerdown", closeOnPointer, { once: true }), 0);
+  document.addEventListener("pointerdown", closeOnPointer, { capture: true, signal: activeContextMenu.signal });
   menu.addEventListener("keydown", closeOnKey);
   menu.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
   return menu;

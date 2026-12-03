@@ -105,16 +105,21 @@ def check(page):
     drag(page, end, start, "right")
     a.locator('.node-title').click(button="right")
     menu = page.get_by_role('menu')
-    expect(menu).to_be_visible()
+    expect(menu.get_by_role('menuitem', name='Duplicate')).to_be_visible()
     assert late_context_menu(menu.get_by_role('menuitem').first), 'native item menu escaped cancellation'
     expect(menu).to_have_count(1)
     page.keyboard.press('Escape')
     page.mouse.click(660, 510, button='right')
-    dialog = page.get_by_role('dialog', name='Create on board')
-    expect(dialog).to_be_visible()
-    assert late_context_menu(dialog), 'native canvas menu escaped cancellation'
-    expect(dialog).to_have_count(1)
+    canvas_menu = page.get_by_role('menu', name='Canvas actions')
+    expect(canvas_menu.get_by_role('menuitem', name='Text card', exact=True)).to_be_focused()
+    expect(canvas_menu.get_by_role('menuitem')).to_have_count(7)
+    expect(page.get_by_role('dialog')).to_have_count(0)
+    assert late_context_menu(canvas_menu), 'native canvas menu escaped cancellation'
+    expect(canvas_menu).to_have_count(1)
+    page.keyboard.press('ArrowDown')
+    expect(canvas_menu.get_by_role('menuitem', name='Markdown card')).to_be_focused()
     page.keyboard.press('Escape')
+    expect(canvas_menu).to_have_count(0)
     # A delayed contextmenu after panning must also be consumed without opening a menu.
     drag(page, start, end, 'right')
     assert late_context_menu(page.locator('#viewport'))
@@ -201,6 +206,41 @@ def check(page):
     expect(dialog.get_by_label('Source', exact=True)).to_be_visible()
     assert dialog.evaluate('e => e.scrollWidth === e.clientWidth')
     dialog.get_by_role('button', name='Close', exact=True).click()
+
+    page.set_viewport_size({'width':1440, 'height':800})
+    check_canvas_creation(page)
+
+
+def check_canvas_creation(page):
+    # Pan and zoom, then use a lower corner to exercise viewport clamping and world placement.
+    drag(page, (665, 520), (700, 545), 'right')
+    expect(page.get_by_role('menu')).to_have_count(0)
+    page.keyboard.press('=')
+    click = (840, 710)
+    viewport = page.locator('#viewport').bounding_box()
+    view = board(page)['viewport']
+    x = (click[0] - viewport['x'] - view['x']) / view['zoom']
+    y = (click[1] - viewport['y'] - view['y']) / view['zoom']
+    page.mouse.click(*click, button='right')
+    menu = page.get_by_role('menu', name='Canvas actions')
+    expect(menu).to_be_visible()
+    bounds = menu.bounding_box()
+    assert close(bounds['x'], click[0]) and bounds['y'] <= click[1]
+    assert bounds['y'] + bounds['height'] <= page.viewport_size['height']
+    before = len(board(page)['groups'])
+    menu.get_by_role('menuitem', name='Empty frame').click()
+    expect(menu).to_have_count(0)
+    groups = board(page)['groups']
+    assert len(groups) == before + 1
+    assert close(groups[-1]['x'], x) and close(groups[-1]['y'], y)
+
+    page.mouse.click(575, 585, button='right')
+    expect(menu).to_be_visible()
+    page.mouse.click(555, 565)
+    expect(menu).to_have_count(0)
+    page.mouse.dblclick(555, 565)
+    expect(page.get_by_role('dialog', name='Create on board')).to_be_visible()
+    page.keyboard.press('Escape')
 
 
 if __name__ == '__main__':
