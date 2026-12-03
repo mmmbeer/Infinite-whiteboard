@@ -1,3 +1,6 @@
+import { installAgentTools } from "./agent-tools.js";
+import { showAgentEditor } from "./agent-dialog.js";
+import { isDrawing } from "./drawing.js";
 import { nameTemplate, showTemplates } from "./templates.js";
 import { renderBoardInspector } from "./board-inspector.js";
 import { tool } from "./icons.js";
@@ -24,7 +27,7 @@ import { showLayers } from "./layers.js";
 import { getGroup, getItem, isEffectivelyHidden, isEffectivelyLocked, topLevelSelection } from "./item-tree.js";
 import { showTutorial, showTutorialOnce } from "./tutorial.js";
 
-let canvas;
+let canvas, agentTools;
 let pendingImportPoint = null;
 
 let inspectedBoard = null;
@@ -72,8 +75,8 @@ function creationActions(point) {
     { id: "text", label: "Text card", detail: "A quick editable note.", action: () => createText(point) },
     { id: "markdown", label: "Markdown card", detail: "Headings, emphasis, lists, and links.", action: () => createText(point, "markdown") },
     { id: "template", label: "Templates", detail: "Insert a saved card or frame.", action: () => showTemplates(point, () => canvas.refresh("template")) },
-    { id: "upload", label: "Upload assets", detail: "Images, text, or Markdown files.", action: () => chooseUpload(point) },
-    { id: "paste", label: "Paste here", detail: "Screenshot, text, URL, or copied board items.", action: () => pasteItems(point) },
+    { id: "upload", label: "Upload assets", detail: "Images, text, Markdown, CSV, or TSV files.", action: () => chooseUpload(point) },
+    { id: "paste", label: "Paste here", detail: "Spreadsheet rows, screenshots, text, URLs, or board items.", action: () => pasteItems(point) },
     { id: "ruler", label: "Timeline ruler", detail: "Measure this part of the board using the canvas scale.", action: () => {
       createAxis({ ...point, mode: "ruler", label: "Timeline ruler", orientation: state.board.settings.ruler.orientation, length: 720 });
       canvas.refresh("ruler");
@@ -124,6 +127,7 @@ function openBoardSettings(rulerOpen = false, focus = true) {
   root.setAttribute("data-board-settings", "");
   renderBoardInspector(root, {
     close: closeBoardSettings,
+    agentEditor: () => showAgentEditor(agentTools),
     tour: () => { closeBoardSettings(); showTutorial({ force: true }); },
     refresh: () => canvas.refresh("inspector-live"),
     viewCenter: () => canvas.viewportCenter(),
@@ -184,6 +188,7 @@ function cutItems(transfer) {
 async function pasteItems(point, data, externalPoint = point) {
   try {
     const count = await pasteSelection(point, data, externalPoint);
+    if (count === null) return;
     if (count) {
       canvas.refresh("paste");
       toast("Pasted", `${count} item${count === 1 ? "" : "s"} added.`);
@@ -245,13 +250,14 @@ function showSelectionEditor() {
 function editSelected() {
   if (state.selected.size !== 1) return;
   const node = getNode([...state.selected][0]);
+  if (isDrawing(node)) return showSelectionEditor();
   if (node && node.type !== "image") editTextNode(node, () => canvas.refresh("edit"));
 }
 
 function showShortcuts() {
   const shortcuts = [
     ["Select / multi-select / pan / connect", "V / M / H / C"], ["Pan canvas", "Right drag / one finger"], ["Trackpad or wheel pan", "Scroll"], ["Pointer-centered zoom", "Ctrl/Cmd + scroll"],
-    ["Marquee select", "Left drag / Multi tool"], ["Free path anchor", "Ctrl/Cmd + drag"], ["Snap rotation to 15°", "Shift + rotate"], ["Create item / upload", "N / U"], ["Add axis / capture", "A / P"],
+    ["Draw freehand or shapes", "D"], ["Square or circle", "Shift + drag"], ["Marquee select", "Left drag / Multi tool"], ["Free path anchor", "Ctrl/Cmd + drag"], ["Snap rotation to 15°", "Shift + rotate"], ["Create item / upload", "N / U"], ["Add axis / capture", "A / P"],
     ["Add or remove from selection", "Ctrl/Cmd + click"], ["Select all", "Ctrl/Cmd + A"], ["Copy / cut / paste", "Ctrl/Cmd + C / X / V"],
     ["Duplicate selection", "Ctrl/Cmd + D"], ["Group / ungroup", "Ctrl/Cmd + G / Shift + Ctrl/Cmd + G"],
     ["Find on board", "Ctrl/Cmd + K"],
@@ -384,6 +390,7 @@ function bindKeyboard() {
     if (key === "]") { event.preventDefault(); reorderSelected(event.shiftKey ? "front" : "forward"); canvas.refresh("layers"); return; }
     if (key === "[") { event.preventDefault(); reorderSelected(event.shiftKey ? "back" : "backward"); canvas.refresh("layers"); return; }
     if (["Backspace", "Delete"].includes(event.key)) { event.preventDefault(); deleteSelection(); return; }
+    if (event.key === "Escape" && state.tool === "draw") { canvas.setTool("select"); return; }
     if (event.key === "Escape") { closeContextMenu(); if (!clearSelection()) setTool("select"); return; }
     if (event.key === "Enter") { event.preventDefault(); editSelected(); return; }
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
@@ -392,7 +399,7 @@ function bindKeyboard() {
     }
     if (["+", "="].includes(event.key)) { event.preventDefault(); canvas.zoomBy(1.2); return; }
     if (["-", "_"].includes(event.key)) { event.preventDefault(); canvas.zoomBy(1 / 1.2); return; }
-    const toolKeys = { v: "select", m: "multi", h: "hand", c: "connect" };
+    const toolKeys = { v: "select", m: "multi", h: "hand", c: "connect", d: "draw" };
     if (toolKeys[key]) setTool(toolKeys[key]);
     if (key === "g") createSelectedGroup();
     if (key === "a") showAxisDialog();
@@ -413,9 +420,10 @@ function bindKeyboard() {
 
 async function start() {
   await loadBoard(); $("#board-title").value = state.board.title;
-  canvas = new InfiniteCanvas({ onSelection: selectionChanged, onCreate: showCreateMenu, onContext: showBoardContext, onCapture: (region) => captureRegion(region).catch((error) => toast("Capture failed", error.message, "error")), onEditNode: (node) => node.type !== "image" && editTextNode(node, () => canvas.refresh("edit")) });
+  canvas = new InfiniteCanvas({ onSelection: selectionChanged, onCreate: showCreateMenu, onContext: showBoardContext, onCapture: (region) => captureRegion(region).catch((error) => toast("Capture failed", error.message, "error")), onEditNode: (node) => isDrawing(node) ? showSelectionEditor() : node.type !== "image" && editTextNode(node, () => canvas.refresh("edit")) });
   onSaveStatus((status, error) => { const element = $("#save-status"); element.textContent = status === "saving" ? "Saving locally…" : status === "error" ? "Save failed" : "Saved locally"; element.classList.toggle("saving", status === "saving"); element.classList.toggle("error", status === "error"); element.title = status === "error" ? error?.message || "Local save failed" : ""; });
   bindToolbar(); bindDragDrop(); bindClipboard(); bindKeyboard(); subscribe((reason) => { if (reason === "viewport") return; if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
+  agentTools = installAgentTools(canvas);
   setTimeout(() => showTutorialOnce(), 420);
   if (!state.board.nodes.length && !state.board.axes.length) toast("Board ready", "Double-click, right-click, or long-press anywhere to create.");
 }

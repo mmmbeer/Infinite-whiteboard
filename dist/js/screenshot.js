@@ -1,3 +1,4 @@
+import { drawingPath, isDrawing } from "./drawing.js";
 import { drawGlyph, validIcon } from "./board-icons.js";
 import { edgeScene } from "./edge-scene.js";
 import { assetDb } from "./database.js";
@@ -131,6 +132,15 @@ async function drawNodes(ctx) {
       ctx.translate(x + w / 2, y + h / 2);
       ctx.rotate((node.rotation || 0) * Math.PI / 180);
       ctx.translate(-w / 2, -h / 2);
+      if (isDrawing(node)) {
+        ctx.strokeStyle = node.color; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.lineCap = "round";
+        ctx.stroke(new Path2D(drawingPath(node)));
+        if (node.shape !== "freehand" && node.content) {
+          ctx.fillStyle = "#fff"; ctx.font = "600 14px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(node.content, w/2, h/2, w * .7);
+        }
+        ctx.restore(); continue;
+      }
       if (node.axisBinding?.laneId) {
         ctx.font = "11px system-ui"; ctx.fillStyle = "#eef1f0";
         ctx.fillText([node.axisBinding.value, node.axisBinding.endDate].filter(Boolean).join(" / "), 0, -3);

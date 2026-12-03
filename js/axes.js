@@ -5,11 +5,16 @@ import { state, commit, snapshot } from "./state.js";
 import { isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 import { escapeHtml, uid } from "./utils.js";
 
-export function createAxis({ x, y, orientation = "x", label = "Timeline", eras = [], mode = "eras", min = 0, max = 100, step = 25, length = 900, startDate, endDate, lanes }) {
-  snapshot();
+export function newAxis({ x, y, orientation = "x", label = "Timeline", eras = [], mode = "eras", min = 0, max = 100, step = 25, length = 900, startDate, endDate, lanes }) {
   min = Number(min) || 0; max = Number(max); if (!Number.isFinite(max) || max <= min) max = min + 100; step = Math.max(0.0001, Number(step) || (max - min) / 4);
   const axis = { id: uid("axis"), x, y, orientation, label, eras, mode, min, max, step, length, color: paletteFor(state.board.settings).colors[state.board.axes.length % 9], locked: false, hidden: false };
   if (mode === "date") { Object.assign(axis, { startDate, endDate, lanes }); initializeTimeline(axis); }
+  return axis;
+}
+
+export function createAxis(options) {
+  const axis = newAxis(options);
+  snapshot();
   state.board.axes.push(axis); state.selectedEdge = null; state.selected.clear(); state.selected.add(axis.id); commit("axes", false); return axis;
 }
 

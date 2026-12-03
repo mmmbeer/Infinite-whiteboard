@@ -10,8 +10,8 @@
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/canvas.css?v=da5a2a3ee6db" />
-  <link rel="stylesheet" href="../css/ui.css?v=07e91e9694e5" />
-  <link rel="stylesheet" href="../css/appearance.css?v=714c06795eeb" />
+  <link rel="stylesheet" href="../css/ui.css?v=a0a3e23dfdc2" />
+  <link rel="stylesheet" href="../css/appearance.css?v=650afe7fc70f" />
 </head>
 <body>
   <main id="app" aria-label="Infinite Whiteboard application">
@@ -43,6 +43,10 @@
       <button class="tool active" data-tool="select" title="Select or drag a selection box (V)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#MousePointer2"/></svg><small>Select</small></button>
       <button class="tool" data-tool="multi" title="Multi-select (M)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#BoxSelect"/></svg><small>Multi</small></button>
       <button class="tool" data-tool="hand" title="Pan (H or right drag)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Hand"/></svg><small>Pan</small></button>
+      <div class="drawing-picker">
+        <button class="tool" data-tool="draw" aria-label="Draw" aria-expanded="false" aria-controls="drawing-options" title="Draw with pen or shapes (D)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Pencil"/></svg><small>Draw</small></button>
+        <div id="drawing-options" hidden><select id="drawing-shape" aria-label="Drawing tool"><option value="freehand">Freehand</option><option value="rectangle">Rectangle</option><option value="ellipse">Ellipse</option><option value="diamond">Diamond</option></select></div>
+      </div>
       <button class="tool" data-tool="connect" title="Connect (C)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Spline"/></svg><small>Connect</small></button>
       <button class="tool" data-tool="group" title="Create frame from selection (G)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Group"/></svg><small>Frame</small></button>
       <button class="tool" data-tool="axis" title="Canvas ruler settings" aria-label="Canvas ruler settings"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Ruler"/></svg><small>Ruler</small></button>
@@ -50,7 +54,7 @@
     </aside>
 
     <section id="viewport" class="viewport" tabindex="0" aria-label="Whiteboard canvas">
-      <div id="drop-hint" class="drop-hint">Drop images, text, or Markdown exactly where you want them</div>
+      <div id="drop-hint" class="drop-hint">Drop images, text, Markdown, or CSV files here</div>
       <div id="canvas-ruler" aria-label="Canvas ruler" role="group" hidden><div class="ruler-track"></div><span class="ruler-readout" hidden><b></b></span></div>
       <div class="ruler-projection" aria-hidden="true" hidden></div>
       <div id="world" class="world">
@@ -95,7 +99,7 @@
     <aside id="inspector" class="inspector" aria-label="Inspector"></aside>
     <button id="open-inspector" class="inspector-tool" hidden aria-label="Open inspector" title="Open inspector"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#PanelRightOpen"/></svg></button>
 
-    <input id="file-input" type="file" accept="image/*,.txt,.md,.markdown,text/plain,text/markdown" multiple hidden />
+    <input id="file-input" type="file" accept="image/*,.txt,.md,.markdown,.csv,.tsv,text/csv,text/tab-separated-values,text/plain,text/markdown" multiple hidden />
     <input id="board-file-input" type="file" accept=".zip,.json,application/zip,application/json" hidden />
     <div id="modal-root"></div>
     <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -103,23 +107,27 @@
   <script type="importmap">
 {
   "imports": {
+    "../js/agent-dialog.js": "../js/agent-dialog.js?v=fb69a3118f2a",
+    "../js/agent-tools.js": "../js/agent-tools.js?v=52edac2b1525",
     "../js/appearance.js": "../js/appearance.js?v=4c903315186f",
     "../js/arrange.js": "../js/arrange.js?v=f4db717828ac",
-    "../js/axes.js": "../js/axes.js?v=447cc35842ed",
+    "../js/axes.js": "../js/axes.js?v=37a99b72d121",
     "../js/axis-bindings.js": "../js/axis-bindings.js?v=a450de7f9d61",
     "../js/board-icons.js": "../js/board-icons.js?v=7fc7b5a738df",
-    "../js/board-inspector.js": "../js/board-inspector.js?v=bd071772d714",
-    "../js/canvas.js": "../js/canvas.js?v=e96a539219cd",
-    "../js/clipboard.js": "../js/clipboard.js?v=cf2321dce92b",
-    "../js/connections.js": "../js/connections.js?v=6b85aa286a9d",
+    "../js/board-inspector.js": "../js/board-inspector.js?v=ecbef144db1b",
+    "../js/canvas.js": "../js/canvas.js?v=7114ce721e87",
+    "../js/clipboard.js": "../js/clipboard.js?v=8448d6ce1227",
+    "../js/connections.js": "../js/connections.js?v=ca9e00b42a2b",
     "../js/database.js": "../js/database.js?v=8051c4ba6a82",
+    "../js/drawing.js": "../js/drawing.js?v=be620273bf5e",
     "../js/edge-scene.js": "../js/edge-scene.js?v=39a82779110d",
     "../js/glyph-data.js": "../js/glyph-data.js?v=51379bef23c8",
     "../js/groups.js": "../js/groups.js?v=709502b8e900",
-    "../js/inspector.js": "../js/inspector.js?v=8a83f7a66381",
+    "../js/importer.js": "../js/importer.js?v=db707dde6c28",
+    "../js/inspector.js": "../js/inspector.js?v=169ffdff955f",
     "../js/item-actions.js": "../js/item-actions.js?v=ae91caf0a79d",
-    "../js/item-drag.js": "../js/item-drag.js?v=ca5cfeedfaca",
-    "../js/nodes.js": "../js/nodes.js?v=230322dee950",
+    "../js/item-drag.js": "../js/item-drag.js?v=65cb94998dd3",
+    "../js/nodes.js": "../js/nodes.js?v=5d990ba2e931",
     "../js/obstacle-routing.js": "../js/obstacle-routing.js?v=70f10ccd4fd8",
     "../js/orthogonal.js": "../js/orthogonal.js?v=38510f1f1ff0",
     "../js/path-editing.js": "../js/path-editing.js?v=d0b9d7984b73",
@@ -129,13 +137,16 @@
     "../js/ruler-controls.js": "../js/ruler-controls.js?v=309384e6b2af",
     "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
     "../js/rulers.js": "../js/rulers.js?v=a680901b0d90",
-    "../js/screenshot.js": "../js/screenshot.js?v=210e541ccaad",
+    "../js/screenshot.js": "../js/screenshot.js?v=d25a16a732fe",
     "../js/selection-transform.js": "../js/selection-transform.js?v=db7ff99de99e",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
-    "../js/state.js": "../js/state.js?v=7c0bec2fe36d",
+    "../js/state.js": "../js/state.js?v=c454ba706910",
+    "../js/table-dialog.js": "../js/table-dialog.js?v=dc391d286b15",
+    "../js/table-import.js": "../js/table-import.js?v=832b1e64df21",
     "../js/templates.js": "../js/templates.js?v=2def1d8113d0",
     "../js/timeline-controls.js": "../js/timeline-controls.js?v=e00e72542c4a",
     "../js/timeline-stretch.js": "../js/timeline-stretch.js?v=0e96771bb413",
+    "../js/timeline.js": "../js/timeline.js?v=864d7ec2525e",
     "../js/tutorial.js": "../js/tutorial.js?v=f15bf33e04b1",
     "../js/ui.js": "../js/ui.js?v=171c3d76b508",
     "../js/utils.js": "../js/utils.js?v=20878d8148bf",
@@ -144,6 +155,6 @@
   }
 }
   </script>
-  <script type="module" src="../js/app.js?v=224af10112a4"></script>
+  <script type="module" src="../js/app.js?v=4c174581c997"></script>
 </body>
 </html>

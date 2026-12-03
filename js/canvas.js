@@ -1,3 +1,4 @@
+import { startDrawing } from "./drawing.js";
 import { drawMinimap, minimapBounds, minimapLayout } from "./minimap.js";
 import { timelineBounds } from "./timeline.js";
 import { activeSkill, prerequisites } from "./skill-tree.js";
@@ -65,6 +66,12 @@ export class InfiniteCanvas {
       isGesturing: () => this.isGesturing(),
     });
     this.viewport.addEventListener("pointerdown", (event) => this.trackTouchStart(event), true);
+    this.viewport.addEventListener("pointerdown", event => {
+      if (state.tool !== "draw" || event.button !== 0 || this.shouldPan(event) || !event.isPrimary) return;
+      if (event.target.closest(".create-fab,.zoom-controls,#path-tools,.minimap,#canvas-ruler")) return;
+      event.preventDefault(); event.stopPropagation();
+      if (!this.cancelDrawing) startDrawing(event, this, $("#drawing-shape").value);
+    }, true);
     this.viewport.addEventListener("pointermove", (event) => this.trackTouchMove(event), true);
     this.viewport.addEventListener("pointerup", (event) => this.trackTouchEnd(event), true);
     this.viewport.addEventListener("pointercancel", (event) => this.trackTouchEnd(event, true), true);
@@ -216,6 +223,10 @@ export class InfiniteCanvas {
   }
 
   setTool(tool) {
+    this.cancelDrawing?.();
+    $("#drawing-options").hidden = tool !== "draw";
+    $('[data-tool="draw"]').setAttribute("aria-expanded", String(tool === "draw"));
+    this.world.classList.toggle("drawing-mode", tool === "draw");
     state.tool = tool; $$(".tool").forEach((button) => button.classList.toggle("active", button.dataset.tool === tool));
     this.world.classList.toggle("connect-mode", tool === "connect");
     this.world.classList.toggle("multi-mode", tool === "multi");
@@ -461,7 +472,7 @@ export class InfiniteCanvas {
     view.x = rect.width / 2 - (item.x + width / 2) * view.zoom; view.y = rect.height / 2 - (item.y + height / 2) * view.zoom;
     this.applyTransform(); commit("viewport", false); this.refreshSelection(); return true;
   }
-  doubleClick(event) { if (Date.now() < this.suppressDoubleClickUntil) return; if (!event.target.closest(".board-node,.group-box,.axis,#path-tools,.path-handles,[data-edge]")) this.onCreate(this.screenToWorld({ x: event.clientX, y: event.clientY })); }
+  doubleClick(event) { if (state.tool === "draw" || Date.now() < this.suppressDoubleClickUntil) return; if (!event.target.closest(".board-node,.group-box,.axis,#path-tools,.path-handles,[data-edge]")) this.onCreate(this.screenToWorld({ x: event.clientX, y: event.clientY })); }
   contextTarget(target) {
     const node = target.closest?.(".board-node"); if (node) return { type: "node", id: node.dataset.id };
     const group = target.closest?.(".group-box"); if (group) return { type: "group", id: group.dataset.id };
@@ -473,7 +484,7 @@ export class InfiniteCanvas {
   cancelLongPress() { clearTimeout(this.longPress); this.longPress = null; }
   cancelDrag() { this.cancelLongPress(); this.selectionBox.classList.add("hidden"); this.captureBox.classList.add("hidden"); }
   updateCursor() {
-    this.viewport.style.cursor = this.spaceDown || state.tool === "hand" ? "grab" : ["capture", "multi", "connect"].includes(state.tool) ? "crosshair" : "default";
+    this.viewport.style.cursor = this.spaceDown || state.tool === "hand" ? "grab" : ["capture", "multi", "connect", "draw"].includes(state.tool) ? "crosshair" : "default";
   }
   setSpace(value) { this.spaceDown = value; this.updateCursor(); }
   viewportCenter() { const rect = this.viewport.getBoundingClientRect(); return this.screenToWorld({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }); }
@@ -482,6 +493,7 @@ export class InfiniteCanvas {
     if (event.pointerType !== "touch" || event.target.closest("#path-tools,.add-child")) return;
     this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, startedAt: Date.now(), target: this.contextTarget(event.target) });
     if (this.touchPoints.size !== 2) return;
+    this.cancelDrawing?.();
     this.paths.cancel?.();
     this.paths.waypoints.cancel?.();
     this.cancelStretch?.();
@@ -523,7 +535,7 @@ export class InfiniteCanvas {
   }
 
   handleTouchTap(event, target) {
-    if (state.tool === "multi" || event.target.closest(".path-handles,.anchor,.node-transform-handle")) return;
+    if (state.tool === "multi" || state.tool === "draw" || event.target.closest(".path-handles,.anchor,.node-transform-handle")) return;
     const key = target ? `${target.type}:${target.id}` : "canvas"; const now = Date.now();
     const repeated = this.lastTouchTap && this.lastTouchTap.key === key && now - this.lastTouchTap.at < 320 && Math.hypot(event.clientX - this.lastTouchTap.x, event.clientY - this.lastTouchTap.y) < 28;
     this.lastTouchTap = { key, at: now, x: event.clientX, y: event.clientY };

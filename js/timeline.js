@@ -39,17 +39,37 @@ export function dateTicks(axis) {
 export function laneLayout(axis, nodes) {
   const horizontal = axis.orientation === "x";
   const sizes = new Map();
+  const intervals = new Map();
   for (const node of nodes) {
     const binding = node.axisBinding;
     if (binding?.axisId !== axis.id) continue;
     const size = horizontal ? binding.baseH ?? node.h : binding.baseW ?? node.w;
+    if (axis.stackEvents) {
+      const start = dateRatio(axis, binding.value) * axis.length;
+      const length = horizontal ? binding.baseW ?? node.w : binding.baseH ?? node.h;
+      const range = dayNumber(binding.endDate) > dayNumber(binding.value);
+      const spans = intervals.get(binding.laneId) || [];
+      spans.push({ id: node.id, start: range ? start : start-length/2,
+        end: range ? dateRatio(axis, binding.endDate)*axis.length : start+length/2 });
+      intervals.set(binding.laneId, spans);
+    }
     sizes.set(binding.laneId, Math.max(sizes.get(binding.laneId) || 0, size));
   }
   let offset = horizontal ? 52 : 108;
   return axis.lanes.map(lane => {
     const start = offset;
-    offset += Math.max(sizes.get(lane.id) || 0, horizontal ? 80 : 160) + 46;
-    return { ...lane, offset: start };
+    const height = Math.max(sizes.get(lane.id) || 0, horizontal ? 80 : 160);
+    const rowEnds = [], positions = new Map();
+    const spans = intervals.get(lane.id) || [];
+    for (const span of spans.sort((a,b) => a.start-b.start)) {
+      let row = rowEnds.findIndex(end => end + 12 <= span.start);
+      if (row === -1) row = rowEnds.length;
+      rowEnds[row] = span.end;
+      positions.set(span.id, start + row*(height+16));
+    }
+    const extent = height + Math.max(0,rowEnds.length-1)*(height+16);
+    offset += extent + 46;
+    return { ...lane, offset: start, positions, extent };
   });
 }
 
@@ -71,7 +91,7 @@ export function positionDatedNode(node, axis, lanes) {
   } else {
     node[along] = start - node[size] / 2;
   }
-  node[across] = axis[across] + lane.offset;
+  node[across] = axis[across] + (lane.positions.get(node.id) ?? lane.offset);
 }
 
 export function moveDatedNode(node, axis, delta, nodes) {
@@ -85,13 +105,13 @@ export function moveDatedNode(node, axis, delta, nodes) {
   const across = axis.orientation === "x" ? "y" : "x";
   const position = node[across] - axis[across];
   const lanes = laneLayout(axis, nodes);
-  binding.laneId = lanes.reduce((best, lane) =>
-    Math.abs(lane.offset - position) < Math.abs(best.offset - position) ? lane : best).id;
+  const distance = lane => axis.stackEvents ? Math.max(lane.offset-position, position-lane.offset-lane.extent, 0) : Math.abs(lane.offset-position);
+  binding.laneId = lanes.reduce((best, lane) => distance(lane) < distance(best) ? lane : best).id;
 }
 
 export function timelineBounds(axis, nodes) {
   const lanes = laneLayout(axis, nodes);
-  const last = lanes.at(-1).offset;
+  const last = lanes.at(-1).offset + (axis.stackEvents ? lanes.at(-1).extent : 0);
   return { x: axis.x, y: axis.y, w: axis.orientation === "x" ? axis.length : last + 100,
     h: axis.orientation === "x" ? last + 50 : axis.length };
 }

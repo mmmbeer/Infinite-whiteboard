@@ -14,7 +14,8 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 
 ## Core interactions
 
-- Drop images, `.txt`, `.md`, or `.markdown` files exactly where they should appear.
+- Drop images, text, Markdown, CSV, or TSV files at the intended canvas position.
+- Choose **Draw** (`D`) to sketch with a mouse, finger, or pen. Use the adjacent menu to switch to a rectangle, ellipse, or diamond. Drag to size a shape or click to place one. Hold Shift while dragging for a square or circle. Press `V` to select and drag a stroke or an outline. Select the drawing and its card together and press `Ctrl/Cmd+G` to frame them. Use the inspector to change the stroke color or give a shape a label.
 - Left-drag empty canvas to box-select items. Click empty canvas to clear the selection. Right-drag to pan from anywhere on the canvas. On touch screens, pan with one finger. Scroll to pan, hold `Ctrl`/`Cmd` while scrolling to zoom around the pointer, or pinch with two fingers to pan and zoom together.
 - Right-click or long-press empty canvas to open a menu at that spot. Choose a card, frame, ruler, axis, upload, or paste. Double-click empty canvas to open the full Create dialog.
 - Drag a card by its header. Ctrl/Cmd-click or Shift-click to change the selection. Drag the body or header of any selected card to move the whole selection together.
@@ -95,6 +96,35 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 | `S / E` | Settings / export ZIP |
 | `?` | Open the full keyboard and touch reference |
 
+## Spreadsheet import
+
+Paste a cell range from Sheets or Excel onto the canvas, or open a CSV or TSV file with **Upload**. Review the preview, set the header checkbox, and map columns to **Title**, **Description**, **Tags**, **Date**, **End date**, and **Lane**. Separate tags with commas or semicolons. Quoted cells can contain separators and line breaks.
+
+Choose **Import cards** to create one card per populated row. Dated rows use an existing date timeline or create one at the import point. The timeline expands to include the imported dates. Overlapping events stack within their named lanes. Dates accept `YYYY-MM-DD`, `M/D/YYYY`, or a four-digit year for January 1. Undated cards appear in a grid. One undo removes the import and restores the previous timeline.
+
+## Agent editing
+
+Open **Settings > Agent editing** to copy the active board and action schema into a chat. Paste the returned JSON and choose **Apply batch**. The browser also exposes `window.infiniteWhiteboard.inspectBoard()`, `.schema()`, and `.applyBatch(batch)` on the canvas page. Browsers with WebMCP can discover `inspect_board` and `edit_board` directly.
+
+The following batch creates three tiers, connects them, and tags the selected cards. Coordinates use board pixels. A `ref` names a new card for later actions in the same batch. Use IDs from inspection for existing items. Include the inspected board's ID in `boardId` to target that board.
+
+```json
+{
+  "label": "Build navigation skill tree",
+  "actions": [
+    { "op": "create_card", "ref": "map", "title": "Read a map", "x": 0, "y": 0 },
+    { "op": "create_card", "ref": "bearing", "title": "Take a bearing", "x": 0, "y": 230 },
+    { "op": "create_card", "ref": "route", "title": "Plot a route", "x": 0, "y": 460 },
+    { "op": "connect_cards", "from": "map", "to": "bearing", "fromAnchor": "s", "toAnchor": "n" },
+    { "op": "connect_cards", "from": "bearing", "to": "route", "fromAnchor": "s", "toAnchor": "n" },
+    { "op": "set_selection", "ids": ["map", "bearing", "route"] },
+    { "op": "update_selection", "changes": { "tags": ["navigation"] } }
+  ]
+}
+```
+
+`applyBatch` returns the new card and connection IDs. A successful batch creates one undo entry. An invalid operation reports its location and leaves the board and selection intact.
+
 ## Checks
 
 Run the regression checks with:
@@ -109,6 +139,7 @@ For browser checks, install Python Playwright and Chromium. Set `WHITEBOARD_CHRO
 python tests/browser/canvas_gestures.py
 python tests/browser/board_appearance.py
 python tests/browser/templates_and_waypoints.py
+python tests/browser/drawing_import_agents.py
 python tests/browser/timelines_and_trees.py
 python tests/browser/canvas_ruler.py
 python tests/browser/large_board_benchmark.py
