@@ -466,11 +466,21 @@
 .property-sheet .field input,.property-sheet .field select { min-height: 29px; }
 .property-sheet .field input[type=color] { padding: 2px; }
 .property-sheet .field textarea { min-height: 38px; }
-.property-sheet .field:has(> select:is([data-field="groupId"], [data-field="bulkGroup"], [data-field="nodeStyle"])) {
+.card-inspector .property-section { padding-block: 7px; gap: 5px; }
+.card-inspector .field:has(> input, > select, > .color-picker),
+.property-sheet .field:has(> select[data-field="bulkGroup"]) {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   column-gap: 8px;
 }
+.card-inspector .property-section > .field:has(> input, > select) { grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr); }
+.card-inspector .color-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(23px, 1fr));
+  min-width: 0;
+  max-width: 18rem;
+}
+.card-inspector .color-picker > :is([data-swatch], .custom-color) { width: 100%; }
 .property-sheet .field-help { grid-column: 1 / -1; color: var(--muted); font-size: 11px; line-height: 1.4; }
 .dimension-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 14px; }
 .dimension-fields .field { display: inline-flex; align-items: center; gap: 5px; }
