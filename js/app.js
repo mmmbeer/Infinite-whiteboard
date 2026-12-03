@@ -1,4 +1,6 @@
+import { activeSkill, arrangeTree, togglePrerequisites } from "./skill-tree.js";
 import { InfiniteCanvas } from "./canvas.js";
+import { newTimelineFields, readTimelineFields } from "./timeline-controls.js";
 import { createAxis } from "./axes.js";
 import { copySelection, cutSelection, duplicateSelection, pasteSelection, readPasteEvent } from "./clipboard.js";
 import { showExportOptions } from "./exporter.js";
@@ -15,7 +17,7 @@ import { alignSelection, autoLayoutSelection, distributeSelection } from "./arra
 import { reorderSelected, setSelectedState, toggleGroupCollapse, translateSelection } from "./item-actions.js";
 import { showBookmarks } from "./navigation.js";
 import { showLayers } from "./layers.js";
-import { getGroup, getItem, isEffectivelyHidden, topLevelSelection } from "./item-tree.js";
+import { getGroup, getItem, isEffectivelyHidden, isEffectivelyLocked, topLevelSelection } from "./item-tree.js";
 import { showTutorial, showTutorialOnce } from "./tutorial.js";
 
 let canvas;
@@ -47,7 +49,7 @@ function chooseUpload(point) { pendingImportPoint = point; $("#file-input").clic
 
 function showCreateMenu(point = canvas.viewportCenter()) {
   const content = document.createElement("div"); content.className = "create-menu";
-  content.innerHTML = `<button class="create-choice" data-create="text"><strong>Text card</strong><span>A quick editable note.</span></button><button class="create-choice" data-create="markdown"><strong>Markdown card</strong><span>Headings, emphasis, lists, and links.</span></button><button class="create-choice" data-create="upload"><strong>Upload assets</strong><span>Images, text, or Markdown files.</span></button><button class="create-choice" data-create="paste"><strong>Paste here</strong><span>Screenshot, text, URL, or copied board items.</span></button><button class="create-choice" data-create="axis"><strong>Era or value axis</strong><span>A functional horizontal or vertical scale.</span></button><button class="create-choice" data-create="frame"><strong>Empty frame</strong><span>A resizable section for nested content.</span></button>`;
+  content.innerHTML = `<button class="create-choice" data-create="text"><strong>Text card</strong><span>A quick editable note.</span></button><button class="create-choice" data-create="markdown"><strong>Markdown card</strong><span>Headings, emphasis, lists, and links.</span></button><button class="create-choice" data-create="upload"><strong>Upload assets</strong><span>Images, text, or Markdown files.</span></button><button class="create-choice" data-create="paste"><strong>Paste here</strong><span>Screenshot, text, URL, or copied board items.</span></button><button class="create-choice" data-create="axis"><strong>Timeline or axis</strong><span>Calendar dates, eras, or numeric values.</span></button><button class="create-choice" data-create="frame"><strong>Empty frame</strong><span>A resizable section for nested content.</span></button>`;
   const modal = openModal({ title: "Create on board", content });
   content.addEventListener("click", (event) => {
     const choice = event.target.closest("[data-create]")?.dataset.create; if (!choice) return; modal.close();
@@ -61,9 +63,12 @@ function showCreateMenu(point = canvas.viewportCenter()) {
 
 function showAxisDialog(point = canvas.viewportCenter()) {
   const form = document.createElement("div");
-  form.innerHTML = `<div class="field"><label>Axis label</label><input data-axis-label value="Timeline" /></div><div class="field-row"><div class="field"><label>Orientation</label><select data-axis-orientation><option value="x">Horizontal</option><option value="y">Vertical</option></select></div><div class="field"><label>Scale</label><select data-axis-mode><option value="eras">Eras / stages</option><option value="number">Numeric values</option></select></div></div><div class="field" data-era-fields><label>Eras or stages — comma separated</label><textarea data-axis-eras placeholder="Ancient, Medieval, Modern">Ancient, Medieval, Modern</textarea></div><div class="field-row hidden" data-number-fields><div class="field"><label>Minimum</label><input type="number" data-axis-min value="0" /></div><div class="field"><label>Maximum</label><input type="number" data-axis-max value="100" /></div><div class="field"><label>Step</label><input type="number" data-axis-step value="25" /></div></div>`;
-  form.querySelector("[data-axis-mode]").addEventListener("change", (event) => { form.querySelector("[data-era-fields]").classList.toggle("hidden", event.target.value === "number"); form.querySelector("[data-number-fields]").classList.toggle("hidden", event.target.value !== "number"); });
-  openModal({ title: "Add an axis", content: form, actions: [{ label: "Cancel", onClick: () => null }, { label: "Add axis", className: "primary", onClick: (body) => { const axis = createAxis({ x: point.x, y: point.y, label: $("[data-axis-label]", body).value.trim() || "Timeline", orientation: $("[data-axis-orientation]", body).value, mode: $("[data-axis-mode]", body).value, eras: csvList($("[data-axis-eras]", body).value), min: Number($("[data-axis-min]", body).value), max: Number($("[data-axis-max]", body).value), step: Number($("[data-axis-step]", body).value) }); canvas.refresh("axis"); return axis; } }] });
+  form.innerHTML = `<div class="field"><label>Axis label</label><input data-axis-label value="Timeline" /></div><div class="field-row"><div class="field"><label>Orientation</label><select data-axis-orientation><option value="x">Horizontal</option><option value="y">Vertical</option></select></div><div class="field"><label>Scale</label><select data-axis-mode><option value="eras">Eras / stages</option><option value="number">Numeric values</option><option value="date">Calendar dates</option></select></div></div><div class="hidden" data-date-fields>${newTimelineFields()}</div><div class="field" data-era-fields><label>Eras or stages — comma separated</label><textarea data-axis-eras placeholder="Ancient, Medieval, Modern">Ancient, Medieval, Modern</textarea></div><div class="field-row hidden" data-number-fields><div class="field"><label>Minimum</label><input type="number" data-axis-min value="0" /></div><div class="field"><label>Maximum</label><input type="number" data-axis-max value="100" /></div><div class="field"><label>Step</label><input type="number" data-axis-step value="25" /></div></div>`;
+  form.querySelector("[data-axis-mode]").addEventListener("change", (event) => { form.querySelector("[data-era-fields]").classList.toggle("hidden", event.target.value !== "eras"); form.querySelector("[data-date-fields]").classList.toggle("hidden", event.target.value !== "date"); form.querySelector("[data-number-fields]").classList.toggle("hidden", event.target.value !== "number"); });
+  openModal({ title: "Add an axis", content: form, actions: [{ label: "Cancel", onClick: () => null }, { label: "Add axis", className: "primary", close: false, onClick: (body, close) => {
+    const dates = $("[data-axis-mode]", body).value === "date" ? readTimelineFields(body) : {};
+    if (!dates) return;
+    const axis = createAxis({ ...dates, x: point.x, y: point.y, label: $("[data-axis-label]", body).value.trim() || "Timeline", orientation: $("[data-axis-orientation]", body).value, mode: $("[data-axis-mode]", body).value, eras: csvList($("[data-axis-eras]", body).value), min: Number($("[data-axis-min]", body).value), max: Number($("[data-axis-max]", body).value), step: Number($("[data-axis-step]", body).value) }); canvas.refresh("axis"); close(axis); } }] });
 }
 
 function showSettings() {
@@ -159,9 +164,12 @@ function nudgeSelection(dx, dy) { if (translateSelection(dx, dy)) canvas.refresh
 
 function showArrange() {
   const content = document.createElement("div"); content.className = "arrange-menu";
-  content.innerHTML = `<div class="arrange-grid"><button class="button" data-align="left">Align left</button><button class="button" data-align="center">Align centers</button><button class="button" data-align="right">Align right</button><button class="button" data-align="top">Align top</button><button class="button" data-align="middle">Align middles</button><button class="button" data-align="bottom">Align bottom</button><button class="button" data-distribute="x">Equal horizontal spacing</button><button class="button" data-distribute="y">Equal vertical spacing</button><button class="button" data-layout="grid">Grid layout</button><button class="button" data-layout="horizontal">Horizontal layout</button><button class="button" data-layout="vertical">Vertical layout</button></div>`;
+  content.innerHTML = `<div class="arrange-grid"><button class="button" data-align="left">Align left</button><button class="button" data-align="center">Align centers</button><button class="button" data-align="right">Align right</button><button class="button" data-align="top">Align top</button><button class="button" data-align="middle">Align middles</button><button class="button" data-align="bottom">Align bottom</button><button class="button" data-distribute="x">Equal horizontal spacing</button><button class="button" data-distribute="y">Equal vertical spacing</button><button class="button" data-layout="grid">Grid layout</button><button class="button" data-layout="horizontal">Horizontal layout</button><button class="button" data-layout="vertical">Vertical layout</button><button class="button" data-layout="tree">Arrange as tree</button></div>`;
+  if (state.selected.size === 1) {
+    for (const button of content.querySelectorAll('button:not([data-layout="tree"])')) button.remove();
+  }
   const modal = openModal({ title: "Arrange selection", content });
-  content.addEventListener("click", (event) => { const align = event.target.closest("[data-align]")?.dataset.align; const distribute = event.target.closest("[data-distribute]")?.dataset.distribute; const layout = event.target.closest("[data-layout]")?.dataset.layout; const count = align ? alignSelection(align) : distribute ? distributeSelection(distribute) : layout ? autoLayoutSelection(layout) : 0; if (count) { modal.close(); canvas.refresh("arrange"); } });
+  content.addEventListener("click", (event) => { const align = event.target.closest("[data-align]")?.dataset.align; const distribute = event.target.closest("[data-distribute]")?.dataset.distribute; const layout = event.target.closest("[data-layout]")?.dataset.layout; const count = align ? alignSelection(align) : distribute ? distributeSelection(distribute) : layout === "tree" ? arrangeTree() : layout ? autoLayoutSelection(layout) : 0; if (count) { modal.close(); canvas.refresh("arrange"); } });
 }
 
 function showSelectionEditor() {
@@ -210,6 +218,10 @@ function showItemContext({ type, id, x, y, point }) {
   openContextMenu({ x, y, items: [
     { label: state.selected.size > 1 ? "Edit selection" : "Edit properties", action: showSelectionEditor },
     ...(node && node.type !== "image" ? [{ label: "Edit", shortcut: "Enter", action: editSelected }, { separator: true }] : []),
+    ...(node ? [{ label: "Arrange as tree", action: () => { arrangeTree(); canvas.refresh("arrange-tree"); } },
+      { label: activeSkill() === id ? "Clear prerequisites" : "Highlight prerequisites", action: () => {
+        state.selected = new Set([id]); togglePrerequisites(id); canvas.refreshSelection();
+      } }] : []),
     ...clipboardItems,
     { label: "Frame selection", shortcut: "Ctrl+G", disabled: !canGroup, action: createSelectedGroup },
     { label: "Remove frame", shortcut: "Ctrl+Shift+G", disabled: !canUngroup, action: ungroupSelection },
@@ -235,12 +247,12 @@ function updateActionStates() {
   const groupable = topLevelSelection().filter((item) => state.board.nodes.includes(item) || state.board.groups.includes(item));
   $("#undo-btn").disabled = !canUndo();
   $("#redo-btn").disabled = !canRedo();
-  $("#arrange-btn").disabled = topLevelSelection().length < 2;
+  $("#arrange-btn").disabled = topLevelSelection().length < 2 && !getNode([...state.selected][0]);
   $("#search-btn").disabled = !items.length && !state.board.edges.length;
   $("#layers-btn").disabled = !items.length && !state.board.edges.length;
   $("#zoom-selection").disabled = !state.selected.size;
   $("[data-tool='group']").disabled = !groupable.length;
-  $("[data-tool='connect']").disabled = state.board.nodes.filter((node) => !isEffectivelyHidden(node)).length < 2;
+  $("[data-tool='connect']").disabled = !state.board.nodes.some((node) => !isEffectivelyHidden(node) && !isEffectivelyLocked(node));
   if (state.tool === "connect" && $("[data-tool='connect']").disabled) canvas?.setTool("select");
 }
 
@@ -326,7 +338,7 @@ async function start() {
   await loadBoard(); $("#board-title").value = state.board.title;
   canvas = new InfiniteCanvas({ onSelection: selectionChanged, onCreate: showCreateMenu, onContext: showItemContext, onCapture: (region) => captureRegion(region).catch((error) => toast("Capture failed", error.message, "error")), onEditNode: (node) => node.type !== "image" && editTextNode(node, () => canvas.refresh("edit")) });
   onSaveStatus((status, error) => { const element = $("#save-status"); element.textContent = status === "saving" ? "Saving locally…" : status === "error" ? "Save failed" : "Saved locally"; element.classList.toggle("saving", status === "saving"); element.classList.toggle("error", status === "error"); element.title = status === "error" ? error?.message || "Local save failed" : ""; });
-  bindToolbar(); bindDragDrop(); bindClipboard(); bindKeyboard(); subscribe((reason) => { if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
+  bindToolbar(); bindDragDrop(); bindClipboard(); bindKeyboard(); subscribe((reason) => { if (reason === "viewport") return; if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
   setTimeout(() => showTutorialOnce(), 420);
   if (!state.board.nodes.length && !state.board.axes.length) toast("Board ready", "Double-click, right-click, or long-press anywhere to create.");
 }

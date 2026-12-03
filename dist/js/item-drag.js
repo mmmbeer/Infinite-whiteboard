@@ -1,6 +1,7 @@
+import { moveDatedNode } from "./timeline.js";
 import { commit, snapshot, state } from "./state.js";
 import { isEffectivelyLocked, movableItemsForSelection, topLevelSelection } from "./item-tree.js";
-import { snapAdjustment } from "./arrange.js";
+import { snapAdjustment, snapCandidates } from "./arrange.js";
 import { attachNodeToAxis, findAxisAttachment, settleAxisBindings } from "./axis-bindings.js";
 
 export function selectAndDrag(event, item, canvas) {
@@ -27,7 +28,7 @@ export function selectAndDrag(event, item, canvas) {
   const screen = { x: event.clientX, y: event.clientY };
   const start = canvas.screenToWorld(screen);
   let moved = false;
-  let origins, nodes, framesAndAxes, top, ids, delta;
+  let origins, nodes, framesAndAxes, top, ids, delta, lines;
   function place(dx, dy) {
     for (const [entry, origin] of origins) {
       entry.x = origin.x + dx;
@@ -61,12 +62,13 @@ export function selectAndDrag(event, item, canvas) {
       nodes = board.nodes.filter((n) => movers.has(n));
       framesAndAxes = [...board.groups, ...board.axes].filter((entry) => movers.has(entry));
       top = topLevelSelection().filter((entry) => !isEffectivelyLocked(entry));
+      if (board.settings.snapEnabled) lines = snapCandidates(ids);
       canvas.beginLiveTransform(nodes);
       moved = true;
     }
     const p = canvas.screenToWorld({ x: e.clientX, y: e.clientY });
     place(0, 0);
-    delta = snapAdjustment(top, p.x - start.x, p.y - start.y, { zoom: board.viewport.zoom, disable: e.altKey, movingIds: ids });
+    delta = snapAdjustment(top, p.x - start.x, p.y - start.y, { zoom: board.viewport.zoom, disable: e.altKey, movingIds: ids, lines });
     place(delta.dx, delta.dy);
     canvas.showGuides(delta.guides);
     canvas.queueLiveNodes(nodes);
@@ -87,7 +89,11 @@ export function selectAndDrag(event, item, canvas) {
     place(0, 0);
     snapshot("Move selection");
     place(delta.dx, delta.dy);
-    if (isNode && state.selected.size === 1 && board.settings.axisSnap !== false && (delta.dx || delta.dy)) {
+    for (const node of nodes) {
+      const axis = board.axes.find(axis => axis.id === node.axisBinding?.axisId);
+      if (axis?.mode === "date" && !ids.has(axis.id)) moveDatedNode(node, axis, { x: delta.dx, y: delta.dy }, board.nodes);
+    }
+    if (isNode && !item.axisBinding?.laneId && state.selected.size === 1 && board.settings.axisSnap !== false && (delta.dx || delta.dy)) {
       const target = findAxisAttachment(item, 28 / board.viewport.zoom);
       if (target) attachNodeToAxis(item, target.axis, target.value, true);
     }

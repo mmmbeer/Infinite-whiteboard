@@ -81,6 +81,13 @@ def check(page, session, url):
     expect(page.locator(".board-node")).to_have_count(2)
     expect(page.locator(".edge-hit")).to_have_count(1)
 
+    page.locator('[data-tool="connect"]').tap()
+    touch_drag(session, point(first.locator('[data-anchor="s"]')), [155, 490])
+    expect(page.locator(".board-node")).to_have_count(3)
+    expect(page.locator(".edge-hit")).to_have_count(2)
+    page.keyboard.press("Control+z")
+    expect(page.locator(".board-node")).to_have_count(2)
+
 
 if __name__ == "__main__":
     dist = Path(__file__).resolve().parents[2] / "dist"

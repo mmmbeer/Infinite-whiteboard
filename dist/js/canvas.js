@@ -1,3 +1,6 @@
+import { drawMinimap, minimapBounds, minimapLayout } from "./minimap.js";
+import { timelineBounds } from "./timeline.js";
+import { activeSkill, prerequisites } from "./skill-tree.js";
 import { PathEditing } from "./path-editing.js";
 import { $, $$, boundsOf, clamp, rectsIntersect } from "./utils.js";
 import { state, commit, snapshot } from "./state.js";
@@ -10,26 +13,10 @@ import { ancestorGroups, getItem, isEffectivelyHidden, isEffectivelyLocked } fro
 import { selectAndDrag } from "./item-drag.js";
 import { addLinkedChild } from "./linked-child.js";
 
+export { minimapBounds, minimapLayout };
+
 export function visibleWorldBounds(view, rect) {
   return { x: -view.x / view.zoom, y: -view.y / view.zoom, w: rect.width / view.zoom, h: rect.height / view.zoom };
-}
-
-export function minimapBounds(items, visible) {
-  const raw = boundsOf([...items, visible]);
-  const padding = Math.max(20, Math.max(raw.w, raw.h) * .05);
-  return { x: raw.x - padding, y: raw.y - padding, w: raw.w + padding * 2, h: raw.h + padding * 2 };
-}
-
-export function minimapLayout(bounds, width = 142, height = 86) {
-  const inset = { left: 6, top: 14, right: 6, bottom: 6 };
-  const innerWidth = Math.max(1, width - inset.left - inset.right);
-  const innerHeight = Math.max(1, height - inset.top - inset.bottom);
-  const scale = Math.min(innerWidth / bounds.w, innerHeight / bounds.h);
-  return {
-    scale,
-    x: inset.left + (innerWidth - bounds.w * scale) / 2,
-    y: inset.top + (innerHeight - bounds.h * scale) / 2,
-  };
 }
 
 export class InfiniteCanvas {
@@ -54,6 +41,7 @@ export class InfiniteCanvas {
         const child = addLinkedChild(id);
         if (child) { this.revealChild(child); this.refresh("linked-child"); }
       },
+      setCancelStretch: action => { this.cancelStretch = action; },
       startConnection: (...args) => this.paths.start(...args),
       screenToWorld: (point) => this.screenToWorld(point), refreshSelection: () => this.refreshSelection(),
       refresh: (reason) => this.refresh(reason), editNode: (node) => this.onEditNode(node),
@@ -86,6 +74,7 @@ export class InfiniteCanvas {
     });
     this.viewport.addEventListener("pointercancel", () => this.cancelDrag());
     this.bindMinimap();
+    new ResizeObserver(() => this.queueMinimapUpdate()).observe(this.viewport);
     this.applyTransform(); this.refresh("init");
   }
 
@@ -104,19 +93,44 @@ export class InfiniteCanvas {
     $("#zoom-value").textContent = `${Math.round(view.zoom * 100)}%`;
     this.queueMinimapUpdate();
   }
+  renderVisibleNodes(force = false) {
+    const visible = visibleWorldBounds(state.board.viewport, this.viewport.getBoundingClientRect());
+    const region = this.nodeRegion;
+    const margin = 180 / state.board.viewport.zoom;
+    if (!force && region && margin >= region.margin / 2 && margin <= region.margin * 2 &&
+        visible.x >= region.x + margin / 4 && visible.y >= region.y + margin / 4 &&
+        visible.x + visible.w <= region.x + region.w - margin / 4 &&
+        visible.y + visible.h <= region.y + region.h - margin / 4) return;
+    this.nodeRegion = { x: visible.x - margin, y: visible.y - margin,
+      w: visible.w + 2 * margin, h: visible.h + 2 * margin, margin };
+    renderNodes(this.nodesLayer, this.nodeRegion);
+    this.paintTrace();
+  }
+
   async refresh(reason = "render") {
+    if (reason === "history") this.applyTransform();
     this.world.classList.toggle("multi-selection", state.selected.size > 1);
     this.paths.sync();
+    this.trace = activeSkill() ? prerequisites(activeSkill()) : null;
+    this.world.classList.toggle("tracing", Boolean(this.trace));
     if (reason !== "selection") [...state.board.groups].sort((a, b) => ancestorGroups(b.parentId).length - ancestorGroups(a.parentId).length).forEach((group) => updateGroupBounds(group.id));
     if (reason === "selection") {
       this.syncSelection();
       renderEdges(this.edgesLayer, this.preview);
+      this.paintTrace();
       this.onSelection?.();
       return;
     }
     renderGroups(this.groupsLayer); renderAxes(this.axesLayer); renderEdges(this.edgesLayer, this.preview);
-    await renderNodes(this.nodesLayer); this.world.classList.toggle("connect-mode", state.tool === "connect");
+    this.minimapCache = null;
+    this.renderVisibleNodes(true); this.world.classList.toggle("connect-mode", state.tool === "connect");
     this.queueMinimapUpdate(); if (!["inspector-live", "transform-live"].includes(reason)) this.onSelection?.();
+  }
+  paintTrace() {
+    if (!this.trace && !this.wasTracing) return;
+    for (const element of this.nodesLayer.children) element.classList.toggle("in-trace", Boolean(this.trace?.nodes.has(element.dataset.id)));
+    for (const element of this.edgesLayer.querySelectorAll("[data-edge]")) element.classList.toggle("in-trace", Boolean(this.trace?.edges.has(element.dataset.edge)));
+    this.wasTracing = Boolean(this.trace);
   }
   refreshSelection() { this.refresh("selection"); }
 
@@ -172,7 +186,7 @@ export class InfiniteCanvas {
       const element = this.axesLayer.querySelector(`[data-id="${id}"]`);
       if (axis && element) Object.assign(element.style, { left: `${axis.x}px`, top: `${axis.y}px` });
     });
-    if (this.liveNodeIds.size) renderEdges(this.edgesLayer, this.preview);
+    if (this.liveNodeIds.size) { renderEdges(this.edgesLayer, this.preview); this.paintTrace(); }
     this.liveNodeIds.clear(); this.liveGroups.clear(); this.liveAxes.clear();
   }
 
@@ -307,10 +321,14 @@ export class InfiniteCanvas {
     const next = clamp(view.zoom * Math.exp(-deltaY * .0014), .12, 4);
     const rect = this.viewport.getBoundingClientRect(); view.x = event.clientX - rect.left - point.x * next; view.y = event.clientY - rect.top - point.y * next; view.zoom = next; this.applyTransform(); this.scheduleViewportCommit();
   }
-  scheduleViewportCommit() { clearTimeout(this.wheelCommitTimer); this.wheelCommitTimer = setTimeout(() => commit("viewport", false), 180); }
+  scheduleViewportCommit() {
+    const board = state.board;
+    clearTimeout(this.wheelCommitTimer);
+    this.wheelCommitTimer = setTimeout(() => { if (state.board === board) commit("viewport", false); }, 180);
+  }
   zoomBy(factor) { const rect = this.viewport.getBoundingClientRect(); const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }; const point = this.screenToWorld(center); const view = state.board.viewport; view.zoom = clamp(view.zoom * factor, .12, 4); view.x = rect.width / 2 - point.x * view.zoom; view.y = rect.height / 2 - point.y * view.zoom; this.applyTransform(); commit("viewport", false); }
   resetZoom() { state.board.viewport.zoom = 1; this.applyTransform(); commit("viewport", false); }
-  fitBoard() { const axes = state.board.axes.filter((item) => !isEffectivelyHidden(item)).map((axis) => ({ ...axis, w: axis.orientation === "x" ? axis.length : 145, h: axis.orientation === "y" ? axis.length : 68 })); const items = [...state.board.nodes, ...state.board.groups].filter((item) => !isEffectivelyHidden(item)).concat(axes); const bounds = boundsOf(items, 90); const rect = this.viewport.getBoundingClientRect(); const zoom = clamp(Math.min(rect.width / bounds.w, rect.height / bounds.h), .12, 1.5); state.board.viewport = { zoom, x: (rect.width - bounds.w * zoom) / 2 - bounds.x * zoom, y: (rect.height - bounds.h * zoom) / 2 - bounds.y * zoom }; this.applyTransform(); commit("viewport", false); }
+  fitBoard() { const axes = state.board.axes.filter((item) => !isEffectivelyHidden(item)).map((axis) => axis.mode === "date" ? timelineBounds(axis, state.board.nodes) : ({ ...axis, w: axis.orientation === "x" ? axis.length : 145, h: axis.orientation === "y" ? axis.length : 68 })); const items = [...state.board.nodes, ...state.board.groups].filter((item) => !isEffectivelyHidden(item)).concat(axes); const bounds = boundsOf(items, 90); const rect = this.viewport.getBoundingClientRect(); const zoom = clamp(Math.min(rect.width / bounds.w, rect.height / bounds.h), .12, 1.5); state.board.viewport = { zoom, x: (rect.width - bounds.w * zoom) / 2 - bounds.x * zoom, y: (rect.height - bounds.h * zoom) / 2 - bounds.y * zoom }; this.applyTransform(); commit("viewport", false); }
   zoomToBounds(bounds, maxZoom = 1.6) { if (!bounds) return false; const rect = this.viewport.getBoundingClientRect(); const zoom = clamp(Math.min(rect.width / Math.max(1, bounds.w), rect.height / Math.max(1, bounds.h)), .12, maxZoom); state.board.viewport = { zoom, x: (rect.width - bounds.w * zoom) / 2 - bounds.x * zoom, y: (rect.height - bounds.h * zoom) / 2 - bounds.y * zoom }; this.applyTransform(); commit("viewport", false); return true; }
   zoomToSelection() { return this.zoomToBounds(selectionBounds()); }
   focusItem(kind, id) {
@@ -347,6 +365,7 @@ export class InfiniteCanvas {
     this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, startedAt: Date.now(), target: this.contextTarget(event.target) });
     if (this.touchPoints.size !== 2) return;
     this.paths.cancel?.();
+    this.cancelStretch?.();
     this.cancelItemDrag?.();
     this.cancelLongPress(); this.touchGestureActive = true;
     const [a, b] = [...this.touchPoints.values()];
@@ -396,7 +415,7 @@ export class InfiniteCanvas {
 
   queueMinimapUpdate() {
     if (this.minimapFrame) return;
-    this.minimapFrame = requestAnimationFrame(() => { this.minimapFrame = null; this.updateMinimap(); });
+    this.minimapFrame = requestAnimationFrame(() => { this.minimapFrame = null; this.renderVisibleNodes(); this.updateMinimap(); });
   }
 
   minimapItems() {
@@ -404,6 +423,7 @@ export class InfiniteCanvas {
       ...axis,
       w: axis.orientation === "x" ? axis.length : 1,
       h: axis.orientation === "y" ? axis.length : 1,
+      ...(axis.mode === "date" ? timelineBounds(axis, state.board.nodes) : {}),
       minimapType: "axis",
     }));
     return [
@@ -416,18 +436,20 @@ export class InfiniteCanvas {
   updateMinimap() {
     const map = $("#minimap"); if (!map) return;
     const rect = this.viewport.getBoundingClientRect(); const visible = visibleWorldBounds(state.board.viewport, rect);
-    const items = this.minimapItems(); const bounds = minimapBounds(items, visible);
-    const layout = minimapLayout(bounds, map.clientWidth || 142, map.clientHeight || 86);
+    if (!this.minimapCache) {
+      const items = this.minimapItems();
+      this.minimapCache = { items, extent: items.length ? [boundsOf(items)] : [] };
+    }
+    const cache = this.minimapCache;
+    const bounds = minimapBounds(cache.extent, visible);
+    const width = map.clientWidth || 142, height = map.clientHeight || 86;
+    const layout = minimapLayout(bounds, width, height);
     this.minimapGeometry = { bounds, layout };
-    const existing = new Map([...map.querySelectorAll("[data-minimap-id]")].map((element) => [element.dataset.minimapId, element]));
-    items.forEach((item) => {
-      let element = existing.get(item.id);
-      if (!element) { element = document.createElement("i"); element.dataset.minimapId = item.id; map.append(element); }
-      element.className = `minimap-${item.minimapType}`;
-      this.placeMinimapItem(element, item, bounds, layout);
-      existing.delete(item.id);
-    });
-    existing.forEach((element) => element.remove());
+    const geometryKey = [bounds.x, bounds.y, bounds.w, bounds.h, width, height].join(",");
+    if (cache.drawn !== geometryKey) {
+      drawMinimap(map, cache.items, bounds, layout, width, height);
+      cache.drawn = geometryKey;
+    }
     this.placeMinimapItem($("#minimap-window"), visible, bounds, layout);
   }
 

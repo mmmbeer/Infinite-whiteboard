@@ -245,3 +245,28 @@
   #path-tools button { min-width: 32px; }
   .add-child { width: 34px; height: 32px; }
 }
+
+.timeline-lane { position: absolute; pointer-events: none; color: var(--axis-color); font-size: 12px; }
+.timeline-lane span { position: absolute; padding: 2px 5px; white-space: nowrap; background: var(--canvas); }
+.axis.x .timeline-lane { left: 0; top: calc(var(--lane-offset) - 10px); width: 100%; border-top: 1px dashed currentColor; }
+.axis.x .timeline-lane span { top: 2px; right: calc(100% + 5px); }
+.axis.y .timeline-lane { top: 0; left: calc(var(--lane-offset) - 10px); height: 100%; border-left: 1px dashed currentColor; }
+.axis.y .timeline-lane span { top: -24px; left: 0; }
+.timeline-lane-row { display: flex; gap: 4px; }
+.timeline-lane-row input { min-width: 0; flex: 1; }
+.event-date { position: absolute; bottom: 100%; left: 0; padding: 2px 4px; color: var(--ink); background: var(--canvas); white-space: nowrap; font: 11px/1.2 monospace; pointer-events: none; }
+[data-timeline] .node-bar { overflow: hidden; }
+.date-grip { display: none; position: absolute; z-index: 5; padding: 0; width: 14px; height: 14px; border: 2px solid var(--canvas); background: #fff; }
+.selected:not(.locked) .date-grip[data-stretch="end"], .selected.date-range:not(.locked) .date-grip { display: block; }
+[data-timeline="x"] .date-grip { bottom: -7px; cursor: ew-resize; }
+[data-timeline="x"] [data-stretch="start"] { left: -7px; }
+[data-timeline="x"] [data-stretch="end"] { right: calc(50% - 7px); }
+.date-range[data-timeline="x"] [data-stretch="end"] { right: -7px; }
+[data-timeline="y"] .date-grip { right: -7px; cursor: ns-resize; }
+[data-timeline="y"] [data-stretch="start"] { top: -7px; }
+[data-timeline="y"] [data-stretch="end"] { bottom: calc(50% - 7px); }
+.date-range[data-timeline="y"] [data-stretch="end"] { bottom: -7px; }
+@media (pointer: coarse) { .date-grip::after { content: ""; position: absolute; inset: -8px; } }
+.tracing .board-node:not(.in-trace), .tracing .edge-group:not(.in-trace) { opacity: .28; }
+.tracing .board-node.in-trace { border-color: var(--accent); }
+.tracing .edge-group.in-trace .edge { stroke: var(--accent); stroke-width: 3; }

@@ -2,6 +2,7 @@ import { assetDb } from "./database.js";
 import { state } from "./state.js";
 import { boundsOf, downloadBlob, safeName } from "./utils.js";
 import { isEffectivelyHidden } from "./item-tree.js";
+import { timelineBounds, laneLayout } from "./timeline.js";
 import { axisTicks } from "./axes.js";
 import { anchorPoint, controlPoints, linePatterns } from "./path-geometry.js";
 
@@ -33,6 +34,15 @@ function drawGroups(ctx) {
 function drawAxes(ctx) {
   state.board.axes.filter((axis) => !isEffectivelyHidden(axis)).forEach((axis) => {
     ctx.save(); ctx.strokeStyle = axis.color; ctx.fillStyle = axis.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(axis.x, axis.y); ctx.lineTo(axis.x + (axis.orientation === "x" ? axis.length : 0), axis.y + (axis.orientation === "y" ? axis.length : 0)); ctx.stroke(); ctx.font = "700 12px system-ui"; ctx.fillText(axis.label, axis.x, axis.y - 14);
+    if (axis.mode === "date") {
+      for (const lane of laneLayout(axis, state.board.nodes)) {
+        const horizontal = axis.orientation === "x";
+        const x = axis.x + (horizontal ? 0 : lane.offset - 10), y = axis.y + (horizontal ? lane.offset - 10 : 0);
+        ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y);
+        ctx.lineTo(x + (horizontal ? axis.length : 0), y + (horizontal ? 0 : axis.length)); ctx.stroke(); ctx.restore();
+        ctx.fillText(lane.name, x + 4, y - 4);
+      }
+    }
     axisTicks(axis).forEach((tick) => { const x = axis.x + (axis.orientation === "x" ? axis.length * tick.ratio : 0); const y = axis.y + (axis.orientation === "y" ? axis.length * tick.ratio : 0); ctx.beginPath(); ctx.moveTo(x - (axis.orientation === "y" ? 6 : 0), y - (axis.orientation === "x" ? 6 : 0)); ctx.lineTo(x + (axis.orientation === "y" ? 6 : 0), y + (axis.orientation === "x" ? 6 : 0)); ctx.stroke(); ctx.font = "11px system-ui"; ctx.fillText(tick.value, x + 8, y + 18); }); ctx.restore();
   });
 }
@@ -64,7 +74,10 @@ function drawEdges(ctx) {
 async function drawNodes(ctx) {
   for (const node of state.board.nodes.filter((item) => !isEffectivelyHidden(item))) {
     ctx.save(); const center = { x: node.x + node.w / 2, y: node.y + node.h / 2 }; ctx.translate(center.x, center.y); ctx.rotate((node.rotation || 0) * Math.PI / 180); ctx.translate(-center.x, -center.y); ctx.fillStyle = "#343c38"; ctx.strokeStyle = "#505b56"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(node.x, node.y, node.w, node.h, 3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(node.x, node.y + 32); ctx.lineTo(node.x + node.w, node.y + 32); ctx.strokeStyle = "#505b56"; ctx.stroke(); ctx.fillStyle = "#ff715b"; ctx.font = "800 10px system-ui"; ctx.fillText(node.type.toUpperCase(), node.x + 10, node.y + 20); ctx.fillStyle = "#eef1f0"; ctx.font = "650 12px system-ui"; ctx.fillText(node.title.slice(0, 34), node.x + 68, node.y + 20);
-    if (node.type === "image") { const image = await loadAssetImage(node.assetId); if (image) { const available = node.h - 32; const ratio = Math.max(node.w / image.width, available / image.height); const sw = node.w / ratio; const sh = available / ratio; const sx = (image.width - sw) / 2; const sy = (image.height - sh) / 2; ctx.drawImage(image, sx, sy, sw, sh, node.x, node.y + 32, node.w, available); image.close?.(); } }
+    if (node.axisBinding?.laneId) {
+      ctx.font = "11px system-ui"; ctx.fillText([node.axisBinding.value, node.axisBinding.endDate].filter(Boolean).join(" / "), node.x, node.y - 3);
+    }
+    if (node.type === "image" && node.h > 32) { const image = await loadAssetImage(node.assetId); if (image) { const available = node.h - 32; const ratio = Math.max(node.w / image.width, available / image.height); const sw = node.w / ratio; const sh = available / ratio; const sx = (image.width - sw) / 2; const sy = (image.height - sh) / 2; ctx.drawImage(image, sx, sy, sw, sh, node.x, node.y + 32, node.w, available); image.close?.(); } }
     else { ctx.fillStyle = "#fffdfd"; ctx.font = "13px system-ui"; wrapText(ctx, node.content, node.x + 13, node.y + 54, node.w - 26, 19, Math.floor((node.h - 48) / 19)); }
     ctx.restore();
   }
@@ -85,4 +98,4 @@ export async function captureRegion(region) {
 }
 
 function visualNodeBounds(node) { const radians = (node.rotation || 0) * Math.PI / 180; const cosine = Math.abs(Math.cos(radians)); const sine = Math.abs(Math.sin(radians)); const width = node.w * cosine + node.h * sine; const height = node.w * sine + node.h * cosine; return { x: node.x + node.w / 2 - width / 2, y: node.y + node.h / 2 - height / 2, w: width, h: height }; }
-export function boardBounds() { return boundsOf([...state.board.nodes.filter((item) => !isEffectivelyHidden(item)).map(visualNodeBounds), ...state.board.groups.filter((item) => !isEffectivelyHidden(item)).map((group) => ({ ...group, h: group.collapsed ? 1 : group.h })), ...state.board.axes.filter((item) => !isEffectivelyHidden(item)).map((axis) => ({ x: axis.x, y: axis.y, w: axis.orientation === "x" ? axis.length : 150, h: axis.orientation === "y" ? axis.length : 90 }))], 80); }
+export function boardBounds() { return boundsOf([...state.board.nodes.filter((item) => !isEffectivelyHidden(item)).map(visualNodeBounds), ...state.board.groups.filter((item) => !isEffectivelyHidden(item)).map((group) => ({ ...group, h: group.collapsed ? 1 : group.h })), ...state.board.axes.filter((item) => !isEffectivelyHidden(item)).map((axis) => axis.mode === "date" ? timelineBounds(axis, state.board.nodes) : ({ x: axis.x, y: axis.y, w: axis.orientation === "x" ? axis.length : 150, h: axis.orientation === "y" ? axis.length : 90 }))], 80); }

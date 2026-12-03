@@ -1,4 +1,5 @@
 import { assetDb, boardDb, historyDb } from "./database.js";
+import { initializeTimeline, reflowTimelines } from "./timeline.js";
 import { uid } from "./utils.js";
 
 const listeners = new Set();
@@ -6,6 +7,7 @@ const history = [];
 const future = [];
 let saveListener = () => {};
 const pendingSaves = new Map();
+const savedContents = new WeakMap();
 const historyTimers = new Map();
 const CURRENT_BOARD_KEY = "infinite-whiteboard-current-board";
 const legacyPalette = new Map([
@@ -60,7 +62,9 @@ export function normalizeBoard(board) {
     group.collapsed = Boolean(group.collapsed); group.manualSize = Boolean(group.manualSize);
   });
   normalized.axes.forEach((axis) => {
-    axis.mode = axis.mode === "number" ? "number" : "eras";
+    axis.mode = ["number", "date"].includes(axis.mode) ? axis.mode : "eras";
+    axis.eras = Array.isArray(axis.eras) ? axis.eras : [];
+    if (axis.mode === "date") initializeTimeline(axis);
     axis.min = Number.isFinite(Number(axis.min)) ? Number(axis.min) : 0;
     axis.max = Number.isFinite(Number(axis.max)) ? Number(axis.max) : 100;
     if (axis.max <= axis.min) axis.max = axis.min + 100;
@@ -81,6 +85,7 @@ export function normalizeBoard(board) {
     edge.color ||= "#cbd2d0"; edge.style ||= "solid"; edge.direction ||= "forward";
     edge.connectionType ||= "inherit"; edge.locked = Boolean(edge.locked); edge.hidden = Boolean(edge.hidden);
   });
+  reflowTimelines(normalized);
   return normalized;
 }
 
@@ -117,8 +122,13 @@ async function createInitialBoard() {
   return board;
 }
 
-function scheduleSave(board) {
-  const copy = structuredClone(board); copy.updatedAt = Date.now(); board.updatedAt = copy.updatedAt;
+function scheduleSave(board, cameraOnly = false) {
+  // Reuse the last committed content so a pan cannot save a half-finished gesture.
+  const previous = cameraOnly && savedContents.get(board);
+  const copy = previous ? { ...previous, viewport: { ...board.viewport } } : structuredClone(board);
+  copy.updatedAt = Date.now();
+  board.updatedAt = copy.updatedAt;
+  savedContents.set(board, copy);
   const current = pendingSaves.get(copy.id); if (current) clearTimeout(current.timer);
   const timer = setTimeout(() => writeBoard(copy.id), 450);
   pendingSaves.set(copy.id, { timer, board: copy });
@@ -145,7 +155,7 @@ export async function flushBoardSave(id = state.board?.id) {
 function persistHistory(boardId = state.board?.id) {
   if (!boardId) return;
   clearTimeout(historyTimers.get(boardId));
-  const record = { id: boardId, past: structuredClone(history), future: structuredClone(future), updatedAt: Date.now() };
+  const record = { id: boardId, past: history.slice(), future: future.slice(), updatedAt: Date.now() };
   historyTimers.set(boardId, setTimeout(async () => {
     historyTimers.delete(boardId);
     try { await historyDb.put(record); }
@@ -165,11 +175,16 @@ export function snapshot(reason = "Change", label = "") {
   persistHistory();
 }
 export function commit(reason = "update", record = true) {
-  if (record) snapshot(reason);
-  else if (history.at(-1)?.reason === "Change") history.at(-1).reason = reason;
+  if (reason !== "viewport") {
+    if (record) snapshot(reason);
+    else if (history.at(-1)?.reason === "Change") {
+      history[history.length - 1] = { ...history.at(-1), reason };
+      persistHistory();
+    }
+    reflowTimelines(state.board);
+  }
   saveListener("saving");
-  scheduleSave(state.board);
-  persistHistory();
+  scheduleSave(state.board, reason === "viewport");
   notify(reason);
 }
 export function undo() {
