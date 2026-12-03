@@ -33,6 +33,37 @@ def late_context_menu(target):
     }))""")
 
 
+def check_context_event_order(page, card):
+    # Synthesizing the two OS event orders lets one test runner cover both.
+    # A pointerup without a cancelable contextmenu must never show the app menu.
+    seen = card.evaluate("""el => {
+        const {left, top} = el.getBoundingClientRect();
+        const init = {bubbles:true, cancelable:true, button:2,
+            pointerId:23, pointerType:'mouse', clientX:left+2, clientY:top+2};
+        const pointer = type => el.dispatchEvent(new PointerEvent(type, init));
+        const menu = cancelable => !el.dispatchEvent(new MouseEvent('contextmenu', {...init, cancelable}));
+        const count = () => document.querySelectorAll('.context-menu').length;
+        pointer('pointerdown'); pointer('pointerup');
+        const released = count();
+        const uncancelable = menu(false);
+        const untouched = count();
+        const canceled = menu(true);
+        return {released, uncancelable, untouched, canceled, opened:count()};
+    }""")
+    assert seen == dict(released=0, uncancelable=False, untouched=0, canceled=True, opened=1), seen
+    page.keyboard.press('Escape')
+    early = card.evaluate("""el => {
+        const init = {bubbles:true, cancelable:true, button:2, pointerId:23, pointerType:'mouse'};
+        el.dispatchEvent(new PointerEvent('pointerdown', init));
+        const canceled = !el.dispatchEvent(new MouseEvent('contextmenu', init));
+        const pressed = document.querySelectorAll('.context-menu').length;
+        el.dispatchEvent(new PointerEvent('pointerup', init));
+        return {canceled, pressed, released:document.querySelectorAll('.context-menu').length};
+    }""")
+    assert early == dict(canceled=True, pressed=0, released=1), early
+    page.keyboard.press('Escape')
+
+
 def check(page):
     page.locator("[data-tutorial-skip]").click()
     page.evaluate("""async () => {
@@ -50,6 +81,7 @@ def check(page):
     b = page.locator('.board-node[data-id="b"]')
     sheet = page.locator('#inspector')
     expect(a).to_be_visible()
+    check_context_event_order(page, a.locator(".node-title"))
     drag(page, (150, 155), (595, 368))
     expect(page.locator('.board-node.selected')).to_have_count(2)
     assert board(page)['viewport']['x'] == 0
