@@ -44,7 +44,11 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Open **Boards** to create, switch, duplicate, archive, or delete local boards. Restore an exported ZIP as a new board, merge it into the current board, or replace the current board.
 - Open **Boards → History** to create checkpoints or restore automatically persisted earlier versions after a browser restart.
 - Choose **Find** or press `Ctrl/Cmd+K` to search text, Markdown, descriptions, tags, categories, groups, axes, and connection labels, then jump directly to a result.
-- Open **Settings** to switch all board connections between curved and straight paths.
+- In **Settings**, choose one of 20 nine-color palettes. Card, frame, axis, and connection color controls show its swatches. Use **+** beside the swatches to pick a custom color.
+- Choose a default node style in **Settings**. The card inspector can override it or restore **Board default**. **Frameless** shows the full image on the canvas, including transparency.
+- Set the default connection type to **Curved**, **Right angle**, or **Straight**. Select a connection and change **Path** in its inspector to override the board setting.
+- Drag the branch icon in a parent card’s header to move the parent and its connected descendants together. On touch screens, tap the parent first. Locked and timeline-bound cards keep their positions.
+- Select a parent and choose **Clean up children** in its inspector or context menu. Children keep their order along each connection side and are spaced to clear other cards. The parent and deeper descendants stay in place. Undo restores the previous positions.
 - Right-click or long-press an item, group, axis, or connection for its context menu.
 - Pinch with two fingers to zoom and pan. Touch targets and transform handles enlarge automatically on coarse-pointer devices.
 - A popover tour appears on first use without obscuring the board. Replay it at any time from **Settings → Replay tutorial**.
@@ -96,6 +100,7 @@ For browser checks, install Python Playwright and Chromium. Set `WHITEBOARD_CHRO
 
 ```bash
 python tests/browser/canvas_gestures.py
+python tests/browser/board_appearance.py
 python tests/browser/timelines_and_trees.py
 python tests/browser/large_board_benchmark.py
 ```

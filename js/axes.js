@@ -1,12 +1,13 @@
 import { dateTicks, initializeTimeline, laneLayout } from "./timeline.js";
+import { paletteFor } from "./appearance.js";
 import { state, commit, snapshot } from "./state.js";
 import { isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
-import { colorFor, escapeHtml, uid } from "./utils.js";
+import { escapeHtml, uid } from "./utils.js";
 
 export function createAxis({ x, y, orientation = "x", label = "Timeline", eras = [], mode = "eras", min = 0, max = 100, step = 25, startDate, endDate, lanes }) {
   snapshot();
   min = Number(min) || 0; max = Number(max); if (!Number.isFinite(max) || max <= min) max = min + 100; step = Math.max(0.0001, Number(step) || (max - min) / 4);
-  const axis = { id: uid("axis"), x, y, orientation, label, eras, mode, min, max, step, length: 900, color: colorFor(state.board.axes.length), locked: false, hidden: false };
+  const axis = { id: uid("axis"), x, y, orientation, label, eras, mode, min, max, step, length: 900, color: paletteFor(state.board.settings).colors[state.board.axes.length % 9], locked: false, hidden: false };
   if (mode === "date") { Object.assign(axis, { startDate, endDate, lanes }); initializeTimeline(axis); }
   state.board.axes.push(axis); state.selected.clear(); state.selected.add(axis.id); commit("axes", false); return axis;
 }

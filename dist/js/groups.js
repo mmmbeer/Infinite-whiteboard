@@ -1,9 +1,10 @@
 import { icon } from "./icons.js";
 import { rotate } from "./path-geometry.js";
+import { paletteFor } from "./appearance.js";
 import { state, commit, snapshot } from "./state.js";
 import { ancestorGroups, getGroup, groupContents, isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 import { toggleGroupCollapse } from "./item-actions.js";
-import { boundsOf, colorFor, escapeHtml, uid } from "./utils.js";
+import { boundsOf, escapeHtml, uid } from "./utils.js";
 
 export function visualBounds(node) {
   const radians = (node.rotation || 0) * Math.PI / 180; const cosine = Math.abs(Math.cos(radians)); const sine = Math.abs(Math.sin(radians));
@@ -20,7 +21,7 @@ export function createGroup(itemIds, title = "New frame", point = null) {
   const parentCandidates = [...nodes.map((node) => node.groupId), ...groups.map((group) => group.parentId)].filter(Boolean);
   const parentId = parentCandidates.length === nodes.length + groups.length && new Set(parentCandidates).size === 1 ? parentCandidates[0] : null;
   snapshot();
-  const group = { id: uid("group"), title, description: "", category: "", tags: [], color: colorFor(state.board.groups.length + 1), parentId, collapsed: false, locked: false, hidden: false, manualSize: !items.length, ...bounds };
+  const group = { id: uid("group"), title, description: "", category: "", tags: [], color: paletteFor(state.board.settings).colors[(state.board.groups.length + 1) % 9], parentId, collapsed: false, locked: false, hidden: false, manualSize: !items.length, ...bounds };
   state.board.groups.push(group);
   nodes.forEach((node) => { node.groupId = group.id; });
   groups.forEach((child) => { if (child.id !== group.id) child.parentId = group.id; });

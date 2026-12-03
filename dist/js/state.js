@@ -1,5 +1,6 @@
 import { assetDb, boardDb, historyDb } from "./database.js";
 import { initializeTimeline, reflowTimelines } from "./timeline.js";
+import { paletteFor, pathTypes, nodeStyles } from "./appearance.js";
 import { uid } from "./utils.js";
 
 const listeners = new Set();
@@ -10,6 +11,7 @@ const pendingSaves = new Map();
 const savedContents = new WeakMap();
 const historyTimers = new Map();
 const CURRENT_BOARD_KEY = "infinite-whiteboard-current-board";
+const defaultSettings = { palette: "studio", nodeStyle: "classic", connectionType: "curved", snapEnabled: true, gridSnap: false, gridSize: 22, axisSnap: true, snapDistance: 8 };
 const legacyPalette = new Map([
   ["#d8ff64", "#ff715b"],
   ["#75d7ff", "#cbd2d0"],
@@ -35,7 +37,7 @@ export function emptyBoard(id = uid("board"), title = "Untitled board") {
     updatedAt: Date.now(),
     viewport: { x: innerWidth / 2, y: innerHeight / 2, zoom: 1 },
     nodes: [], edges: [], groups: [], axes: [], bookmarks: [],
-    settings: { connectionType: "curved", snapEnabled: true, gridSnap: false, gridSize: 22, axisSnap: true, snapDistance: 8 },
+    settings: { ...defaultSettings },
   };
 }
 
@@ -43,16 +45,21 @@ export function normalizeBoard(board) {
   const normalized = board && typeof board === "object" ? board : emptyBoard();
   normalized.id ||= uid("board");
   normalized.title = String(normalized.title || "Untitled board");
+  const migrateColors = (normalized.version ?? 1) < 3;
   normalized.version = 3;
   normalized.createdAt ||= normalized.updatedAt || Date.now();
   normalized.updatedAt ||= Date.now();
   normalized.viewport = { x: innerWidth / 2, y: innerHeight / 2, zoom: 1, ...(normalized.viewport || {}) };
   ["nodes", "edges", "groups", "axes", "bookmarks"].forEach((key) => { if (!Array.isArray(normalized[key])) normalized[key] = []; });
   normalized.archivedAt ||= null;
-  normalized.settings = { connectionType: "curved", snapEnabled: true, gridSnap: false, gridSize: 22, axisSnap: true, snapDistance: 8, ...(normalized.settings || {}) };
+  normalized.settings = { ...defaultSettings, ...normalized.settings };
+  normalized.settings.palette = paletteFor(normalized.settings).id;
+  if (!nodeStyles.some(([id]) => id === normalized.settings.nodeStyle)) normalized.settings.nodeStyle = "classic";
+  if (!pathTypes.some(([id]) => id === normalized.settings.connectionType)) normalized.settings.connectionType = "curved";
   normalized.nodes.forEach((node) => {
     if (!Number.isFinite(node.rotation)) node.rotation = 0;
-    node.color = legacyPalette.get(node.color?.toLowerCase()) || node.color || "#ff715b";
+    node.color = (migrateColors && legacyPalette.get(node.color?.toLowerCase())) || node.color || paletteFor(normalized.settings).colors[0];
+    if (!nodeStyles.some(([id]) => id === node.nodeStyle)) node.nodeStyle = "inherit";
     node.tags = Array.isArray(node.tags) ? node.tags : [];
     node.groupId ||= null; node.locked = Boolean(node.locked); node.hidden = Boolean(node.hidden);
     if (node.axisBinding && typeof node.axisBinding !== "object") node.axisBinding = null;
@@ -74,7 +81,7 @@ export function normalizeBoard(board) {
     axis.locked = Boolean(axis.locked); axis.hidden = Boolean(axis.hidden);
   });
   [...normalized.groups, ...normalized.axes].forEach((item) => {
-    item.color = legacyPalette.get(item.color?.toLowerCase()) || item.color;
+    item.color = (migrateColors && legacyPalette.get(item.color?.toLowerCase())) || item.color;
     item.tags = Array.isArray(item.tags) ? item.tags : [];
   });
   normalized.edges.forEach((edge) => {
@@ -85,7 +92,8 @@ export function normalizeBoard(board) {
       else delete edge[key];
     }
     edge.color ||= "#cbd2d0"; edge.style ||= "solid"; edge.direction ||= "forward";
-    edge.connectionType ||= "inherit"; edge.locked = Boolean(edge.locked); edge.hidden = Boolean(edge.hidden);
+    if (!pathTypes.some(([id]) => id === edge.connectionType)) edge.connectionType = "inherit";
+    edge.locked = Boolean(edge.locked); edge.hidden = Boolean(edge.hidden);
   });
   reflowTimelines(normalized);
   return normalized;
@@ -281,7 +289,7 @@ export function newNode(partial) {
   return {
     id: uid("node"), type: "text", title: "Untitled", description: "", content: "",
     x: 0, y: 0, w: 260, h: 160, category: "", tags: [], groupId: null,
-    color: "#ff715b", rotation: 0, locked: false, hidden: false, axisBinding: null, createdAt: Date.now(), ...partial,
+    nodeStyle: "inherit", color: paletteFor(state.board?.settings).colors[0], rotation: 0, locked: false, hidden: false, axisBinding: null, createdAt: Date.now(), ...partial,
   };
 }
 export function addNode(partial) {

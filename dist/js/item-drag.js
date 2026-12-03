@@ -1,15 +1,17 @@
+import { movableBranch } from "./skill-tree.js";
 import { moveDatedNode } from "./timeline.js";
 import { commit, snapshot, state } from "./state.js";
 import { isEffectivelyLocked, movableItemsForSelection, topLevelSelection } from "./item-tree.js";
 import { snapAdjustment, snapCandidates } from "./arrange.js";
 import { attachNodeToAxis, findAxisAttachment, settleAxisBindings } from "./axis-bindings.js";
 
-export function selectAndDrag(event, item, canvas) {
+export function selectAndDrag(event, item, canvas, branch = false) {
   if (event.button !== 0 || !item || isEffectivelyLocked(item)) return;
   const board = state.board;
-  const toggle = event.shiftKey || event.ctrlKey || event.metaKey || state.tool === "multi";
+  if (branch && item.axisBinding) return;
+  const toggle = !branch && (event.shiftKey || event.ctrlKey || event.metaKey || state.tool === "multi");
   const wasSelected = state.selected.has(item.id);
-  if (!wasSelected) {
+  if (branch || !wasSelected) {
     if (!toggle) state.selected.clear();
     state.selected.add(item.id);
   }
@@ -18,8 +20,8 @@ export function selectAndDrag(event, item, canvas) {
 
   const isNode = board.nodes.includes(item);
   const control = event.target.closest("a,button,input,select,textarea,[contenteditable=true]");
-  const canDrag = !control && ["multi", "select"].includes(state.tool)
-    && (!isNode || state.selected.size > 1 || state.tool === "multi" || event.target.closest(".node-bar"));
+  const canDrag = ["multi", "select"].includes(state.tool) && (branch || (!control &&
+    (!isNode || state.selected.size > 1 || state.tool === "multi" || event.target.closest(".node-bar, [data-style=frameless] .node-image"))));
   if (!canDrag && !(toggle && wasSelected)) return;
   if (canDrag) event.preventDefault();
 
@@ -53,9 +55,11 @@ export function selectAndDrag(event, item, canvas) {
     if (!moved) {
       if (Math.hypot(e.clientX - screen.x, e.clientY - screen.y) < 5) return;
       canvas.cancelLongPress();
-      const movers = new Set(movableItemsForSelection());
-      for (const n of board.nodes) {
-        if (n.axisBinding && state.selected.has(n.axisBinding.axisId) && !isEffectivelyLocked(n)) movers.add(n);
+      const movers = new Set(branch ? movableBranch(item.id) : movableItemsForSelection());
+      if (!branch) {
+        for (const n of board.nodes) {
+          if (n.axisBinding && state.selected.has(n.axisBinding.axisId) && !isEffectivelyLocked(n)) movers.add(n);
+        }
       }
       origins = new Map([...movers].map((entry) => [entry, { x: entry.x, y: entry.y }]));
       ids = new Set([...movers].map((entry) => entry.id));
@@ -87,13 +91,13 @@ export function selectAndDrag(event, item, canvas) {
       return;
     }
     place(0, 0);
-    snapshot("Move selection");
+    snapshot(branch ? "Move branch" : "Move selection");
     place(delta.dx, delta.dy);
     for (const node of nodes) {
       const axis = board.axes.find(axis => axis.id === node.axisBinding?.axisId);
       if (axis?.mode === "date" && !ids.has(axis.id)) moveDatedNode(node, axis, { x: delta.dx, y: delta.dy }, board.nodes);
     }
-    if (isNode && !item.axisBinding?.laneId && state.selected.size === 1 && board.settings.axisSnap !== false && (delta.dx || delta.dy)) {
+    if (!branch && isNode && !item.axisBinding?.laneId && state.selected.size === 1 && board.settings.axisSnap !== false && (delta.dx || delta.dy)) {
       const target = findAxisAttachment(item, 28 / board.viewport.zoom);
       if (target) attachNodeToAxis(item, target.axis, target.value, true);
     }

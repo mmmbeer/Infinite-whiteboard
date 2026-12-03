@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/canvas.css" />
   <link rel="stylesheet" href="../css/ui.css" />
+  <link rel="stylesheet" href="../css/appearance.css" />
 </head>
 <body>
   <main id="app" aria-label="Infinite Whiteboard application">
@@ -70,11 +71,7 @@
         </div>
       </div>
       <div id="path-tools" role="group" aria-label="Selected path" hidden>
-        <button type="button" data-path-color="#cbd2d0" style="--swatch:#cbd2d0" title="Silver path" aria-label="Silver path"></button>
-        <button type="button" data-path-color="#ff715b" style="--swatch:#ff715b" title="Coral path" aria-label="Coral path"></button>
-        <button type="button" data-path-color="#91b5ff" style="--swatch:#91b5ff" title="Blue path" aria-label="Blue path"></button>
-        <button type="button" data-path-color="#a4cf9e" style="--swatch:#a4cf9e" title="Green path" aria-label="Green path"></button>
-        <input type="color" data-path-field="color" aria-label="Custom path color" title="Custom path color">
+        <div data-path-picker></div>
         <select data-path-field="style" aria-label="Path pattern">
           <option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="dash-dot">Dash-dot</option><option value="long-dash">Long dash</option>
         </select>
@@ -101,6 +98,25 @@
     <div id="modal-root"></div>
     <div id="toast-root" class="toast-root" aria-live="polite"></div>
   </main>
-  <script type="module" src="../js/app.js?v=28f08fc56e28"></script>
+  <script type="importmap">
+{
+  "imports": {
+    "../js/axes.js": "../js/axes.js?v=a856a4117577",
+    "../js/canvas.js": "../js/canvas.js?v=d1d8c9319aa0",
+    "../js/connections.js": "../js/connections.js?v=c649406079e7",
+    "../js/groups.js": "../js/groups.js?v=3bcd7467b491",
+    "../js/inspector.js": "../js/inspector.js?v=b22b4672ae80",
+    "../js/item-drag.js": "../js/item-drag.js?v=034944ce886e",
+    "../js/nodes.js": "../js/nodes.js?v=2633553598d6",
+    "../js/path-editing.js": "../js/path-editing.js?v=21b7713909ab",
+    "../js/path-geometry.js": "../js/path-geometry.js?v=1fa8cb14e27a",
+    "../js/screenshot.js": "../js/screenshot.js?v=d5aa3c6004e0",
+    "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
+    "../js/state.js": "../js/state.js?v=8c7c4b328189",
+    "../js/utils.js": "../js/utils.js?v=20878d8148bf"
+  }
+}
+  </script>
+  <script type="module" src="../js/app.js?v=e494786a05e8"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import { orthogonalPoints, middleOfPolyline } from "./orthogonal.js";
 import { clamp } from "./utils.js";
 
 export const linePatterns = {
@@ -44,8 +45,15 @@ export function controlPoints(start, end) {
   return [start, end].map((point) => ({ x: point.x + point.normal.x * distance, y: point.y + point.normal.y * distance }));
 }
 
-export function pathData(start, end, type) {
-  if (type === "straight") return `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
+export function pathGeometry(start, end, type, sourceBox, targetBox) {
+  const move = `M ${start.x} ${start.y}`;
+  const midpoint = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+  if (type === "orthogonal") {
+    const points = orthogonalPoints(start, end, sourceBox, targetBox);
+    return { d: move + points.slice(1).map(p => ` L ${p.x} ${p.y}`).join(""),
+      midpoint: middleOfPolyline(points), first: points[1] || end, last: points.at(-2) || start };
+  }
+  if (type === "straight") return { d: `${move} L ${end.x} ${end.y}`, midpoint, first: end, last: start };
   const [a, b] = controlPoints(start, end);
-  return `M ${start.x} ${start.y} C ${a.x} ${a.y}, ${b.x} ${b.y}, ${end.x} ${end.y}`;
+  return { d: `${move} C ${a.x} ${a.y}, ${b.x} ${b.y}, ${end.x} ${end.y}`, midpoint, first: a, last: b };
 }

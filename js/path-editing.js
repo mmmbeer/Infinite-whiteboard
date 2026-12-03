@@ -1,3 +1,6 @@
+import { visualBounds } from "./groups.js";
+import { paletteFor } from "./appearance.js";
+import { bindColorPicker, colorPicker, syncSwatches } from "./color-picker.js";
 import { getNode, state, snapshot, commit } from "./state.js";
 import { getGroup, isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 import { anchorPoint, nearestPort } from "./path-geometry.js";
@@ -29,10 +32,8 @@ export class PathEditing {
         if (event.detail === 0) this.bar.querySelector("[data-path-properties]").click();
       });
     }
-    this.bar.addEventListener("click", (event) => {
-      const color = event.target.closest("[data-path-color]")?.dataset.pathColor;
-      if (color) this.style("color", color);
-    });
+    this.pickerHost = this.bar.querySelector("[data-path-picker]");
+    bindColorPicker(this.pickerHost);
     this.bar.addEventListener("change", (event) => {
       const field = event.target.dataset.pathField;
       if (field) this.style(field, event.target.value);
@@ -68,10 +69,11 @@ export class PathEditing {
     }
     if (!editable) return;
     this.bar.querySelector('[data-path-field="style"]').value = edge.style || "solid";
-    this.bar.querySelector('[data-path-field="color"]').value = edge.color || "#cbd2d0";
-    for (const swatch of this.bar.querySelectorAll("[data-path-color]")) {
-      swatch.setAttribute("aria-pressed", String(swatch.dataset.pathColor === edge.color));
+    const settings = state.board.settings;
+    if (this.pickerHost.firstElementChild?.dataset.palette !== paletteFor(settings).id) {
+      this.pickerHost.innerHTML = colorPicker(settings, edge.color, "color", "Path color", true);
     }
+    syncSwatches(this.pickerHost.firstElementChild, edge.color || "#cbd2d0");
   }
 
   dropTarget(event, fixedId, world) {
@@ -123,7 +125,9 @@ export class PathEditing {
       snap = this.dropTarget(e, fixedId, world);
       canvas.setConnectionSnap(snap);
       const moving = snap?.point || { ...world, normal: { x: -fixed.normal.x, y: -fixed.normal.y } };
+      const fixedBox = visualBounds(getNode(fixedId)), movingBox = snap && visualBounds(getNode(snap.nodeId));
       canvas.preview = {
+        sourceBox: end === "to" ? fixedBox : movingBox, targetBox: end === "to" ? movingBox : fixedBox,
         start: end === "to" ? fixed : moving, end: end === "to" ? moving : fixed,
         edgeId: edge?.id, type: edge?.connectionType === "inherit" ? null : edge?.connectionType,
       };

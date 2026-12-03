@@ -1,4 +1,7 @@
+import { nodeStyles, pathTypes } from "./appearance.js";
+import { bindColorPicker, colorPicker } from "./color-picker.js";
 import { tool } from "./icons.js";
+import { canCleanChildren, cleanChildren } from "./clean-children.js";
 import { activeSkill, arrangeTree, togglePrerequisites } from "./skill-tree.js";
 import { bindTimelineControls, eventFields, timelineFields } from "./timeline-controls.js";
 import { initializeTimeline } from "./timeline.js";
@@ -20,6 +23,7 @@ function findSelected() {
 }
 
 function field(label, key, value, multiline = false, type = "text") {
+  if (type === "color") return `<div class="field"><span>${label}</span>${colorPicker(state.board.settings, value, key, label)}</div>`;
   const text = escapeHtml(type === "number" && Number.isFinite(value) ? Number(value.toFixed(2)) : value ?? "");
   const control = multiline ? `<textarea data-field="${key}" rows="2">${text}</textarea>`
     : `<input type="${type}" data-field="${key}" value="${text}">`;
@@ -62,10 +66,10 @@ function nodeInspector(node) {
   const binding = axes.length > 1 || axis ? section(row(selectField("Attach to axis", "axisId", axes, axis?.id), axis?.mode === "date" ? "" : axisValue),
     axis?.mode === "date" ? axisValue : axis ? `<label class="check-field"><input type="checkbox" data-axis-snap ${node.axisBinding.snap !== false ? "checked" : ""}> Keep snapped to axis</label>` : "") : "";
   return inspectorHead(`${node.type} card`, isEffectivelyLocked(node)) +
-    section(toolsRow("Organize", groupTool() + tool("Network", "Arrange as tree", "data-tree") +
+    section(toolsRow("Organize", groupTool() + tool("Rows3", "Clean up children", `data-clean-children ${canCleanChildren(node.id) ? "" : "disabled"}`) + tool("Network", "Arrange as tree", "data-tree") +
       tool("GitPullRequest", trace ? "Clear prerequisites" : "Highlight prerequisites", `data-trace aria-pressed="${trace}"`))) +
     section(field("Title", "title", node.title), content, field("Description", "description", node.description, true)) +
-    section(size(node), row(selectField("Frame", "groupId", frameOptions(), node.groupId), color(node)), metadata(node)) + binding;
+    section(size(node), row(selectField("Frame", "groupId", frameOptions(), node.groupId), selectField("Node style", "nodeStyle", [["inherit","Board default"], ...nodeStyles], node.nodeStyle || "inherit")), color(node), metadata(node)) + binding;
 }
 
 function groupInspector(group) {
@@ -75,7 +79,7 @@ function groupInspector(group) {
     section(toolsRow("Frame", groupTool() + ungroupTool() + tool(group.collapsed ? "ChevronsUpDown" : "ChevronsDownUp",
       group.collapsed ? "Expand frame" : "Collapse frame", "data-group-collapse"))) +
     section(field("Title", "title", group.title), field("Description", "description", group.description, true)) +
-    section(row(selectField("Parent frame", "parentId", parents, group.parentId), color(group)), size(group),
+    section(selectField("Parent frame", "parentId", parents, group.parentId), color(group), size(group),
       `<label class="check-field"><input type="checkbox" data-group-fixed ${group.manualSize ? "checked" : ""}> Fixed frame size</label>`, metadata(group));
 }
 
@@ -86,7 +90,7 @@ function axisInspector(axis) {
   return inspectorHead("Axis", isEffectivelyLocked(axis)) +
     section(field("Label", "label", axis.label), row(selectField("Orientation", "orientation", [["x", "Horizontal"], ["y", "Vertical"]], axis.orientation),
       selectField("Scale", "mode", [["eras", "Eras / stages"], ["number", "Numeric values"], ["date", "Calendar dates"]], axis.mode)),
-      row(field("Length", "length", axis.length, false, "number"), color(axis))) + section(scaleFields);
+      field("Length", "length", axis.length, false, "number"), color(axis)) + section(scaleFields);
 }
 
 function endpointFields(edge, end, label) {
@@ -101,9 +105,9 @@ function endpointFields(edge, end, label) {
 
 function edgeInspector(edge) {
   return inspectorHead("Connection", edge.locked, { edge: true, duplicate: false }) +
-    section(field("Label", "label", edge.label), row(selectField("Line style", "style", [["solid","Solid"],["dashed","Dashed"],["dotted","Dotted"],["dash-dot","Dash-dot"],["long-dash","Long dash"]], edge.style), color(edge)),
+    section(field("Label", "label", edge.label), selectField("Line style", "style", [["solid","Solid"],["dashed","Dashed"],["dotted","Dotted"],["dash-dot","Dash-dot"],["long-dash","Long dash"]], edge.style), color(edge),
       row(selectField("Direction", "direction", [["none","No arrows"],["forward","Forward"],["backward","Backward"],["both","Both directions"]], edge.direction),
-        selectField("Path", "connectionType", [["inherit","Board default"],["curved","Curved"],["straight","Straight"]], edge.connectionType))) +
+        selectField("Path", "connectionType", [["inherit","Board default"], ...pathTypes], edge.connectionType))) +
     section(endpointFields(edge, "from", "Source"), endpointFields(edge, "to", "Destination")) + section(metadata(edge));
 }
 
@@ -130,8 +134,8 @@ function bulkInspector(items) {
     section(arrangeTools(count), `<div class="organization-tools">${toolsRow("Stack", toolSet("order", orderTools))}
       ${nodes.length || frames.length ? toolsRow("Frame", groupTool() + (frames.length ? ungroupTool() : "")) : ""}</div>`) +
     section(row(field("Set category", "bulkCategory", ""), field("Add tags", "bulkTags", "")),
-      nodes.length ? row(selectField("Move cards to frame", "bulkGroup", [["__keep","Current frames"], ...frameOptions()], "__keep"),
-        field("Card color", "bulkColor", nodes[0].color, false, "color")) : "");
+      nodes.length ? selectField("Move cards to frame", "bulkGroup", [["__keep","Current frames"], ...frameOptions()], "__keep") : "",
+      nodes.length ? field("Card color", "bulkColor", nodes[0].color, false, "color") : "");
 }
 
 function bindItemFields(root, item, kind, onChange, rerender) {
@@ -153,9 +157,9 @@ function bindItemFields(root, item, kind, onChange, rerender) {
       return;
     }
     const eventName = control.tagName === "SELECT" || control.type === "color" ? "change" : "input"; let editing = false;
-    control.addEventListener("focus", () => { if (!editing) snapshot("Before inspector edit"); editing = true; }); control.addEventListener("blur", () => { editing = false; });
+    control.addEventListener("focus", () => { if (control.type === "color") return; if (!editing) snapshot("Before inspector edit"); editing = true; }); control.addEventListener("blur", () => { editing = false; });
     control.addEventListener(eventName, () => {
-      if (!editing) { snapshot("Before inspector edit"); editing = true; }
+      if (!editing) { snapshot("Before inspector edit"); editing = control.type !== "color"; }
       const key = control.dataset.field; let value = control.value;
       if (["w", "h", "length"].includes(key)) value = Math.max(40, Number(value) || 40);
       if (["min", "max", "step"].includes(key)) value = Number(value) || 0;
@@ -190,6 +194,7 @@ function bindBulk(root, items, onChange) {
     if (!key || (!value && key === "bulkTags") || value === "__keep") return;
     snapshot("Edit selection properties");
     for (const item of items) {
+      if (isEffectivelyLocked(item)) continue;
       if (key === "bulkCategory") item.category = value;
       if (key === "bulkTags") item.tags = [...new Set([...(item.tags || []), ...csvList(value)])];
       if (state.board.nodes.includes(item)) {
@@ -220,6 +225,7 @@ export function renderInspector(root, onChange, actions) {
   content.className = "property-sheet";
   content.innerHTML = bulk ? bulkInspector(items) : edge ? edgeInspector(edge) : kind === "node" ? nodeInspector(item) : kind === "group" ? groupInspector(item) : axisInspector(item);
   root.replaceChildren(content);
+  bindColorPicker(content);
   const bind = (selector, action) => content.querySelector(selector)?.addEventListener("click", action);
   bind("[data-frame-selection]", () => { actions.group(); rerender(); });
   bind("[data-unframe-selection]", () => { actions.ungroup(); rerender(); });
@@ -242,7 +248,7 @@ export function renderInspector(root, onChange, actions) {
     onChange(); rerender();
   });
   if (bulk) { bindBulk(content, items, onChange); return; }
-  if (isEffectivelyLocked(item)) root.querySelectorAll("[data-edit-markdown],[data-tree],[data-frame-selection],[data-unframe-selection],[data-field],[data-axis-snap],[data-group-fixed],[data-group-collapse],[data-date],[data-event-lane],[data-lane-name],[data-add-lane],[data-remove-lane],[data-add-dated]").forEach((control) => { control.disabled = true; });
+  if (isEffectivelyLocked(item)) root.querySelectorAll("[data-edit-markdown],[data-clean-children],[data-tree],[data-frame-selection],[data-unframe-selection],[data-swatch],[data-field],[data-axis-snap],[data-group-fixed],[data-group-collapse],[data-date],[data-event-lane],[data-lane-name],[data-add-lane],[data-remove-lane],[data-add-dated]").forEach((control) => { control.disabled = true; });
   if (kind === "node" && item.axisBinding?.endDate && item.axisBinding.laneId) {
     const axis = state.board.axes.find(a => a.id === item.axisBinding.axisId);
     const along = axis?.orientation === "x" ? "w" : "h";
@@ -251,6 +257,7 @@ export function renderInspector(root, onChange, actions) {
     control.title = "The start and end dates set this dimension.";
   }
   bindItemFields(root, item, kind, onChange, rerender);
+  bind("[data-clean-children]", () => { cleanChildren(item.id); onChange(); });
   root.querySelector("[data-tree]")?.addEventListener("click", () => { arrangeTree(); onChange(); });
   root.querySelector("[data-trace]")?.addEventListener("click", () => { togglePrerequisites(item.id); onChange(); rerender(); });
   bindTimelineControls(root, item, kind, onChange, rerender);

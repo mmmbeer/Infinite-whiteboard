@@ -5,7 +5,8 @@ import { boundsOf, downloadBlob, safeName } from "./utils.js";
 import { isEffectivelyHidden } from "./item-tree.js";
 import { timelineBounds, laneLayout } from "./timeline.js";
 import { axisTicks } from "./axes.js";
-import { anchorPoint, controlPoints, linePatterns } from "./path-geometry.js";
+import { effectiveNodeStyle, effectivePathType } from "./appearance.js";
+import { anchorPoint, pathGeometry, linePatterns } from "./path-geometry.js";
 
 function wrapText(context, text, x, y, maxWidth, lineHeight, maxLines = 12) {
   const words = String(text || "").replace(/[#*_`>-]/g, " ").split(/\s+/);
@@ -63,28 +64,79 @@ function drawEdges(ctx) {
     const start = anchorPoint(from, edge.fromAnchor, edge.fromOffset);
     const end = anchorPoint(to, edge.toAnchor, edge.toOffset);
     const { x: sx, y: sy } = start; const { x: ex, y: ey } = end;
-    const [a, b] = controlPoints(start, end); const color = edge.color || "#cbd2d0";
+    const type = effectivePathType(edge, state.board.settings);
+    const { d, first, last, midpoint } = pathGeometry(start, end, type, type === "orthogonal" && visualBounds(from), type === "orthogonal" && visualBounds(to));
+    const color = edge.color || "#cbd2d0";
     ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2;
     ctx.setLineDash(linePatterns[edge.style] || []);
     if (edge.style === "dotted") ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(sx, sy); const type = edge.connectionType && edge.connectionType !== "inherit" ? edge.connectionType : state.board.settings?.connectionType;
-    if (type === "straight") ctx.lineTo(ex, ey); else ctx.bezierCurveTo(a.x, a.y, b.x, b.y, ex, ey); ctx.stroke(); ctx.restore();
-    if (["forward", "both"].includes(edge.direction)) drawArrow(ctx, [ex, ey], type === "straight" ? [sx, sy] : [b.x, b.y], color);
-    if (["backward", "both"].includes(edge.direction)) drawArrow(ctx, [sx, sy], type === "straight" ? [ex, ey] : [a.x, a.y], color);
-    if (edge.label) { ctx.save(); ctx.fillStyle = "#fffdfd"; ctx.font = "12px system-ui"; ctx.fillText(edge.label, (sx + ex) / 2, (sy + ey) / 2 - 7); ctx.restore(); }
+    ctx.stroke(new Path2D(d)); ctx.restore();
+    if (["forward", "both"].includes(edge.direction)) drawArrow(ctx, [ex, ey], [last.x, last.y], color);
+    if (["backward", "both"].includes(edge.direction)) drawArrow(ctx, [sx, sy], [first.x, first.y], color);
+    if (edge.label) { ctx.save(); ctx.fillStyle = "#fffdfd"; ctx.font = "12px system-ui"; ctx.fillText(edge.label, midpoint.x, midpoint.y - 7); ctx.restore(); }
   });
 }
 
 async function drawNodes(ctx) {
-  for (const node of state.board.nodes.filter((item) => !isEffectivelyHidden(item))) {
-    ctx.save(); const center = { x: node.x + node.w / 2, y: node.y + node.h / 2 }; ctx.translate(center.x, center.y); ctx.rotate((node.rotation || 0) * Math.PI / 180); ctx.translate(-center.x, -center.y); ctx.fillStyle = "#343c38"; ctx.strokeStyle = "#505b56"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(node.x, node.y, node.w, node.h, 3); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(node.x, node.y + 32); ctx.lineTo(node.x + node.w, node.y + 32); ctx.strokeStyle = "#505b56"; ctx.stroke(); ctx.fillStyle = "#ff715b"; ctx.font = "800 10px system-ui"; ctx.fillText(node.type.toUpperCase(), node.x + 10, node.y + 20); ctx.fillStyle = "#eef1f0"; ctx.font = "650 12px system-ui"; ctx.fillText(node.title.slice(0, 34), node.x + 68, node.y + 20);
-    if (node.axisBinding?.laneId) {
-      ctx.font = "11px system-ui"; ctx.fillText([node.axisBinding.value, node.axisBinding.endDate].filter(Boolean).join(" / "), node.x, node.y - 3);
+  // Read the same card colors and dimensions used by the canvas, including offscreen cards.
+  const probe = document.createElement("article");
+  probe.className = "board-node";
+  probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none";
+  probe.innerHTML = '<header class="node-bar"><span class="node-kind"></span><span class="node-title"></span></header><div class="node-body"><div class="node-text"></div></div>';
+  document.body.append(probe);
+  try {
+    for (const node of state.board.nodes) {
+      if (isEffectivelyHidden(node)) continue;
+      const { x, y, w, h } = node;
+      const style = effectiveNodeStyle(node, state.board.settings);
+      probe.dataset.style = style;
+      probe.style.setProperty("--node-color", node.color || "#ff715b");
+      const card = getComputedStyle(probe), bar = getComputedStyle(probe.firstElementChild);
+      const frameless = style === "frameless";
+      const header = frameless ? 0 : Math.min(h, parseFloat(bar.height));
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.rotate((node.rotation || 0) * Math.PI / 180);
+      ctx.translate(-w / 2, -h / 2);
+      if (node.axisBinding?.laneId) {
+        ctx.font = "11px system-ui"; ctx.fillStyle = "#eef1f0";
+        ctx.fillText([node.axisBinding.value, node.axisBinding.endDate].filter(Boolean).join(" / "), 0, -3);
+      }
+      ctx.beginPath(); ctx.roundRect(0, 0, w, h, parseFloat(card.borderRadius) || 0); ctx.clip();
+      if (!frameless) {
+        ctx.fillStyle = card.backgroundColor; ctx.fill();
+        ctx.fillStyle = bar.backgroundColor; ctx.fillRect(0, 0, w, header);
+        ctx.strokeStyle = card.borderTopColor; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = bar.borderBottomColor; ctx.fillRect(0, header - parseFloat(bar.borderBottomWidth), w, parseFloat(bar.borderBottomWidth));
+        if (style === "classic" || style === "rail") {
+          ctx.fillStyle = node.color; ctx.fillRect(0, 0, style === "rail" ? 5 : 20, style === "rail" ? h : 2);
+        }
+        ctx.fillStyle = getComputedStyle(probe.querySelector(".node-kind")).color; ctx.font = "700 9px monospace";
+        ctx.fillText(node.type.toUpperCase(), 9, header / 2 + 4);
+        const titleX = 18 + ctx.measureText(node.type.toUpperCase()).width;
+        ctx.fillStyle = getComputedStyle(probe.querySelector(".node-title")).color; ctx.font = "650 11px system-ui";
+        ctx.fillText(node.title || "", titleX, header / 2 + 4, Math.max(1, w - titleX - 6));
+        if (style === "index") {
+          ctx.fillStyle = "#b7cbdd26";
+          for (let line = header + 18; line < h; line += 19) ctx.fillRect(0, line, w, 1);
+        }
+      }
+      if (node.type === "image" && h > header) {
+        const image = await loadAssetImage(node.assetId);
+        if (image) {
+          const scale = (frameless ? Math.min : Math.max)(w / image.width, (h - header) / image.height);
+          const width = image.width * scale, height = image.height * scale;
+          ctx.beginPath(); ctx.rect(0, header, w, h - header); ctx.clip();
+          ctx.drawImage(image, (w - width) / 2, header + (h - header - height) / 2, width, height);
+          image.close?.();
+        }
+      } else {
+        ctx.fillStyle = getComputedStyle(probe.querySelector(".node-text")).color;
+        ctx.font = "12px system-ui"; wrapText(ctx, node.content, 11, header + 21, w - 22, 19, Math.ceil((h - header) / 19));
+      }
+      ctx.restore();
     }
-    if (node.type === "image" && node.h > 32) { const image = await loadAssetImage(node.assetId); if (image) { const available = node.h - 32; const ratio = Math.max(node.w / image.width, available / image.height); const sw = node.w / ratio; const sh = available / ratio; const sx = (image.width - sw) / 2; const sy = (image.height - sh) / 2; ctx.drawImage(image, sx, sy, sw, sh, node.x, node.y + 32, node.w, available); image.close?.(); } }
-    else { ctx.fillStyle = "#fffdfd"; ctx.font = "13px system-ui"; wrapText(ctx, node.content, node.x + 13, node.y + 54, node.w - 26, 19, Math.floor((node.h - 48) / 19)); }
-    ctx.restore();
-  }
+  } finally { probe.remove(); }
 }
 
 export async function renderRegion(region, options = {}) {
