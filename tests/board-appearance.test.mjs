@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { installBrowserStorage } from "./idb-stub.mjs";
 import { emptyBoard, loadBoard, newNode, normalizeBoard, state, undo, redo, historyEntries } from "../js/state.js";
-import { effectiveNodeStyle, effectivePathType, nodeStyles, palettes } from "../js/appearance.js";
+import { effectiveNodeStyle, effectivePathType, frameAppearance, frameStyles, nodeStyles, palettes } from "../js/appearance.js";
 import { anchorPoint } from "../js/path-geometry.js";
 import { orthogonalPoints } from "../js/orthogonal.js";
 import { cleanChildren } from "../js/clean-children.js";
@@ -12,6 +12,20 @@ import { rectsIntersect } from "../js/utils.js";
 
 installBrowserStorage();
 await loadBoard();
+
+test("frame styles retain legacy outlines and survive nesting and normalization", () => {
+  const board = normalizeBoard({ groups: [
+    {id: "parent"}, {id: "child", parentId: "parent", frameStyle: "unknown"},
+    ...frameStyles.map(([id]) => ({id, parentId: "parent", frameStyle: id})),
+  ] });
+  assert.equal(frameAppearance(board.groups[0]).line, "dashed");
+  assert.equal(board.groups[1].frameStyle, "classic");
+  assert.equal(frameAppearance(board.groups[1]).line, "dotted");
+  for (const group of board.groups.slice(2)) {
+    assert.equal(group.frameStyle, group.id);
+    assert.equal(frameAppearance(group).id, group.id);
+  }
+});
 
 test("old boards inherit board defaults and custom colors survive normalization", () => {
   assert.equal(palettes.length, 20);

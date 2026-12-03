@@ -30,6 +30,23 @@ export const nodeStyles = [
   ["classic", "Classic card"], ["outline", "Outline"], ["rail", "Side stripe"], ["banner", "Color header"],
   ["note", "Sticky note"], ["index", "Ruled index card"], ["rounded", "Rounded panel"], ["frameless", "Frameless"],
 ];
+const classicFrame = { id: "classic", label: "Classic", line: "dashed", width: 1, radius: 0, tint: 5 };
+const nestedClassicFrame = { ...classicFrame, line: "dotted", tint: 8 };
+const framePresets = [
+  classicFrame,
+  { id: "outline", label: "Solid outline", line: "solid", width: 2, radius: 0, tint: 0 },
+  { id: "rounded", label: "Rounded panel", line: "solid", width: 2, radius: 16, tint: 10 },
+  { id: "double", label: "Double border", line: "double", width: 4, radius: 0, tint: 0 },
+  { id: "wash", label: "Color wash", line: "none", width: 0, radius: 0, tint: 18 },
+  { id: "label", label: "Label only", line: "none", width: 0, radius: 0, tint: 0 },
+];
+export const frameStyles = framePresets.map(({ id, label }) => [id, label]);
+
+export function frameAppearance(group) {
+  const preset = framePresets.find(style => style.id === group.frameStyle) || classicFrame;
+  return preset === classicFrame && group.parentId ? nestedClassicFrame : preset;
+}
+
 export const pathTypes = [["curved", "Curved"], ["orthogonal", "Right angle"], ["straight", "Straight"]];
 
 export function effectiveNodeStyle(node, settings) {

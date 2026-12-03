@@ -1,7 +1,7 @@
 import { assetDb, boardDb, historyDb } from "./database.js";
 import { initializeTimeline, reflowTimelines } from "./timeline.js";
 import { initialRuler, normalizeRuler } from "./ruler-scale.js";
-import { paletteFor, pathTypes, nodeStyles } from "./appearance.js";
+import { frameAppearance, paletteFor, pathTypes, nodeStyles } from "./appearance.js";
 import { uid } from "./utils.js";
 
 const listeners = new Set();
@@ -66,6 +66,7 @@ export function normalizeBoard(board) {
     if (node.axisBinding && typeof node.axisBinding !== "object") node.axisBinding = null;
   });
   normalized.groups.forEach((group) => {
+    group.frameStyle = frameAppearance(group).id;
     if (!Number.isFinite(group.rotation)) group.rotation = 0;
     if (!Number.isFinite(group.padding) || group.padding < 0) group.padding = 34;
     group.parentId ||= null; group.locked = Boolean(group.locked); group.hidden = Boolean(group.hidden);

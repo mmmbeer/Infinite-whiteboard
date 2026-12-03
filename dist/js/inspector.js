@@ -1,4 +1,4 @@
-import { nodeStyles, pathTypes } from "./appearance.js";
+import { frameAppearance, frameStyles, nodeStyles, pathTypes } from "./appearance.js";
 import { bindColorPicker, colorPicker } from "./color-picker.js";
 import { tool } from "./icons.js";
 import { canCleanChildren, cleanChildren } from "./clean-children.js";
@@ -90,7 +90,8 @@ function groupInspector(group) {
     section(toolsRow("Frame", groupTool() + ungroupTool() + tool(group.collapsed ? "ChevronsUpDown" : "ChevronsDownUp",
       group.collapsed ? "Expand frame" : "Collapse frame", "data-group-collapse"))) +
     section(field("Title", "title", group.title), field("Description", "description", group.description, true)) +
-    section(selectField("Parent frame", "parentId", parents, group.parentId), color(group), size(group),
+    section(row(selectField("Frame style", "frameStyle", frameStyles, frameAppearance(group).id),
+      selectField("Parent frame", "parentId", parents, group.parentId)), color(group), size(group),
       `<label class="check-field"><input type="checkbox" data-group-fixed ${group.manualSize ? "checked" : ""}> Fixed frame size</label>`, metadata(group));
 }
 
@@ -171,10 +172,12 @@ function bindItemFields(root, item, kind, onChange, rerender) {
       });
       return;
     }
-    const eventName = control.tagName === "SELECT" || control.type === "color" ? "change" : "input"; let editing = false;
-    control.addEventListener("focus", () => { if (control.type === "color") return; if (!editing) snapshot("Before inspector edit"); editing = true; }); control.addEventListener("blur", () => { editing = false; });
-    control.addEventListener(eventName, () => {
-      if (!editing) { snapshot("Before inspector edit"); editing = control.type !== "color"; }
+    const discrete = control.tagName === "SELECT" || control.type === "color";
+    let editing = false;
+    control.addEventListener("blur", () => { editing = false; });
+    control.addEventListener(discrete ? "change" : "input", () => {
+      if (!editing) snapshot("Before inspector edit");
+      editing = !discrete;
       const key = control.dataset.field; let value = control.value;
       if (["w", "h", "length"].includes(key)) value = Math.max(40, Number(value) || 40);
       if (["min", "max", "step"].includes(key)) value = Number(value) || 0;

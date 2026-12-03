@@ -40,12 +40,27 @@
 .edge-label { fill: var(--ink); font-family: "Segoe UI Variable Display", Inter, sans-serif; font-size: 11px; font-weight: 620; paint-order: stroke; stroke: var(--canvas); stroke-width: 5px; stroke-linejoin: round; }
 @keyframes connection-flow { to { stroke-dashoffset: -12; } }
 
-.group-box { position: absolute; border: 1px dashed color-mix(in srgb, var(--group-color) 62%, white); background: color-mix(in srgb, var(--group-color) 5%, transparent); pointer-events: auto; }
-.group-box.nested { border-style: dotted; background: color-mix(in srgb, var(--group-color) 8%, transparent); }
+.group-box {
+  position: absolute;
+  pointer-events: auto;
+  border: 1px solid transparent;
+  border-radius: var(--frame-radius);
+  --frame-ink: color-mix(in srgb, var(--group-color) 62%, white);
+}
+.group-box::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border: var(--frame-width) var(--frame-line) var(--frame-ink);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--group-color) var(--frame-tint), transparent);
+}
 .group-box.locked { pointer-events: none; opacity: .78; }
 .group-box.locked .group-heading, .group-box.locked .group-collapse { pointer-events: auto; }
-.group-box.collapsed { border-bottom-style: solid; background: transparent; }
-.group-box.selected { border-style: solid; box-shadow: 0 0 0 1px var(--accent), inset 0 0 24px rgba(255, 113, 91, .04); }
+.group-box.collapsed::before { background: none; border: 0; border-top: 1px solid var(--frame-ink); border-radius: 0; }
+.group-box.collapsed[data-frame-style="label"]::before { border: 0; }
+.group-box.selected { outline: 1px solid var(--accent); outline-offset: 2px; }
 .group-heading { position: absolute; left: 0; top: -23px; display: flex; align-items: center; gap: 5px; min-height: 20px; padding: 0 5px 0 2px; border-left: 2px solid var(--group-color); color: color-mix(in srgb, var(--group-color) 48%, white); background: rgba(32, 38, 35, .88); font-size: 10px; font-weight: 760; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .group-dot { width: 5px; height: 5px; background: var(--group-color); }
 .group-heading i { color: var(--muted); font-size: 8px; font-style: normal; }
