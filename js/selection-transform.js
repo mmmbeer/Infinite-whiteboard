@@ -57,14 +57,14 @@ export class SelectionTransform {
     if (!this.cancel) this.paint(["select", "multi"].includes(state.tool) ? transformSelection()?.box : null);
   }
 
-  start(event, handle) {
-    const selection = transformSelection();
+  start(event, handle, card = null) {
+    const selection = card ? { items: new Set([card]), box: geometry(card) } : transformSelection();
     if (!selection || this.cancel) return;
     event.preventDefault();
     event.stopPropagation();
     const { items, box } = selection;
     const canvas = this.canvas, board = state.board;
-    const nodes = board.nodes.filter(n => items.has(n));
+    const nodes = card ? [card] : board.nodes.filter(n => items.has(n));
     const frames = board.groups.filter(g => items.has(g));
     const origins = new Map([...items].map(item => [item, geometry(item)]));
     const paddings = new Map(frames.map(g => [g, g.padding ?? 34]));
@@ -87,6 +87,7 @@ export class SelectionTransform {
     let moved = false, scale = 1, degrees = 0;
 
     const apply = () => {
+      if (card) { card.rotation = box.rotation + degrees; return; }
       for (const [item, original] of origins) Object.assign(item, transformBox(original, pivot, scale, degrees));
       for (const [frame, padding] of paddings) frame.padding = padding * scale;
     };
@@ -98,14 +99,17 @@ export class SelectionTransform {
       const p = canvas.screenToWorld({ x: e.clientX, y: e.clientY });
       if (rotating) {
         degrees = (Math.atan2(p.y - pivot.y, p.x - pivot.x) - Math.atan2(dy, dx)) * 180 / Math.PI;
-        if (e.shiftKey) degrees = Math.round(degrees / 15) * 15;
+        if (card) {
+          const angle = box.rotation + degrees;
+          degrees = (e.shiftKey ? Math.round(angle / 15) * 15 : Math.round(angle * 10) / 10) - box.rotation;
+        } else if (e.shiftKey) degrees = Math.round(degrees / 15) * 15;
       } else {
         scale = Math.max(minScale, ((p.x - pivot.x) * dx + (p.y - pivot.y) * dy) / (dx * dx + dy * dy || 1));
       }
       apply();
       canvas.queueLiveNodes(nodes);
       for (const frame of frames) canvas.queueLiveItem(frame);
-      this.paint(transformBox(box, pivot, scale, degrees));
+      if (!card) this.paint(transformBox(box, pivot, scale, degrees));
     };
     const finish = save => {
       controller.abort();
@@ -122,6 +126,7 @@ export class SelectionTransform {
       }
       canvas.finishLiveTransform("transform");
     };
+    if (card) canvas.beginLiveTransform(nodes);
     this.cancel = () => finish(false);
     document.addEventListener("pointermove", update, options);
     document.addEventListener("pointerup", e => {
