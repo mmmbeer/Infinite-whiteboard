@@ -31,6 +31,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Bring cards forward or send them backward with the context menu or `[` and `]` shortcuts.
 - Lock or hide cards, frames, axes, and paths. Open **Layers** to find, unlock, or restore items that cannot be clicked on the canvas. Full board backups retain hidden items. Captures and visible-content exports omit them.
 - Frames are resizable sections. Use **Group card in frame** in the card inspector to choose a containing frame. The card moves with that frame and hides when it collapses. Choose **Ungrouped** to remove the card from its frame. Frames can contain other frames, switch between content-fit and fixed sizing, and collapse without deleting their nested content.
+- Select a frame by its title and use **Frame style** in the inspector to change its outline or fill. Each nested frame has its own style and color.
 - Choose **Navigate** to save named views or selection areas. Use **Sel** in the zoom controls or press `2` to zoom to the current selection.
 - Click or drag anywhere on the minimap to recenter the visible canvas.
 - Select a path to change its color and line pattern. Drag its round source handle or square destination handle to any position along a card edge. Corners and edge midpoints snap when you get close. Hold Ctrl or Cmd while dragging for a free position on the edge. Drop it on a different card to reconnect it. Open connection properties for precise endpoint positions, labels, arrows, and routing.

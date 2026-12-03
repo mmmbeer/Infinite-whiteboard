@@ -87,6 +87,40 @@ def check_card_fields(sheet):
     assert not errors, errors
 
 
+def check_frame_styles(page):
+    frame = page.locator('.group-box.selected')
+    selector = page.locator('#inspector').get_by_label('Frame style')
+    expect(selector).to_have_value('classic')
+    expected = {'classic': 'dashed', 'outline': 'solid', 'rounded': 'solid',
+                'double': 'double', 'wash': 'none', 'label': 'none'}
+    expect(selector.locator('option')).to_have_count(len(expected))
+    original = frame.bounding_box()
+    cards = positions(page)
+    previews = set()
+    for style, line in expected.items():
+        selector.select_option(style)
+        expect(frame).to_have_attribute('data-frame-style', style)
+        assert frame.evaluate("e => getComputedStyle(e, '::before').borderTopStyle") == line
+        assert frame.bounding_box() == original
+        previews.add(frame.evaluate("""async e => {
+          const {state} = await import('/js/state.js');
+          const {renderRegion} = await import('/js/screenshot.js');
+          const f = state.board.groups.find(g => g.id === e.dataset.id);
+          const image = await renderRegion({x:f.x-2,y:f.y-2,w:34,h:34}, {scale:2});
+          const hash = await crypto.subtle.digest('SHA-256', await image.arrayBuffer());
+          return Array.from(new Uint8Array(hash)).join(',');
+        }"""))
+    assert len(previews) == len(expected)
+    assert positions(page) == cards
+    page.locator('#undo-btn').click()
+    expect(selector).to_have_value('wash')
+    page.locator('#redo-btn').click()
+    expect(selector).to_have_value('label')
+    page.evaluate("async () => (await import('/js/state.js')).flushBoardSave()")
+    page.reload()
+    expect(page.locator('.group-box')).to_have_attribute('data-frame-style', 'label')
+
+
 def desktop(page, url):
     seed(page, url)
     root = page.locator('[data-id=n0].board-node')
@@ -171,6 +205,7 @@ def desktop(page, url):
     expect(root).to_have_css('height', '115px')
     sheet.get_by_role('button', name='Create frame around card').click()
     frame_id = page.locator('.group-box.selected').get_attribute('data-id')
+    check_frame_styles(page)
     other = page.locator('.board-node[data-id=n1]')
     other.locator('.node-title').click()
     expect(membership).to_have_value('')

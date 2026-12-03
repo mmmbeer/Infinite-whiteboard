@@ -1,11 +1,11 @@
 import { assetDb } from "./database.js";
-import { visualBounds } from "./groups.js";
+import { visibleGroups, visualBounds } from "./groups.js";
 import { state } from "./state.js";
 import { boundsOf, downloadBlob, safeName } from "./utils.js";
 import { isEffectivelyHidden } from "./item-tree.js";
 import { timelineBounds, laneLayout } from "./timeline.js";
 import { axisTicks } from "./axes.js";
-import { effectiveNodeStyle, effectivePathType } from "./appearance.js";
+import { effectiveNodeStyle, effectivePathType, frameAppearance } from "./appearance.js";
 import { anchorPoint, pathGeometry, linePatterns } from "./path-geometry.js";
 
 function wrapText(context, text, x, y, maxWidth, lineHeight, maxLines = 12) {
@@ -27,13 +27,46 @@ async function loadAssetImage(assetId) {
   const bitmap = await createImageBitmap(asset.blob).catch(() => null); return bitmap;
 }
 
+function drawFrameBody(ctx, group, style) {
+  const { w, h } = group;
+  if (group.collapsed) {
+    if (style.id !== "label") {
+      ctx.beginPath(); ctx.moveTo(0, .5); ctx.lineTo(w, .5); ctx.stroke();
+    }
+    return;
+  }
+  if (style.tint) {
+    ctx.beginPath(); ctx.roundRect(0, 0, w, h, style.radius);
+    ctx.save(); ctx.globalAlpha *= style.tint / 100; ctx.fill(); ctx.restore();
+  }
+  if (!style.width) return;
+  const double = style.line === "double";
+  ctx.lineWidth = double ? style.width / 3 : style.width;
+  if (style.line === "dashed") ctx.setLineDash([3, 3]);
+  if (style.line === "dotted") { ctx.setLineDash([0, 2]); ctx.lineCap = "round"; }
+  const half = ctx.lineWidth / 2;
+  for (const inset of double ? [half, style.width - half] : [half]) {
+    ctx.beginPath();
+    ctx.roundRect(inset, inset, Math.max(0, w - 2 * inset), Math.max(0, h - 2 * inset), Math.max(0, style.radius - inset));
+    ctx.stroke();
+  }
+}
+
 function drawGroups(ctx) {
-  state.board.groups.filter((group) => !isEffectivelyHidden(group)).forEach((group) => {
+  for (const group of visibleGroups()) {
     ctx.save();
-    const cx = group.x + group.w / 2, cy = group.y + (group.collapsed ? 1 : group.h) / 2;
-    ctx.translate(cx, cy); ctx.rotate((group.rotation || 0) * Math.PI / 180); ctx.translate(-cx, -cy);
-    ctx.strokeStyle = group.color; ctx.globalAlpha = .5; ctx.setLineDash([8, 7]); ctx.lineWidth = 1.5; ctx.strokeRect(group.x, group.y, group.w, group.collapsed ? 1 : group.h); ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.fillStyle = group.color; ctx.font = "700 13px system-ui"; ctx.fillText(`${group.collapsed ? "▸ " : ""}${group.title}`, group.x + 12, group.y - 10); ctx.restore();
-  });
+    const h = group.collapsed ? 1 : group.h;
+    ctx.translate(group.x + group.w / 2, group.y + h / 2);
+    ctx.rotate((group.rotation || 0) * Math.PI / 180);
+    ctx.translate(-group.w / 2, -h / 2);
+    const color = group.color || "#cbd2d0";
+    ctx.fillStyle = color;
+    ctx.strokeStyle = `color-mix(in srgb, ${color} 62%, white)`;
+    drawFrameBody(ctx, group, frameAppearance(group));
+    ctx.font = "700 13px system-ui";
+    ctx.fillText(`${group.collapsed ? "▸ " : ""}${group.title}`, 12, -10);
+    ctx.restore();
+  }
 }
 
 function drawAxes(ctx) {

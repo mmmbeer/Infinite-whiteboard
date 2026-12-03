@@ -1,6 +1,6 @@
 import { icon } from "./icons.js";
 import { rotate } from "./path-geometry.js";
-import { paletteFor } from "./appearance.js";
+import { frameAppearance, paletteFor } from "./appearance.js";
 import { state, commit, snapshot } from "./state.js";
 import { ancestorGroups, getGroup, groupContents, isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 import { toggleGroupCollapse } from "./item-actions.js";
@@ -21,19 +21,24 @@ export function createGroup(itemIds, title = "New frame", point = null) {
   const parentCandidates = [...nodes.map((node) => node.groupId), ...groups.map((group) => group.parentId)].filter(Boolean);
   const parentId = parentCandidates.length === nodes.length + groups.length && new Set(parentCandidates).size === 1 ? parentCandidates[0] : null;
   snapshot();
-  const group = { id: uid("group"), title, description: "", category: "", tags: [], color: paletteFor(state.board.settings).colors[(state.board.groups.length + 1) % 9], parentId, collapsed: false, locked: false, hidden: false, manualSize: !items.length, ...bounds };
+  const group = { id: uid("group"), title, frameStyle: "classic", description: "", category: "", tags: [], color: paletteFor(state.board.settings).colors[(state.board.groups.length + 1) % 9], parentId, collapsed: false, locked: false, hidden: false, manualSize: !items.length, ...bounds };
   state.board.groups.push(group);
   nodes.forEach((node) => { node.groupId = group.id; });
   groups.forEach((child) => { if (child.id !== group.id) child.parentId = group.id; });
   state.selected.clear(); state.selected.add(group.id); commit("groups", false); return group;
 }
 
+export function visibleGroups() {
+  return state.board.groups.filter(group => !isEffectivelyHidden(group))
+    .sort((a, b) => ancestorGroups(a.parentId).length - ancestorGroups(b.parentId).length);
+}
+
 export function renderGroups(layer) {
-  layer.innerHTML = state.board.groups.filter((group) => !isEffectivelyHidden(group)).sort((a, b) => ancestorGroups(a.parentId).length - ancestorGroups(b.parentId).length).map((group) => {
-    const depth = ancestorGroups(group.parentId).length;
-    const stateClasses = [state.selected.has(group.id) ? "selected" : "", group.collapsed ? "collapsed" : "", group.locked ? "locked" : "", depth ? "nested" : ""].filter(Boolean).join(" ");
+  layer.innerHTML = visibleGroups().map((group) => {
+    const style = frameAppearance(group);
+    const stateClasses = [state.selected.has(group.id) ? "selected" : "", group.collapsed ? "collapsed" : "", group.locked ? "locked" : ""].filter(Boolean).join(" ");
     const handles = ["nw", "ne", "se", "sw"].map((handle) => `<button class="group-resize-handle" data-group-resize="${handle}" aria-label="Resize frame from ${handle}"></button>`).join("");
-    return `<section class="group-box ${stateClasses}" data-id="${group.id}" style="left:${group.x}px;top:${group.y}px;width:${group.w}px;height:${group.collapsed ? 1 : group.h}px;transform:rotate(${group.rotation || 0}deg);--group-color:${group.color};--group-depth:${depth}"><header class="group-heading"><button class="group-collapse" data-group-collapse title="${group.collapsed ? "Expand" : "Collapse"} frame" aria-label="${group.collapsed ? "Expand" : "Collapse"} frame">${icon(group.collapsed ? "ChevronRight" : "ChevronDown")}</button><span class="group-dot"></span><span>${escapeHtml(group.title)}</span>${group.locked ? `<i title="Locked">▣</i>` : ""}</header>${handles}</section>`;
+    return `<section class="group-box ${stateClasses}" data-frame-style="${style.id}" data-id="${group.id}" style="left:${group.x}px;top:${group.y}px;width:${group.w}px;height:${group.collapsed ? 1 : group.h}px;transform:rotate(${group.rotation || 0}deg);--group-color:${group.color || "#cbd2d0"};--frame-line:${style.line};--frame-width:${style.width}px;--frame-radius:${style.radius}px;--frame-tint:${style.tint}%"><header class="group-heading"><button class="group-collapse" data-group-collapse title="${group.collapsed ? "Expand" : "Collapse"} frame" aria-label="${group.collapsed ? "Expand" : "Collapse"} frame">${icon(group.collapsed ? "ChevronRight" : "ChevronDown")}</button><span class="group-dot"></span><span>${escapeHtml(group.title)}</span>${group.locked ? `<i title="Locked">▣</i>` : ""}</header>${handles}</section>`;
   }).join("");
 }
 
