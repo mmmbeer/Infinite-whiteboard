@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { installBrowserStorage } from "./idb-stub.mjs";
+import { loadBoard, newNode, state, createBoard, deleteBoard, undo } from "../js/state.js";
+import { assetDb, templateDb } from "../js/database.js";
+import { insertTemplate, saveTemplate } from "../js/templates.js";
+import { translateSelection } from "../js/item-actions.js";
+
+test("repeated template insertion remaps nested assets, paths and independent copies", async () => {
+  installBrowserStorage();
+  const source = await loadBoard();
+  source.settings.nodeStyle = "note";
+  source.groups.push({id:"outer", title:"Scene", x:0,y:0,w:600,h:160,icon:"maki-castle"},
+    {id:"inner", parentId:"outer",x:300,y:20,w:100,h:120});
+  source.nodes.push(newNode({id:"a",groupId:"outer",x:10,y:20,tags:["clue"],icon:"general-star"}),
+    newNode({id:"b",groupId:"inner",x:310,y:25,type:"image",assetId:"image"}),newNode({id:"outside",x:700}));
+  source.edges.push({id:"e",from:"a",to:"b",waypoints:[{x:170,y:210}]},{id:"other",from:"a",to:"outside"});
+  await assetDb.put({id:"image",blob:new Blob(["original"])});
+  state.selected = new Set(["outer"]);
+  await saveTemplate("Scene");
+  const target = await createBoard("Second board");
+  await deleteBoard(source.id);
+  assert.equal(await assetDb.get("image"),undefined);
+  const [template] = await templateDb.all();
+  await insertTemplate(template,{x:20,y:10});
+  await insertTemplate(template,{x:400,y:300});
+  assert.equal(target.groups.length,4);
+  assert.equal(target.nodes.length,4);
+  assert.equal(target.edges.length,2);
+  assert.equal(new Set([...target.groups,...target.nodes,...target.edges].map(o=>o.id)).size,10);
+  const [first, second] = target.edges;
+  assert.equal(target.nodes[0].nodeStyle,"note");
+  assert.equal(target.groups[0].icon,"maki-castle");
+  assert.equal(target.nodes[2].icon,"general-star");
+  assert.equal(target.groups[3].parentId,target.groups[2].id);
+  assert.deepEqual([...state.selected],[target.groups[2].id]);
+  assert.deepEqual(first.waypoints,[{x:190,y:220}]);
+  assert.deepEqual(second.waypoints,[{x:570,y:510}]);
+  target.nodes[2].tags.push("changed");
+  assert.deepEqual(target.nodes[0].tags,["clue"]);
+  translateSelection(5,8);
+  assert.deepEqual(second.waypoints,[{x:575,y:518}]);
+  assert.deepEqual(first.waypoints,[{x:190,y:220}]);
+  undo();
+  assert.deepEqual(state.board.edges[1].waypoints,[{x:570,y:510}]);
+  assert.equal(await (await assetDb.get("image")).blob.text(),"original");
+  await templateDb.delete(template.id);
+  assert.equal((await templateDb.all()).length,0);
+  assert.equal(state.board.nodes.length,4);
+});

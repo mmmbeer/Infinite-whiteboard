@@ -143,3 +143,26 @@
 @media (pointer: coarse) {
   .move-branch { width: 34px; height: 32px; }
 }
+
+.board-glyph { display: inline-block; width: 15px; height: 15px; flex: none; fill: currentColor; vertical-align: middle; pointer-events: none; }
+.node-bar .board-glyph { color: var(--ink); }
+.group-heading .board-glyph { color: var(--group-color); }
+.frameless-glyph { display: none; }
+[data-style="frameless"] .frameless-glyph { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; width: 22px; height: 22px; background: #202623; color: white; pointer-events: none; }
+.item-icon-choice { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-start; }
+.icon-search, .template-row { display: flex; gap: 6px; align-items: stretch; }
+.icon-search input, .template-insert { min-width: 0; flex: 1; }
+.glyph-results { overflow-y: auto; max-height: min(56vh, 460px); }
+.glyph-results h3 { margin: 12px 0 5px; font-size: 13px; }
+.glyph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 3px; }
+.glyph-option { display: grid; place-content: center; justify-items: center; gap: 5px; min-height: 54px; padding: 4px 2px; font-size: 10px; line-height: 1.2; color: var(--ink); background: transparent; border: 1px solid var(--line); cursor: pointer; }
+.glyph-option .board-glyph { width: 20px; height: 20px; }
+.glyph-option:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--panel); border-color: var(--accent); }
+.template-row + .template-row { margin-top: 5px; }
+.template-insert { display: grid; gap: 3px; justify-items: start; white-space: normal; overflow-wrap: anywhere; }
+.template-insert small { color: var(--ink-soft); }
+.waypoint-row { display: flex; gap: 6px; align-items: center; }
+.waypoint-row label { display: flex; gap: 4px; align-items: center; min-width: 0; }
+.waypoint-row input { min-width: 0; width: 100%; }
+.waypoint-handles [data-kind="pin"]::after { border-radius: 1px; background: var(--accent); transform: rotate(45deg); }
+.waypoint-handles [data-kind="insert"]::after { content: "+"; color: var(--ink); width: 15px; height: 15px; font: bold 13px/14px sans-serif; border-width: 1px; }

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/canvas.css?v=da5a2a3ee6db" />
   <link rel="stylesheet" href="../css/ui.css?v=07e91e9694e5" />
-  <link rel="stylesheet" href="../css/appearance.css" />
+  <link rel="stylesheet" href="../css/appearance.css?v=714c06795eeb" />
 </head>
 <body>
   <main id="app" aria-label="Infinite Whiteboard application">
@@ -67,7 +67,7 @@
           <button type="button" data-transform="se" aria-label="Resize selection from bottom right" title="Resize selection from bottom right"></button>
           <button type="button" data-transform="rotate" aria-label="Rotate selection (Shift for 15° steps)" title="Rotate selection (Shift for 15° steps)"></button>
         </div>
-        <div class="path-handles">
+        <div class="path-handles"><div class="waypoint-handles"></div>
           <button hidden type="button" data-path-end="from" title="Drag the source endpoint. Hold Ctrl or Cmd for free placement." aria-label="Move source endpoint"></button>
           <button hidden type="button" data-path-end="to" title="Drag the destination endpoint. Hold Ctrl or Cmd for free placement." aria-label="Move destination endpoint"></button>
         </div>
@@ -104,32 +104,46 @@
 {
   "imports": {
     "../js/appearance.js": "../js/appearance.js?v=4c903315186f",
+    "../js/arrange.js": "../js/arrange.js?v=f4db717828ac",
     "../js/axes.js": "../js/axes.js?v=447cc35842ed",
     "../js/axis-bindings.js": "../js/axis-bindings.js?v=a450de7f9d61",
+    "../js/board-icons.js": "../js/board-icons.js?v=7fc7b5a738df",
     "../js/board-inspector.js": "../js/board-inspector.js?v=bd071772d714",
-    "../js/canvas.js": "../js/canvas.js?v=bee6912f530e",
-    "../js/connections.js": "../js/connections.js?v=c649406079e7",
-    "../js/groups.js": "../js/groups.js?v=6f303ac80d4b",
-    "../js/inspector.js": "../js/inspector.js?v=f76a0f5dd0f9",
-    "../js/item-drag.js": "../js/item-drag.js?v=0d182d975571",
-    "../js/nodes.js": "../js/nodes.js?v=1bb805d50aea",
-    "../js/path-editing.js": "../js/path-editing.js?v=21b7713909ab",
-    "../js/path-geometry.js": "../js/path-geometry.js?v=1fa8cb14e27a",
+    "../js/canvas.js": "../js/canvas.js?v=e96a539219cd",
+    "../js/clipboard.js": "../js/clipboard.js?v=cf2321dce92b",
+    "../js/connections.js": "../js/connections.js?v=6b85aa286a9d",
+    "../js/database.js": "../js/database.js?v=8051c4ba6a82",
+    "../js/edge-scene.js": "../js/edge-scene.js?v=39a82779110d",
+    "../js/glyph-data.js": "../js/glyph-data.js?v=51379bef23c8",
+    "../js/groups.js": "../js/groups.js?v=709502b8e900",
+    "../js/inspector.js": "../js/inspector.js?v=8a83f7a66381",
+    "../js/item-actions.js": "../js/item-actions.js?v=ae91caf0a79d",
+    "../js/item-drag.js": "../js/item-drag.js?v=ca5cfeedfaca",
+    "../js/nodes.js": "../js/nodes.js?v=230322dee950",
+    "../js/obstacle-routing.js": "../js/obstacle-routing.js?v=70f10ccd4fd8",
+    "../js/orthogonal.js": "../js/orthogonal.js?v=38510f1f1ff0",
+    "../js/path-editing.js": "../js/path-editing.js?v=d0b9d7984b73",
+    "../js/path-geometry.js": "../js/path-geometry.js?v=0bdff51e72d6",
+    "../js/restore.js": "../js/restore.js?v=abf4e1546418",
+    "../js/route-index.js": "../js/route-index.js?v=04d7086b32dc",
     "../js/ruler-controls.js": "../js/ruler-controls.js?v=309384e6b2af",
     "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
     "../js/rulers.js": "../js/rulers.js?v=a680901b0d90",
-    "../js/screenshot.js": "../js/screenshot.js?v=c8dc55f220de",
-    "../js/selection-transform.js": "../js/selection-transform.js?v=fa35cde87180",
+    "../js/screenshot.js": "../js/screenshot.js?v=210e541ccaad",
+    "../js/selection-transform.js": "../js/selection-transform.js?v=db7ff99de99e",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
-    "../js/state.js": "../js/state.js?v=ee9124eac49b",
+    "../js/state.js": "../js/state.js?v=7c0bec2fe36d",
+    "../js/templates.js": "../js/templates.js?v=2def1d8113d0",
     "../js/timeline-controls.js": "../js/timeline-controls.js?v=e00e72542c4a",
     "../js/timeline-stretch.js": "../js/timeline-stretch.js?v=0e96771bb413",
     "../js/tutorial.js": "../js/tutorial.js?v=f15bf33e04b1",
-    "../js/ui.js": "../js/ui.js?v=1c147d00466d",
-    "../js/utils.js": "../js/utils.js?v=20878d8148bf"
+    "../js/ui.js": "../js/ui.js?v=171c3d76b508",
+    "../js/utils.js": "../js/utils.js?v=20878d8148bf",
+    "../js/waypoint-data.js": "../js/waypoint-data.js?v=abcf52357b13",
+    "../js/waypoint-editor.js": "../js/waypoint-editor.js?v=ff3df94bcf32"
   }
 }
   </script>
-  <script type="module" src="../js/app.js?v=9f64351c2b83"></script>
+  <script type="module" src="../js/app.js?v=224af10112a4"></script>
 </body>
 </html>

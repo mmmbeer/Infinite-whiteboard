@@ -1,3 +1,5 @@
+import { validIcon } from "./board-icons.js";
+import { validWaypoints } from "./waypoint-data.js";
 import { assetDb, boardDb, historyDb } from "./database.js";
 import { initializeTimeline, reflowTimelines } from "./timeline.js";
 import { initialRuler, normalizeRuler } from "./ruler-scale.js";
@@ -58,6 +60,7 @@ export function normalizeBoard(board) {
   if (!nodeStyles.some(([id]) => id === normalized.settings.nodeStyle)) normalized.settings.nodeStyle = "classic";
   if (!pathTypes.some(([id]) => id === normalized.settings.connectionType)) normalized.settings.connectionType = "curved";
   normalized.nodes.forEach((node) => {
+    node.icon = validIcon(node.icon);
     if (!Number.isFinite(node.rotation)) node.rotation = 0;
     node.color = (migrateColors && legacyPalette.get(node.color?.toLowerCase())) || node.color || paletteFor(normalized.settings).colors[0];
     if (!nodeStyles.some(([id]) => id === node.nodeStyle)) node.nodeStyle = "inherit";
@@ -66,6 +69,7 @@ export function normalizeBoard(board) {
     if (node.axisBinding && typeof node.axisBinding !== "object") node.axisBinding = null;
   });
   normalized.groups.forEach((group) => {
+    group.icon = validIcon(group.icon);
     group.frameStyle = frameAppearance(group).id;
     if (!Number.isFinite(group.rotation)) group.rotation = 0;
     if (!Number.isFinite(group.padding) || group.padding < 0) group.padding = 34;
@@ -89,6 +93,7 @@ export function normalizeBoard(board) {
     item.tags = Array.isArray(item.tags) ? item.tags : [];
   });
   normalized.edges.forEach((edge) => {
+    edge.waypoints = validWaypoints(edge.waypoints);
     edge.tags = Array.isArray(edge.tags) ? edge.tags : [];
     for (const end of ["from", "to"]) {
       const key = end + "Offset";
@@ -301,7 +306,7 @@ export function newNode(partial) {
   return {
     id: uid("node"), type: "text", title: "Untitled", description: "", content: "",
     x: 0, y: 0, w: 260, h: 160, category: "", tags: [], groupId: null,
-    nodeStyle: "inherit", color: paletteFor(state.board?.settings).colors[0], rotation: 0, locked: false, hidden: false, axisBinding: null, createdAt: Date.now(), ...partial,
+    icon: "", nodeStyle: "inherit", color: paletteFor(state.board?.settings).colors[0], rotation: 0, locked: false, hidden: false, axisBinding: null, createdAt: Date.now(), ...partial,
   };
 }
 export function addNode(partial) {

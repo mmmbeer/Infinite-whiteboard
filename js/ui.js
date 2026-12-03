@@ -93,6 +93,9 @@ export function openContextMenu({ x, y, label = "Selection actions", items = [] 
   menu.className = "context-menu";
   menu.setAttribute("role", "menu");
   menu.setAttribute("aria-label", label);
+  // A long press can open a menu under a finger before its release generates a click.
+  let pressed = null;
+  menu.addEventListener("pointerdown", event => { pressed = event.target.closest("button"); });
   items.forEach((item) => {
     if (item.separator) {
       const separator = document.createElement("div"); separator.className = "context-separator"; separator.setAttribute("role", "separator"); menu.append(separator); return;
@@ -100,7 +103,10 @@ export function openContextMenu({ x, y, label = "Selection actions", items = [] 
     const button = document.createElement("button");
     button.type = "button"; button.className = item.destructive ? "destructive" : ""; button.setAttribute("role", "menuitem");
     button.disabled = item.disabled; button.innerHTML = `<span>${escapeHtml(item.label)}</span>${item.shortcut ? `<kbd>${escapeHtml(item.shortcut)}</kbd>` : ""}`;
-    button.addEventListener("click", async () => { closeContextMenu(); await item.action?.(); });
+    button.addEventListener("click", async event => {
+      if (event.detail && pressed !== button) return;
+      closeContextMenu(); await item.action?.();
+    });
     menu.append(button);
   });
   document.body.append(menu);

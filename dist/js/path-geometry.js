@@ -1,4 +1,4 @@
-import { orthogonalPoints, middleOfPolyline } from "./orthogonal.js";
+import { routedLegs, middleOfPolyline } from "./orthogonal.js";
 import { clamp } from "./utils.js";
 
 export const linePatterns = {
@@ -45,15 +45,39 @@ export function controlPoints(start, end) {
   return [start, end].map((point) => ({ x: point.x + point.normal.x * distance, y: point.y + point.normal.y * distance }));
 }
 
-export function pathGeometry(start, end, type, sourceBox, targetBox) {
-  const move = `M ${start.x} ${start.y}`;
-  const midpoint = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+function unit(x, y) {
+  const length = Math.hypot(x, y) || 1;
+  return { x: x / length, y: y / length };
+}
+
+export function pathGeometry(start, end, type, sourceBox, targetBox, obstacles = [], waypoints = []) {
+  let d = `M ${start.x} ${start.y}`;
   if (type === "orthogonal") {
-    const points = orthogonalPoints(start, end, sourceBox, targetBox);
-    return { d: move + points.slice(1).map(p => ` L ${p.x} ${p.y}`).join(""),
-      midpoint: middleOfPolyline(points), first: points[1] || end, last: points.at(-2) || start };
+    const legs = routedLegs(start, end, sourceBox, targetBox, obstacles, waypoints);
+    const points = [start, ...legs.flatMap(leg => leg.slice(1))];
+    d += points.slice(1).map(p => ` L ${p.x} ${p.y}`).join("");
+    return { d, points, midpoint: middleOfPolyline(points), handles: legs.map(middleOfPolyline),
+      first: points[1] || end, last: points.at(-2) || start };
   }
-  if (type === "straight") return { d: `${move} L ${end.x} ${end.y}`, midpoint, first: end, last: start };
-  const [a, b] = controlPoints(start, end);
-  return { d: `${move} C ${a.x} ${a.y}, ${b.x} ${b.y}, ${end.x} ${end.y}`, midpoint, first: a, last: b };
+  const points = [start, ...waypoints, end], handles = [];
+  let first = end, last = start;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i-1], b = points[i];
+    let midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    if (type === "straight") {
+      d += ` L ${b.x} ${b.y}`;
+      if (i === 1) first = b;
+      last = a;
+    } else {
+      const normalA = i === 1 ? start.normal : unit(b.x - points[i-2].x, b.y - points[i-2].y);
+      const normalB = i === points.length-1 ? end.normal : unit(a.x - points[i+1].x, a.y - points[i+1].y);
+      const [c1, c2] = controlPoints({ ...a, normal: normalA }, { ...b, normal: normalB });
+      d += ` C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
+      midpoint = { x: (a.x+3*c1.x+3*c2.x+b.x)/8, y: (a.y+3*c1.y+3*c2.y+b.y)/8 };
+      if (i === 1) first = c1;
+      last = c2;
+    }
+    handles.push(midpoint);
+  }
+  return { d, handles, midpoint: points.length % 2 ? points[(points.length-1)/2] : handles[(handles.length-1)/2], first, last };
 }

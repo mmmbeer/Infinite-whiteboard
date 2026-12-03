@@ -1,3 +1,4 @@
+import { shiftWaypoints } from "./waypoint-data.js";
 import { detachNodeFromAxis } from "./axis-bindings.js";
 import { addNode, commit, snapshot, state } from "./state.js";
 import { boundsOf, uid, webUrl } from "./utils.js";
@@ -8,7 +9,7 @@ const FORMAT = "infinite-whiteboard-selection-v1";
 let clipboard = null;
 let pasteCount = 0;
 
-function selectedPayload() {
+export function selectedPayload() {
   const selectedIds = new Set(state.selected);
   const rootGroupIds = state.board.groups.filter((group) => selectedIds.has(group.id)).map((group) => group.id);
   const groupIds = new Set(rootGroupIds); rootGroupIds.forEach((id) => descendantGroupIds(id).forEach((childId) => groupIds.add(childId)));
@@ -94,18 +95,18 @@ export function cutSelection(transfer = null) {
   return payload.nodes.length + payload.groups.length + payload.axes.length;
 }
 
-function pastePayload(payload, point) {
+export function placePayload(payload, point, { offset = 0, template = false } = {}) {
   const sourceBounds = itemBounds(payload);
-  const step = 28 * (++pasteCount);
+  const reason = template ? "Insert template" : "paste";
   const delta = point
     ? { x: point.x - sourceBounds.x, y: point.y - sourceBounds.y }
-    : { x: step, y: step };
+    : { x: offset, y: offset };
   const groupMap = new Map(payload.groups.map((group) => [group.id, uid("group")]));
   const axisMap = new Map(payload.axes.map((axis) => [axis.id, uid("axis")]));
   const nodeMap = new Map(payload.nodes.map((node) => [node.id, uid("node")]));
-  const groups = payload.groups.map((group) => ({ ...group, id: groupMap.get(group.id), parentId: groupMap.get(group.parentId) || null, x: group.x + delta.x, y: group.y + delta.y }));
+  const groups = payload.groups.map((group) => ({ ...structuredClone(group), id: groupMap.get(group.id), parentId: groupMap.get(group.parentId) || null, x: group.x + delta.x, y: group.y + delta.y }));
   const nodes = payload.nodes.map((node) => ({
-    ...node,
+    ...structuredClone(node),
     id: nodeMap.get(node.id),
     groupId: groupMap.get(node.groupId) || null,
     axisBinding: node.axisBinding && axisMap.has(node.axisBinding.axisId) ? { ...node.axisBinding, axisId: axisMap.get(node.axisBinding.axisId) } : null,
@@ -116,17 +117,21 @@ function pastePayload(payload, point) {
   const axes = payload.axes.map((axis) => ({ ...structuredClone(axis), id: axisMap.get(axis.id), x: axis.x + delta.x, y: axis.y + delta.y }));
   const edges = payload.edges
     .filter((edge) => nodeMap.has(edge.from) && nodeMap.has(edge.to))
-    .map((edge) => ({ ...edge, id: uid("edge"), from: nodeMap.get(edge.from), to: nodeMap.get(edge.to) }));
-  snapshot();
+    .map((edge) => ({ ...structuredClone(edge), id: uid("edge"), from: nodeMap.get(edge.from), to: nodeMap.get(edge.to), waypoints: shiftWaypoints(edge.waypoints, delta.x, delta.y) }));
+  snapshot(reason);
   state.board.groups.push(...groups); state.board.nodes.push(...nodes);
   state.board.axes.push(...axes); state.board.edges.push(...edges);
   state.selected.clear(); state.selectedEdge = null;
-  if (groups.length) groups.forEach((group) => state.selected.add(group.id));
+  if (groups.length) groups.filter(group => !template || !group.parentId).forEach((group) => state.selected.add(group.id));
   const groupedNodeIds = new Set(nodes.filter((node) => node.groupId).map((node) => node.id));
   nodes.filter((node) => !groupedNodeIds.has(node.id)).forEach((node) => state.selected.add(node.id));
   axes.forEach((axis) => state.selected.add(axis.id));
-  commit("paste", false);
+  commit(reason, false);
   return nodes.length + groups.length + axes.length;
+}
+
+function pastePayload(payload, point) {
+  return placePayload(payload, point, { offset: 28 * ++pasteCount });
 }
 
 export async function pasteSelection(point = null, data = null, externalPoint = point) {

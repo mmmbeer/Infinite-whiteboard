@@ -1,51 +1,49 @@
-const DB_NAME = "infinite-whiteboard";
-const DB_VERSION = 2;
-const BOARD_STORE = "boards";
-const ASSET_STORE = "assets";
-const HISTORY_STORE = "history";
-let dbPromise;
-
-function openDb() {
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(BOARD_STORE)) db.createObjectStore(BOARD_STORE, { keyPath: "id" });
-      if (!db.objectStoreNames.contains(ASSET_STORE)) db.createObjectStore(ASSET_STORE, { keyPath: "id" });
-      if (!db.objectStoreNames.contains(HISTORY_STORE)) db.createObjectStore(HISTORY_STORE, { keyPath: "id" });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  return dbPromise;
+function database(name, version, stores) {
+  let opening;
+  return () => {
+    if (!opening) opening = new Promise((resolve, reject) => {
+      const request = indexedDB.open(name, version);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        for (const store of stores) {
+          if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, { keyPath: "id" });
+        }
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => { db.close(); opening = null; };
+        resolve(db);
+      };
+      request.onerror = () => { opening = null; reject(request.error); };
+    });
+    return opening;
+  };
 }
 
-function transact(storeName, mode, operation) {
-  return openDb().then((db) => new Promise((resolve, reject) => {
-    const transaction = db.transaction(storeName, mode);
-    const request = operation(transaction.objectStore(storeName));
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  }));
+const openBoards = database("infinite-whiteboard", 2, ["boards", "assets", "history"]);
+// Keep the workspace-wide catalog independent of individual boards and open editor tabs.
+const openTemplates = database("infinite-whiteboard-templates", 1, ["templates"]);
+
+function recordStore(open, name) {
+  async function transact(mode, operation) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(name, mode);
+      const request = operation(tx.objectStore(name));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error || new Error("Local storage transaction failed."));
+    });
+  }
+  return {
+    get: id => transact("readonly", store => store.get(id)),
+    put: record => transact("readwrite", store => store.put(record)),
+    delete: id => transact("readwrite", store => store.delete(id)),
+    all: () => transact("readonly", store => store.getAll()),
+  };
 }
 
-export const boardDb = {
-  get: (id = "default") => transact(BOARD_STORE, "readonly", (store) => store.get(id)),
-  put: (board) => transact(BOARD_STORE, "readwrite", (store) => store.put(board)),
-  delete: (id) => transact(BOARD_STORE, "readwrite", (store) => store.delete(id)),
-  all: () => transact(BOARD_STORE, "readonly", (store) => store.getAll()),
-};
-
-export const assetDb = {
-  get: (id) => transact(ASSET_STORE, "readonly", (store) => store.get(id)),
-  put: (asset) => transact(ASSET_STORE, "readwrite", (store) => store.put(asset)),
-  delete: (id) => transact(ASSET_STORE, "readwrite", (store) => store.delete(id)),
-  all: () => transact(ASSET_STORE, "readonly", (store) => store.getAll()),
-};
-
-export const historyDb = {
-  get: (id) => transact(HISTORY_STORE, "readonly", (store) => store.get(id)),
-  put: (record) => transact(HISTORY_STORE, "readwrite", (store) => store.put(record)),
-  delete: (id) => transact(HISTORY_STORE, "readwrite", (store) => store.delete(id)),
-};
+const boards = recordStore(openBoards, "boards");
+export const boardDb = { ...boards, get: (id = "default") => boards.get(id) };
+export const historyDb = recordStore(openBoards, "history");
+export const assetDb = recordStore(openBoards, "assets");
+export const templateDb = recordStore(openTemplates, "templates");

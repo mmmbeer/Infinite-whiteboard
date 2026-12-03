@@ -1,3 +1,4 @@
+import { trackWaypointTranslations } from "./waypoint-data.js";
 import { visualBounds } from "./groups.js";
 import { timelineBounds } from "./timeline.js";
 import { axisTicks } from "./axes.js";
@@ -22,8 +23,10 @@ function sourceItems() {
 
 function moveSources(moves, reason) {
   if (!moves.length) return 0;
+  const moveWaypoints = trackWaypointTranslations(state.board);
   snapshot(); const moved = new Set(); moves.forEach(({ item, dx, dy }) => translateItem(item, dx, dy, moved));
   settleAxisBindings(moved);
+  moveWaypoints();
   commit(reason, false); return moves.length;
 }
 

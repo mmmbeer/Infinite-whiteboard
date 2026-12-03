@@ -1,8 +1,8 @@
-function request(operation) {
+function request(tx, operation) {
   const result = {};
   queueMicrotask(() => {
-    try { result.result = operation(); result.onsuccess?.(); }
-    catch (error) { result.error = error; result.onerror?.(); }
+    try { result.result = operation(); result.onsuccess?.(); tx.oncomplete?.(); }
+    catch (error) { result.error = error; result.onerror?.(); tx.error = error; tx.onabort?.(); }
   });
   return result;
 }
@@ -23,12 +23,13 @@ export function installBrowserStorage() {
           transaction(storeName) {
             const store = record.stores.get(storeName);
             if (!store) throw new Error(`Missing store ${storeName}`);
-            return { objectStore: () => ({
-              get: (key) => request(() => structuredClone(store.get(key))),
-              getAll: () => request(() => [...store.values()].map((value) => structuredClone(value))),
-              put: (value) => request(() => { store.set(value.id, structuredClone(value)); return value.id; }),
-              delete: (key) => request(() => store.delete(key)),
+            const tx = { objectStore: () => ({
+              get: (key) => request(tx, () => structuredClone(store.get(key))),
+              getAll: () => request(tx, () => [...store.values()].map((value) => structuredClone(value))),
+              put: (value) => request(tx, () => { store.set(value.id, structuredClone(value)); return value.id; }),
+              delete: (key) => request(tx, () => store.delete(key)),
             }) };
+            return tx;
           },
         };
         openRequest.result = db;

@@ -1,3 +1,4 @@
+import { WaypointHandles } from "./waypoint-editor.js";
 import { visualBounds } from "./groups.js";
 import { paletteFor } from "./appearance.js";
 import { bindColorPicker, colorPicker, syncSwatches } from "./color-picker.js";
@@ -18,6 +19,7 @@ function childDrop(canvas, e) {
 export class PathEditing {
   constructor(canvas) {
     this.canvas = canvas;
+    this.waypoints = new WaypointHandles(canvas);
     this.bar = document.querySelector("#path-tools");
     this.handles = [...document.querySelectorAll("[data-path-end]")];
     for (const handle of this.handles) {
@@ -119,6 +121,7 @@ export class PathEditing {
       canvas.refresh("connection");
     };
     this.cancel = finish;
+    this.waypoints.sync(null);
     this.sync();
     const update = (e) => {
       const world = canvas.screenToWorld({ x: e.clientX, y: e.clientY });
@@ -129,6 +132,7 @@ export class PathEditing {
       canvas.preview = {
         sourceBox: end === "to" ? fixedBox : movingBox, targetBox: end === "to" ? movingBox : fixedBox,
         start: end === "to" ? fixed : moving, end: end === "to" ? moving : fixed,
+        fromId: end === "to" ? fixedId : snap?.nodeId, toId: end === "to" ? snap?.nodeId : fixedId, waypoints: edge?.waypoints,
         edgeId: edge?.id, type: edge?.connectionType === "inherit" ? null : edge?.connectionType,
       };
       renderEdges(canvas.edgesLayer, canvas.preview);

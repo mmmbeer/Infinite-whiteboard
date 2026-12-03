@@ -1,3 +1,4 @@
+import { shiftWaypoints } from "./waypoint-data.js";
 import { assetDb } from "./database.js";
 import { commit, createBoard, normalizeBoard, replaceCurrentBoard, snapshot, state } from "./state.js";
 import { uid } from "./utils.js";
@@ -49,7 +50,7 @@ function mergeIntoCurrent(imported) {
   const groups = imported.groups.map((item) => ({ ...item, id: groupIds.get(item.id), parentId: groupIds.get(item.parentId) || null, x: item.x + offset, y: item.y + offset }));
   const nodes = imported.nodes.map((item) => ({ ...item, id: nodeIds.get(item.id), groupId: groupIds.get(item.groupId) || null, axisBinding: item.axisBinding && axisIds.has(item.axisBinding.axisId) ? { ...item.axisBinding, axisId: axisIds.get(item.axisBinding.axisId) } : null, x: item.x + offset, y: item.y + offset }));
   const axes = imported.axes.map((item) => ({ ...item, id: axisIds.get(item.id), x: item.x + offset, y: item.y + offset }));
-  const edges = imported.edges.filter((item) => nodeIds.has(item.from) && nodeIds.has(item.to)).map((item) => ({ ...item, id: uid("edge"), from: nodeIds.get(item.from), to: nodeIds.get(item.to) }));
+  const edges = imported.edges.filter((item) => nodeIds.has(item.from) && nodeIds.has(item.to)).map((item) => ({ ...item, id: uid("edge"), from: nodeIds.get(item.from), to: nodeIds.get(item.to), waypoints: shiftWaypoints(item.waypoints, offset, offset) }));
   snapshot("Before backup merge"); state.board.groups.push(...groups); state.board.nodes.push(...nodes); state.board.axes.push(...axes); state.board.edges.push(...edges);
   state.selected.clear(); nodes.forEach((item) => state.selected.add(item.id)); axes.forEach((item) => state.selected.add(item.id));
   commit("backup-merge", false);

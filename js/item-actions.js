@@ -1,3 +1,4 @@
+import { trackWaypointTranslations } from "./waypoint-data.js";
 import { settleAxisBindings } from "./axis-bindings.js";
 import { commit, snapshot, state } from "./state.js";
 import { descendantGroupIds, getGroup, getItem, groupContents, isEffectivelyLocked, selectedItems, topLevelSelection } from "./item-tree.js";
@@ -20,8 +21,10 @@ export function translateItem(item, dx, dy, moved = new Set()) {
 export function translateSelection(dx, dy) {
   const items = topLevelSelection().filter((item) => !isEffectivelyLocked(item));
   if (!items.length || (!dx && !dy)) return 0;
+  const moveWaypoints = trackWaypointTranslations(state.board);
   snapshot(); const moved = new Set(); items.forEach((item) => translateItem(item, dx, dy, moved));
   settleAxisBindings(moved);
+  moveWaypoints();
   commit("move", false); return items.length;
 }
 
