@@ -16,6 +16,10 @@ const seenDescriptions = new Set();
 
 for (const page of pages) {
   const html = readFileSync(join(root, page), "utf8");
+  assert.doesNotMatch(html, /class="[^"]*\beyebrow\b/, `${page} omits eyebrow labels`);
+  for (const [, content] of html.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi)) {
+    assert.doesNotMatch(content, /<(?:em|strong|b|i|mark)\b/i, `${page} uses one style per heading`);
+  }
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
   const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
