@@ -493,3 +493,17 @@
 
 .organization-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; border-top: 1px solid var(--line); padding-top: 5px; }
 .organization-tools .property-tools { gap: 6px; margin: 0; }
+
+#app:has(#canvas-ruler[data-direction="x"]:not([hidden])) { --ruler-top: 27px; }
+#app:has(#canvas-ruler[data-direction="y"]:not([hidden])) { --ruler-left: 27px; }
+.tool-rail { margin-top: var(--ruler-top, 0px); margin-left: var(--ruler-left, 0px); }
+.inspector, #open-inspector { margin-top: var(--ruler-top, 0px); }
+.inspector { max-height: calc(100% - 70px - var(--ruler-top, 0px)); }
+.ruler-settings { display: grid; gap: 11px; }
+.ruler-settings .field, .ruler-settings .check-field { margin: 0; }
+.ruler-settings .field, .ruler-settings .field > label { min-width: 0; align-content: start; color: var(--ink); line-height: 1.4; }
+.ruler-settings .field > label { font: inherit; text-transform: none; letter-spacing: normal; }
+.ruler-settings .field { font-size: 12px; }
+.ruler-anchor { display: flex; gap: 4px; }
+.ruler-anchor input { min-width: 0; }
+.ruler-settings [hidden] { display: none; }

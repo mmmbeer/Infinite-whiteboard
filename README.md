@@ -35,7 +35,9 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Click or drag anywhere on the minimap to recenter the visible canvas.
 - Select a path to change its color and line pattern. Drag its round source handle or square destination handle to any position along a card edge. Corners and edge midpoints snap when you get close. Hold Ctrl or Cmd while dragging for a free position on the edge. Drop it on a different card to reconnect it. Open connection properties for precise endpoint positions, labels, arrows, and routing.
 - Use the multi-selection inspector to apply categories, tags, frame membership, color, locks, and visibility to many cards at once.
-- For a calendar timeline, choose **Axis**, select **Calendar dates**, enter the start and end dates, and name the lanes. Select the axis to add a milestone or event. Drag a card header to change its date or lane. Drag a square date handle to stretch an event, or enter exact dates in the inspector. Clear the end date to return to a milestone.
+- Choose **Ruler** on the tool rail to set the board scale. New boards show a horizontal ruler with 112 board pixels per week. Choose a daily, weekly, monthly, yearly, numeric, or stage preset. Set the spacing and anchor to calibrate the scale. Choose **Vertical (left)** to read down the canvas.
+- Choose **Create (+) → Timeline ruler** to place a measuring ruler next to cards. Drag it to read another part of the board. When you move a card or frame, the rulers mark its center and show the date, stage, or numeric value there. Edit its label, length, and color in the inspector. Its ticks follow the canvas scale even when the edge ruler is hidden.
+- For a calendar timeline with events and lanes, choose **Create (+) → Event timeline or custom axis**, select **Calendar dates**, enter the start and end dates, and name the lanes. Select the axis to add a milestone or event. Drag a card header to change its date or lane. Drag a square date handle to stretch an event, or enter exact dates in the inspector. Clear the end date to return to a milestone.
 - To put an existing card on a timeline, use **Attach to axis** in the card inspector. The lane selector places related cards in parallel rows or columns. Rename lanes in the axis inspector. Removing a lane moves its cards to the first remaining lane.
 - Era axes support categorical eras and numeric ranges. Attach a card from its inspector, choose an era or value, and the card will follow axis movement and scale changes. Cards dropped directly on a tick can attach automatically. Arrange tools preserve a card’s axis value while changing its perpendicular offset. Select **Detach from axis** in the inspector to move it freely.
 - Use the inspector to edit descriptions, categories, tags, groups, dimensions, and text. Markdown cards open a full editor with visual and source modes, formatting controls, tables, task lists, quotes, code blocks, links, and keyboard formatting shortcuts.
@@ -102,6 +104,7 @@ For browser checks, install Python Playwright and Chromium. Set `WHITEBOARD_CHRO
 python tests/browser/canvas_gestures.py
 python tests/browser/board_appearance.py
 python tests/browser/timelines_and_trees.py
+python tests/browser/canvas_ruler.py
 python tests/browser/large_board_benchmark.py
 ```
 

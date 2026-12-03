@@ -5,6 +5,7 @@ import { canCleanChildren, cleanChildren } from "./clean-children.js";
 import { activeSkill, arrangeTree, togglePrerequisites } from "./skill-tree.js";
 import { InfiniteCanvas } from "./canvas.js";
 import { newTimelineFields, readTimelineFields } from "./timeline-controls.js";
+import { editBoardRuler } from "./ruler-controls.js";
 import { createAxis } from "./axes.js";
 import { copySelection, cutSelection, duplicateSelection, pasteSelection, readPasteEvent } from "./clipboard.js";
 import { showExportOptions } from "./exporter.js";
@@ -17,7 +18,7 @@ import { addNode, canRedo, canUndo, commit, getNode, loadBoard, onSaveStatus, re
 import { closeContextMenu, openContextMenu, openModal, promptDialog, toast } from "./ui.js";
 import { $, $$, csvList, escapeHtml, isTypingTarget } from "./utils.js";
 import { restoreBoardFile, showBoardManager, showSearch } from "./workspace.js";
-import { alignSelection, autoLayoutSelection, distributeSelection } from "./arrange.js";
+import { alignSelection, autoLayoutSelection, distributeSelection, selectionBounds } from "./arrange.js";
 import { reorderSelected, setSelectedState, toggleGroupCollapse, translateSelection } from "./item-actions.js";
 import { showBookmarks } from "./navigation.js";
 import { showLayers } from "./layers.js";
@@ -27,7 +28,8 @@ import { showTutorial, showTutorialOnce } from "./tutorial.js";
 let canvas;
 let pendingImportPoint = null;
 
-const inspectorActions = { remove: deleteSelection, duplicate: duplicateItems, group: createSelectedGroup, ungroup: ungroupSelection };
+const showRuler = () => editBoardRuler(canvas.viewportCenter(), () => canvas.refresh("ruler"));
+const inspectorActions = { editRuler: showRuler, remove: deleteSelection, duplicate: duplicateItems, group: createSelectedGroup, ungroup: ungroupSelection };
 
 function selectionChanged() {
   renderInspector($("#inspector"), () => canvas.refresh("inspector-live"), inspectorActions);
@@ -55,13 +57,17 @@ function chooseUpload(point) { pendingImportPoint = point; $("#file-input").clic
 
 function showCreateMenu(point = canvas.viewportCenter()) {
   const content = document.createElement("div"); content.className = "create-menu";
-  content.innerHTML = `<button class="create-choice" data-create="text"><strong>Text card</strong><span>A quick editable note.</span></button><button class="create-choice" data-create="markdown"><strong>Markdown card</strong><span>Headings, emphasis, lists, and links.</span></button><button class="create-choice" data-create="upload"><strong>Upload assets</strong><span>Images, text, or Markdown files.</span></button><button class="create-choice" data-create="paste"><strong>Paste here</strong><span>Screenshot, text, URL, or copied board items.</span></button><button class="create-choice" data-create="axis"><strong>Timeline or axis</strong><span>Calendar dates, eras, or numeric values.</span></button><button class="create-choice" data-create="frame"><strong>Empty frame</strong><span>A resizable section for nested content.</span></button>`;
+  content.innerHTML = `<button class="create-choice" data-create="text"><strong>Text card</strong><span>A quick editable note.</span></button><button class="create-choice" data-create="markdown"><strong>Markdown card</strong><span>Headings, emphasis, lists, and links.</span></button><button class="create-choice" data-create="upload"><strong>Upload assets</strong><span>Images, text, or Markdown files.</span></button><button class="create-choice" data-create="paste"><strong>Paste here</strong><span>Screenshot, text, URL, or copied board items.</span></button><button class="create-choice" data-create="ruler"><strong>Timeline ruler</strong><span>Measure this part of the board using the canvas scale.</span></button><button class="create-choice" data-create="axis"><strong>Event timeline or custom axis</strong><span>Set a separate range for dated events, eras, or values.</span></button><button class="create-choice" data-create="frame"><strong>Empty frame</strong><span>A resizable section for nested content.</span></button>`;
   const modal = openModal({ title: "Create on board", content });
   content.addEventListener("click", (event) => {
     const choice = event.target.closest("[data-create]")?.dataset.create; if (!choice) return; modal.close();
     if (choice === "text" || choice === "markdown") createText(point, choice);
     if (choice === "paste") pasteItems(point);
     if (choice === "upload") chooseUpload(point);
+    if (choice === "ruler") {
+      createAxis({ ...point, mode: "ruler", label: "Timeline ruler", orientation: state.board.settings.ruler.orientation, length: 720 });
+      canvas.refresh("ruler");
+    }
     if (choice === "axis") showAxisDialog(point);
     if (choice === "frame") { createGroup([], "New frame", point); canvas.refresh("group"); }
   });
@@ -81,7 +87,7 @@ function showSettings() {
   const form = document.createElement("div");
   const settings = state.board.settings;
   const options = (choices, value) => choices.map(([id, label]) => `<option value="${id}" ${id === value ? "selected" : ""}>${label}</option>`).join("");
-  form.innerHTML = `<label class="field"><span>Board palette</span><select data-board-palette>${options(palettes.map(p => [p.id, p.name]), settings.palette)}</select></label>
+  form.innerHTML = `<button type="button" class="button" data-ruler-settings>Canvas ruler settings</button><label class="field"><span>Board palette</span><select data-board-palette>${options(palettes.map(p => [p.id, p.name]), settings.palette)}</select></label>
     <div class="palette-strip" aria-hidden="true">${paletteStrip(settings)}</div>
     <div class="field-row"><label class="field"><span>Default node style</span><select data-node-style>${options(nodeStyles, settings.nodeStyle)}</select></label>
     <label class="field"><span>Default connection type</span><select data-connection-type>${options(pathTypes, settings.connectionType)}</select></label></div><label class="check-field"><input type="checkbox" data-snap-enabled ${state.board.settings.snapEnabled !== false ? "checked" : ""}/> Alignment snapping</label><label class="check-field"><input type="checkbox" data-grid-snap ${state.board.settings.gridSnap ? "checked" : ""}/> Snap to dot grid</label><label class="check-field"><input type="checkbox" data-axis-snap ${state.board.settings.axisSnap !== false ? "checked" : ""}/> Attach cards dropped on axis ticks</label><div class="field"><label>Snap distance</label><input type="number" min="2" max="30" data-snap-distance value="${state.board.settings.snapDistance || 8}" /></div><p class="modal-copy">Hold Alt while moving cards to bypass alignment snapping. Hold Ctrl or Cmd while dragging a path endpoint to bypass anchor snapping.</p><div class="settings-tour"><p>Replay the guided tour of canvas gestures and board features.</p><button type="button" class="button" data-open-tutorial>View tutorial</button></div>`;
@@ -90,6 +96,7 @@ function showSettings() {
     { label: "Cancel", onClick: () => null },
     { label: "Save settings", className: "primary", onClick: (body) => { snapshot(); Object.assign(state.board.settings, { palette: $("[data-board-palette]", body).value, nodeStyle: $("[data-node-style]", body).value, connectionType: $("[data-connection-type]", body).value, snapEnabled: $("[data-snap-enabled]", body).checked, gridSnap: $("[data-grid-snap]", body).checked, axisSnap: $("[data-axis-snap]", body).checked, snapDistance: Number($("[data-snap-distance]", body).value) || 8 }); commit("settings", false); canvas.refresh("settings"); return true; } },
   ] });
+  $("[data-ruler-settings]", form).onclick = showRuler;
   $("[data-open-tutorial]", form).onclick = () => { modal.close(); setTimeout(() => showTutorial({ force: true }), 0); };
 }
 
@@ -171,7 +178,12 @@ function duplicateItems() {
   else toast("Nothing to duplicate", "Select an item first.", "error");
 }
 
-function nudgeSelection(dx, dy) { if (translateSelection(dx, dy)) canvas.refresh("move"); }
+function nudgeSelection(dx, dy) {
+  if (!translateSelection(dx, dy)) return;
+  canvas.refresh("move");
+  const movable = topLevelSelection().filter(item => !isEffectivelyLocked(item));
+  canvas.setRulerTarget(movable.length === 1 ? movable[0] : selectionBounds(), true);
+}
 
 function showArrange() {
   const content = document.createElement("div"); content.className = "arrange-menu";
@@ -247,7 +259,7 @@ function showItemContext({ type, id, x, y, point }) {
 function setTool(tool) {
   if ($(`[data-tool="${tool}"]`)?.disabled) return;
   if (tool === "group") return createSelectedGroup();
-  if (tool === "axis") return showAxisDialog();
+  if (tool === "axis") return showRuler();
   canvas.setTool(tool);
 }
 

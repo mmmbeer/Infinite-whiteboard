@@ -9,8 +9,8 @@
   <title>Canvas | Infinite Whiteboard</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/base.css" />
-  <link rel="stylesheet" href="../css/canvas.css?v=b4da01c13381" />
-  <link rel="stylesheet" href="../css/ui.css" />
+  <link rel="stylesheet" href="../css/canvas.css?v=2fb8f71bea95" />
+  <link rel="stylesheet" href="../css/ui.css?v=b53965ca6ae2" />
   <link rel="stylesheet" href="../css/appearance.css" />
 </head>
 <body>
@@ -45,12 +45,14 @@
       <button class="tool" data-tool="hand" title="Pan (H or right drag)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Hand"/></svg><small>Pan</small></button>
       <button class="tool" data-tool="connect" title="Connect (C)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Spline"/></svg><small>Connect</small></button>
       <button class="tool" data-tool="group" title="Create frame from selection (G)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Group"/></svg><small>Frame</small></button>
-      <button class="tool" data-tool="axis" title="Add time axis (A)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Ruler"/></svg><small>Axis</small></button>
+      <button class="tool" data-tool="axis" title="Canvas ruler settings" aria-label="Canvas ruler settings"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Ruler"/></svg><small>Ruler</small></button>
       <button class="tool" data-tool="capture" title="Capture area (P)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Scan"/></svg><small>Capture</small></button>
     </aside>
 
     <section id="viewport" class="viewport" tabindex="0" aria-label="Whiteboard canvas">
       <div id="drop-hint" class="drop-hint">Drop images, text, or Markdown exactly where you want them</div>
+      <div id="canvas-ruler" aria-label="Canvas ruler" role="group" hidden><div class="ruler-track"></div><span class="ruler-readout" hidden><b></b></span></div>
+      <div class="ruler-projection" aria-hidden="true" hidden></div>
       <div id="world" class="world">
         <div id="grid" class="grid"></div>
         <div id="axes-layer" class="axes-layer"></div>
@@ -101,23 +103,29 @@
   <script type="importmap">
 {
   "imports": {
-    "../js/axes.js": "../js/axes.js?v=a856a4117577",
-    "../js/canvas.js": "../js/canvas.js?v=4c37f89bc61f",
+    "../js/axes.js": "../js/axes.js?v=447cc35842ed",
+    "../js/axis-bindings.js": "../js/axis-bindings.js?v=a450de7f9d61",
+    "../js/canvas.js": "../js/canvas.js?v=b2fb2e0e8e37",
     "../js/connections.js": "../js/connections.js?v=c649406079e7",
     "../js/groups.js": "../js/groups.js?v=3bcd7467b491",
-    "../js/inspector.js": "../js/inspector.js?v=b22b4672ae80",
-    "../js/item-drag.js": "../js/item-drag.js?v=034944ce886e",
+    "../js/inspector.js": "../js/inspector.js?v=29a90bd6650d",
+    "../js/item-drag.js": "../js/item-drag.js?v=0d182d975571",
     "../js/nodes.js": "../js/nodes.js?v=d0091ee19ee6",
     "../js/path-editing.js": "../js/path-editing.js?v=21b7713909ab",
     "../js/path-geometry.js": "../js/path-geometry.js?v=1fa8cb14e27a",
-    "../js/screenshot.js": "../js/screenshot.js?v=d5aa3c6004e0",
+    "../js/ruler-controls.js": "../js/ruler-controls.js?v=855fb262db93",
+    "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
+    "../js/rulers.js": "../js/rulers.js?v=a680901b0d90",
+    "../js/screenshot.js": "../js/screenshot.js?v=45077e4539a3",
     "../js/selection-transform.js": "../js/selection-transform.js?v=a52ee76bea6e",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
-    "../js/state.js": "../js/state.js?v=8c7c4b328189",
+    "../js/state.js": "../js/state.js?v=6cc2fff20c96",
+    "../js/tutorial.js": "../js/tutorial.js?v=f15bf33e04b1",
+    "../js/ui.js": "../js/ui.js?v=8365dfb9d942",
     "../js/utils.js": "../js/utils.js?v=20878d8148bf"
   }
 }
   </script>
-  <script type="module" src="../js/app.js?v=e494786a05e8"></script>
+  <script type="module" src="../js/app.js?v=8d8bbf3991ea"></script>
 </body>
 </html>

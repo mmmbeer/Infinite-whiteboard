@@ -87,7 +87,9 @@ test("linked children inherit their frame, avoid siblings and undo together with
 function gesture(node, { dx = 0, dy = 0, ctrlKey = false, cancel = false } = {}) {
   globalThis.document = new EventTarget();
   globalThis.window = new EventTarget();
+  const targets = [];
   const canvas = {
+    setRulerTarget(item) { targets.push(item?.id ?? null); },
     screenToWorld: (point) => point,
     beginLiveTransform() {}, finishLiveTransform() {}, queueLiveNodes() {}, queueLiveItem() {},
     cancelLongPress() {}, showGuides() {}, isGesturing: () => false, refreshSelection() {},
@@ -96,6 +98,7 @@ function gesture(node, { dx = 0, dy = 0, ctrlKey = false, cancel = false } = {})
   for (const type of ["pointermove", cancel ? "pointercancel" : "pointerup"]) {
     document.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX: 10 + dx, clientY: 10 + dy }));
   }
+  return targets;
 }
 
 test("pressing and dragging a selected card body preserves the set and its spacing", () => {
@@ -104,7 +107,7 @@ test("pressing and dragging a selected card body preserves the set and its spaci
   const count = historyEntries().length;
   gesture(a);
   assert.deepEqual([...state.selected], ["a", "b"]);
-  gesture(b, { dx: 23, dy: -12 });
+  assert.deepEqual(gesture(b, { dx: 23, dy: -12 }), ["b", null]);
   assert.deepEqual([a.x, a.y, b.x, b.y, c.x, c.y], [23, -12, 373, -12, 0, 400]);
   assert.deepEqual([...state.selected], ["a", "b"]);
   assert.equal(historyEntries().length, count + 1);
@@ -116,7 +119,7 @@ test("Multi tool and modifier taps toggle only after release and cancellation re
   const [a, b] = state.board.nodes;
   state.tool = "multi";
   gesture(a); gesture(b);
-  gesture(b, { dx: 24, dy: 30, cancel: true });
+  assert.deepEqual(gesture(b, { dx: 24, dy: 30, cancel: true }), ["b", null]);
   assert.deepEqual([a.x, b.x, ...state.selected], [0, 350, "a", "b"]);
   gesture(b, { dx: 24, dy: 30 });
   assert.deepEqual([a.x, b.x, ...state.selected], [24, 374, "a", "b"]);
