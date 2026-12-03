@@ -50,8 +50,13 @@ function mergeIntoCurrent(imported) {
   const groups = imported.groups.map((item) => ({ ...item, id: groupIds.get(item.id), parentId: groupIds.get(item.parentId) || null, x: item.x + offset, y: item.y + offset }));
   const nodes = imported.nodes.map((item) => ({ ...item, id: nodeIds.get(item.id), groupId: groupIds.get(item.groupId) || null, axisBinding: item.axisBinding && axisIds.has(item.axisBinding.axisId) ? { ...item.axisBinding, axisId: axisIds.get(item.axisBinding.axisId) } : null, x: item.x + offset, y: item.y + offset }));
   const axes = imported.axes.map((item) => ({ ...item, id: axisIds.get(item.id), x: item.x + offset, y: item.y + offset }));
-  const edges = imported.edges.filter((item) => nodeIds.has(item.from) && nodeIds.has(item.to)).map((item) => ({ ...item, id: uid("edge"), from: nodeIds.get(item.from), to: nodeIds.get(item.to), waypoints: shiftWaypoints(item.waypoints, offset, offset) }));
+  const edgeIds = new Map(imported.edges.map(item => [item.id, uid("edge")]));
+  const edges = imported.edges.filter((item) => nodeIds.has(item.from) && nodeIds.has(item.to)).map((item) => ({ ...item, id: edgeIds.get(item.id), from: nodeIds.get(item.from), to: nodeIds.get(item.to), waypoints: shiftWaypoints(item.waypoints, offset, offset) }));
   snapshot("Before backup merge"); state.board.groups.push(...groups); state.board.nodes.push(...nodes); state.board.axes.push(...axes); state.board.edges.push(...edges);
+  const allIds = new Map([...nodeIds, ...groupIds, ...axisIds, ...edgeIds]);
+  for (const layer of imported.layers) {
+    state.board.layers.push({ ...layer, id: uid("layer"), items: layer.items.map(id => allIds.get(id)).filter(Boolean) });
+  }
   state.selected.clear(); nodes.forEach((item) => state.selected.add(item.id)); axes.forEach((item) => state.selected.add(item.id));
   commit("backup-merge", false);
   return nodes.length + groups.length + axes.length;

@@ -1,4 +1,7 @@
-import { drawingPath, isDrawing } from "./drawing.js";
+import { stackRank } from "./layer-order.js";
+import { drawPathLabel } from "./path-label.js";
+import { drawFreeText, isFreeText } from "./free-text.js";
+import { drawingPath, isDrawing, isOutline } from "./drawing.js";
 import { drawGlyph, validIcon } from "./board-icons.js";
 import { edgeScene } from "./edge-scene.js";
 import { assetDb } from "./database.js";
@@ -55,38 +58,34 @@ function drawFrameBody(ctx, group, style) {
   }
 }
 
-function drawGroups(ctx) {
-  for (const group of visibleGroups()) {
-    ctx.save();
-    const h = group.collapsed ? 1 : group.h;
-    ctx.translate(group.x + group.w / 2, group.y + h / 2);
-    ctx.rotate((group.rotation || 0) * Math.PI / 180);
-    ctx.translate(-group.w / 2, -h / 2);
-    const color = group.color || "#cbd2d0";
-    ctx.fillStyle = color;
-    ctx.strokeStyle = `color-mix(in srgb, ${color} 62%, white)`;
-    drawFrameBody(ctx, group, frameAppearance(group));
-    ctx.font = "700 13px system-ui";
-    drawGlyph(ctx, group.icon, 12, -22, 14);
-    ctx.fillText(`${group.collapsed ? "▸ " : ""}${group.title}`, validIcon(group.icon) ? 32 : 12, -10);
-    ctx.restore();
-  }
+function drawGroup(ctx, group) {
+  ctx.save();
+  const h = group.collapsed ? 1 : group.h;
+  ctx.translate(group.x + group.w / 2, group.y + h / 2);
+  ctx.rotate((group.rotation || 0) * Math.PI / 180);
+  ctx.translate(-group.w / 2, -h / 2);
+  const color = group.color || "#cbd2d0";
+  ctx.fillStyle = color;
+  ctx.strokeStyle = `color-mix(in srgb, ${color} 62%, white)`;
+  drawFrameBody(ctx, group, frameAppearance(group));
+  ctx.font = "700 13px system-ui";
+  drawGlyph(ctx, group.icon, 12, -22, 14);
+  ctx.fillText(`${group.collapsed ? "▸ " : ""}${group.title}`, validIcon(group.icon) ? 32 : 12, -10);
+  ctx.restore();
 }
 
-function drawAxes(ctx) {
-  state.board.axes.filter((axis) => !isEffectivelyHidden(axis)).forEach((axis) => {
-    ctx.save(); ctx.strokeStyle = axis.color; ctx.fillStyle = axis.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(axis.x, axis.y); ctx.lineTo(axis.x + (axis.orientation === "x" ? axis.length : 0), axis.y + (axis.orientation === "y" ? axis.length : 0)); ctx.stroke(); ctx.font = "700 12px system-ui"; ctx.fillText(axis.label, axis.x, axis.y - 14);
-    if (axis.mode === "date") {
-      for (const lane of laneLayout(axis, state.board.nodes)) {
-        const horizontal = axis.orientation === "x";
-        const x = axis.x + (horizontal ? 0 : lane.offset - 10), y = axis.y + (horizontal ? lane.offset - 10 : 0);
-        ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y);
-        ctx.lineTo(x + (horizontal ? axis.length : 0), y + (horizontal ? 0 : axis.length)); ctx.stroke(); ctx.restore();
-        ctx.fillText(lane.name, x + 4, y - 4);
-      }
+function drawAxis(ctx, axis) {
+  ctx.save(); ctx.strokeStyle = axis.color; ctx.fillStyle = axis.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(axis.x, axis.y); ctx.lineTo(axis.x + (axis.orientation === "x" ? axis.length : 0), axis.y + (axis.orientation === "y" ? axis.length : 0)); ctx.stroke(); ctx.font = "700 12px system-ui"; ctx.fillText(axis.label, axis.x, axis.y - 14);
+  if (axis.mode === "date") {
+    for (const lane of laneLayout(axis, state.board.nodes)) {
+      const horizontal = axis.orientation === "x";
+      const x = axis.x + (horizontal ? 0 : lane.offset - 10), y = axis.y + (horizontal ? lane.offset - 10 : 0);
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.lineTo(x + (horizontal ? axis.length : 0), y + (horizontal ? 0 : axis.length)); ctx.stroke(); ctx.restore();
+      ctx.fillText(lane.name, x + 4, y - 4);
     }
-    axisTicks(axis, ctx.getTransform().a).forEach((tick) => { const x = axis.x + (axis.orientation === "x" ? axis.length * tick.ratio : 0); const y = axis.y + (axis.orientation === "y" ? axis.length * tick.ratio : 0); ctx.beginPath(); ctx.moveTo(x - (axis.orientation === "y" ? 6 : 0), y - (axis.orientation === "x" ? 6 : 0)); ctx.lineTo(x + (axis.orientation === "y" ? 6 : 0), y + (axis.orientation === "x" ? 6 : 0)); ctx.stroke(); ctx.font = "11px system-ui"; ctx.fillText(tick.value, x + 8, y + 18); }); ctx.restore();
-  });
+  }
+  axisTicks(axis, ctx.getTransform().a).forEach((tick) => { const x = axis.x + (axis.orientation === "x" ? axis.length * tick.ratio : 0); const y = axis.y + (axis.orientation === "y" ? axis.length * tick.ratio : 0); ctx.beginPath(); ctx.moveTo(x - (axis.orientation === "y" ? 6 : 0), y - (axis.orientation === "x" ? 6 : 0)); ctx.lineTo(x + (axis.orientation === "y" ? 6 : 0), y + (axis.orientation === "x" ? 6 : 0)); ctx.stroke(); ctx.font = "11px system-ui"; ctx.fillText(tick.value, x + 8, y + 18); }); ctx.restore();
 }
 
 function drawArrow(ctx, tip, previous, color) {
@@ -94,24 +93,29 @@ function drawArrow(ctx, tip, previous, color) {
   ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(tip[0], tip[1]); ctx.lineTo(tip[0] - size * Math.cos(angle - .48), tip[1] - size * Math.sin(angle - .48)); ctx.lineTo(tip[0] - size * Math.cos(angle + .48), tip[1] - size * Math.sin(angle + .48)); ctx.closePath(); ctx.fill(); ctx.restore();
 }
 
-function drawEdges(ctx) {
-  const scene = edgeScene(state.board);
-  state.board.edges.forEach((edge) => {
-    const geometry = scene.geometry(edge);
-    if (!geometry) return;
-    const { start: { x: sx, y: sy }, end: { x: ex, y: ey }, d, first, last, midpoint } = geometry;
-    const color = edge.color || "#cbd2d0";
-    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2;
-    ctx.setLineDash(linePatterns[edge.style] || []);
-    if (edge.style === "dotted") ctx.lineCap = "round";
-    ctx.stroke(new Path2D(d)); ctx.restore();
-    if (["forward", "both"].includes(edge.direction)) drawArrow(ctx, [ex, ey], [last.x, last.y], color);
-    if (["backward", "both"].includes(edge.direction)) drawArrow(ctx, [sx, sy], [first.x, first.y], color);
-    if (edge.label) { ctx.save(); ctx.fillStyle = "#fffdfd"; ctx.font = "12px system-ui"; ctx.fillText(edge.label, midpoint.x, midpoint.y - 7); ctx.restore(); }
-  });
+function drawEdge(ctx, edge, scene) {
+  const geometry = scene.geometry(edge);
+  if (!geometry) return;
+  const { start: { x: sx, y: sy }, end: { x: ex, y: ey }, d, first, last } = geometry;
+  const color = edge.color || "#cbd2d0";
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.setLineDash(linePatterns[edge.style] || []);
+  if (edge.style === "dotted") ctx.lineCap = "round";
+  ctx.stroke(new Path2D(d)); ctx.restore();
+  if (["forward", "both"].includes(edge.direction)) drawArrow(ctx, [ex, ey], [last.x, last.y], color);
+  if (["backward", "both"].includes(edge.direction)) drawArrow(ctx, [sx, sy], [first.x, first.y], color);
+  if (edge.label) return drawPathLabel(ctx,edge,geometry);
 }
 
-async function drawNodes(ctx) {
+async function drawItems(ctx) {
+  const board = state.board;
+  const scene = edgeScene(board);
+  const items = [
+    ...board.axes.map(item => ({ item, draw: drawAxis })),
+    ...visibleGroups().map(item => ({ item, draw: drawGroup })),
+    ...board.edges.map(item => ({ item, draw: drawEdge })),
+    ...board.nodes.map(item => ({ item })),
+  ].sort((a, b) => stackRank(board, a.item.id) - stackRank(board, b.item.id));
   // Read the same card colors and dimensions used by the canvas, including offscreen cards.
   const probe = document.createElement("article");
   probe.className = "board-node";
@@ -119,8 +123,10 @@ async function drawNodes(ctx) {
   probe.innerHTML = '<header class="node-bar"><span class="node-kind"></span><span class="node-title"></span></header><div class="node-body"><div class="node-text"></div></div>';
   document.body.append(probe);
   try {
-    for (const node of state.board.nodes) {
-      if (isEffectivelyHidden(node)) continue;
+    for (const { item, draw } of items) {
+      if (isEffectivelyHidden(item)) continue;
+      if (draw) { const painting = draw(ctx,item,scene); if (painting) await painting; continue; }
+      const node = item;
       const { x, y, w, h } = node;
       const style = effectiveNodeStyle(node, state.board.settings);
       probe.dataset.style = style;
@@ -132,10 +138,11 @@ async function drawNodes(ctx) {
       ctx.translate(x + w / 2, y + h / 2);
       ctx.rotate((node.rotation || 0) * Math.PI / 180);
       ctx.translate(-w / 2, -h / 2);
+      if (isFreeText(node)) { await drawFreeText(ctx,node); ctx.restore(); continue; }
       if (isDrawing(node)) {
         ctx.strokeStyle = node.color; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.lineCap = "round";
         ctx.stroke(new Path2D(drawingPath(node)));
-        if (node.shape !== "freehand" && node.content) {
+        if (isOutline(node.shape) && node.content) {
           ctx.fillStyle = "#fff"; ctx.font = "600 14px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(node.content, w/2, h/2, w * .7);
         }
@@ -192,7 +199,7 @@ export async function renderRegion(region, options = {}) {
   const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.ceil(region.w * scale)); canvas.height = Math.max(1, Math.ceil(region.h * scale));
   const ctx = canvas.getContext("2d"); ctx.scale(scale, scale); ctx.fillStyle = "#202623"; ctx.fillRect(0, 0, region.w, region.h); ctx.translate(-region.x, -region.y);
   const patternCanvas = document.createElement("canvas"); patternCanvas.width = 24; patternCanvas.height = 24; const pctx = patternCanvas.getContext("2d"); pctx.fillStyle = "rgba(203,210,208,.18)"; pctx.beginPath(); pctx.arc(1, 1, 1, 0, Math.PI * 2); pctx.fill(); ctx.fillStyle = ctx.createPattern(patternCanvas, "repeat"); ctx.fillRect(region.x, region.y, region.w, region.h);
-  drawAxes(ctx); drawGroups(ctx); drawEdges(ctx); await drawNodes(ctx);
+  await drawItems(ctx);
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png", .95));
 }
 

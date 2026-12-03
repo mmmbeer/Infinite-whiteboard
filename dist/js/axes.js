@@ -1,3 +1,4 @@
+import { stackRank } from "./layer-order.js";
 import { dateTicks, initializeTimeline, laneLayout } from "./timeline.js";
 import { rulerTicks } from "./ruler-scale.js";
 import { paletteFor } from "./appearance.js";
@@ -5,9 +6,9 @@ import { state, commit, snapshot } from "./state.js";
 import { isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 import { escapeHtml, uid } from "./utils.js";
 
-export function newAxis({ x, y, orientation = "x", label = "Timeline", eras = [], mode = "eras", min = 0, max = 100, step = 25, length = 900, startDate, endDate, lanes }) {
+export function newAxis({ x, y, orientation = "x", label = "Timeline", eras = [], mode = "eras", min = 0, max = 100, step = 25, length = 900, startDate, endDate, lanes }, board = state.board) {
   min = Number(min) || 0; max = Number(max); if (!Number.isFinite(max) || max <= min) max = min + 100; step = Math.max(0.0001, Number(step) || (max - min) / 4);
-  const axis = { id: uid("axis"), x, y, orientation, label, eras, mode, min, max, step, length, color: paletteFor(state.board.settings).colors[state.board.axes.length % 9], locked: false, hidden: false };
+  const axis = { id: uid("axis"), x, y, orientation, label, eras, mode, min, max, step, length, color: paletteFor(board.settings).colors[board.axes.length % 9], locked: false, hidden: false };
   if (mode === "date") { Object.assign(axis, { startDate, endDate, lanes }); initializeTimeline(axis); }
   return axis;
 }
@@ -44,7 +45,7 @@ export function renderAxes(layer) {
       `<div class="timeline-lane" style="--lane-offset:${lane.offset}px"><span>${escapeHtml(lane.name)}</span></div>`).join("") : "";
     const extra = linked ? `data-direction="${direction}" data-length="${Number(axis.length)}"` : "";
     return `<div class="axis ${direction} ${linked ? "timeline-ruler" : ""} ${axis.locked ? "locked" : ""} ${state.selected.has(axis.id) ? "selected" : ""}"
-      data-id="${escapeHtml(axis.id)}" ${extra} style="left:${Number(axis.x)}px;top:${Number(axis.y)}px;--axis-length:${Number(axis.length)}px;--axis-color:${escapeHtml(axis.color)}">
+      data-id="${escapeHtml(axis.id)}" ${extra} style="z-index:${stackRank(state.board, axis.id)};left:${Number(axis.x)}px;top:${Number(axis.y)}px;--axis-length:${Number(axis.length)}px;--axis-color:${escapeHtml(axis.color)}">
       <strong class="axis-label">${axis.locked ? "▣ " : ""}${escapeHtml(axis.label)}</strong>${ticks}${lanes}</div>`;
   }).join("");
 }

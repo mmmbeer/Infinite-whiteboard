@@ -56,16 +56,17 @@ export function pathGeometry(start, end, type, sourceBox, targetBox, obstacles =
     const legs = routedLegs(start, end, sourceBox, targetBox, obstacles, waypoints);
     const points = [start, ...legs.flatMap(leg => leg.slice(1))];
     d += points.slice(1).map(p => ` L ${p.x} ${p.y}`).join("");
-    return { d, points, midpoint: middleOfPolyline(points), handles: legs.map(middleOfPolyline),
+    return { d, reverseD:"M " + points.toReversed().map(p => p.x + " " + p.y).join(" L "), points, midpoint: middleOfPolyline(points), handles: legs.map(middleOfPolyline),
       first: points[1] || end, last: points.at(-2) || start };
   }
-  const points = [start, ...waypoints, end], handles = [];
+  const points = [start, ...waypoints, end], handles = [], reverse = [];
   let first = end, last = start;
   for (let i = 1; i < points.length; i++) {
     const a = points[i-1], b = points[i];
     let midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     if (type === "straight") {
       d += ` L ${b.x} ${b.y}`;
+      reverse.push(` L ${a.x} ${a.y}`);
       if (i === 1) first = b;
       last = a;
     } else {
@@ -73,11 +74,12 @@ export function pathGeometry(start, end, type, sourceBox, targetBox, obstacles =
       const normalB = i === points.length-1 ? end.normal : unit(a.x - points[i+1].x, a.y - points[i+1].y);
       const [c1, c2] = controlPoints({ ...a, normal: normalA }, { ...b, normal: normalB });
       d += ` C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
+      reverse.push(` C ${c2.x} ${c2.y}, ${c1.x} ${c1.y}, ${a.x} ${a.y}`);
       midpoint = { x: (a.x+3*c1.x+3*c2.x+b.x)/8, y: (a.y+3*c1.y+3*c2.y+b.y)/8 };
       if (i === 1) first = c1;
       last = c2;
     }
     handles.push(midpoint);
   }
-  return { d, handles, midpoint: points.length % 2 ? points[(points.length-1)/2] : handles[(handles.length-1)/2], first, last };
+  return { d, reverseD:`M ${end.x} ${end.y}` + reverse.reverse().join(""), handles, midpoint: points.length % 2 ? points[(points.length-1)/2] : handles[(handles.length-1)/2], first, last };
 }

@@ -1,4 +1,5 @@
-import { isDrawing } from "./drawing.js";
+import { isFreeText, fontFamilies, fontFamily, fontSize, fitFreeText, usesNaturalWidth } from "./free-text.js";
+import { isDrawing, isOutline } from "./drawing.js";
 import { bindWaypointFields, waypointFields } from "./waypoint-editor.js";
 import { chooseIcon, iconControl } from "./board-icons.js";
 import { nameTemplate } from "./templates.js";
@@ -71,10 +72,18 @@ const groupTool = (label = "Group selection") => tool("Group", label, "data-fram
 const ungroupTool = () => tool("Ungroup", "Ungroup selection", "data-unframe-selection");
 
 function nodeInspector(node) {
+  if (isFreeText(node)) {
+    return inspectorHead("Free text", isEffectivelyLocked(node)) +
+      section(field("Text", "content", node.content, true), selectField("Font", "fontFamily", fontFamilies.map(face => [face,face]), fontFamily(node)),
+        row(field("Font size", "fontSize", fontSize(node), false, "number"), selectField("Alignment", "textAlign", [["left","Left"],["center","Center"],["right","Right"]], node.textAlign || "left")),
+        row(selectField("Weight", "bold", [["false","Regular"],["true","Bold"]], Boolean(node.bold)),
+          selectField("Style", "italic", [["false","Upright"],["true","Italic"]], Boolean(node.italic))), color(node)) +
+      section(size(node), toolsRow("Organize",templateTool() + groupTool()), frameMembership([node]));
+  }
   if (isDrawing(node)) {
-    return inspectorHead(node.shape === "freehand" ? "Freehand stroke" : "Shape", isEffectivelyLocked(node)) +
+    return inspectorHead(node.shape === "freehand" ? "Freehand stroke" : isOutline(node.shape) ? "Shape" : "Drawn path", isEffectivelyLocked(node)) +
       section(toolsRow("Organize", templateTool() + groupTool()), frameMembership([node])) +
-      section(field("Title", "title", node.title), node.shape === "freehand" ? "" : field("Label", "content", node.content),
+      section(field("Title", "title", node.title), node.shape === "freehand" ? `<label class="field"><span>Smoothing</span><input type="range" data-field="smoothing" min="0" max="100" value="${Number(node.smoothing) || 0}"></label>` : isOutline(node.shape) ? field("Label", "content", node.content) : "",
         field("Description", "description", node.description, true), size(node), color(node), metadata(node));
   }
   const axis = state.board.axes.find(a => a.id === node.axisBinding?.axisId);
@@ -200,6 +209,14 @@ function bindItemFields(root, item, kind, onChange, rerender) {
       if (!editing) snapshot("Before inspector edit");
       editing = !discrete;
       const key = control.dataset.field; let value = control.value;
+      const refit = isFreeText(item) && ["content", "fontFamily", "fontSize", "bold", "italic", "w"].includes(key);
+      const fitWidth = refit && key !== "w" && usesNaturalWidth(item);
+      if (key === "smoothing") value = clamp(Number(value) || 0,0,100);
+      if (key === "bold" || key === "italic") value = value === "true";
+      if (key === "fontSize") {
+        value = clamp(Number(value) || 8,8,320);
+        if (!fitWidth) item.w = Math.max(40, item.w * value / fontSize(item));
+      }
       if (["w", "h", "length"].includes(key)) value = Math.max(40, Number(value) || 40);
       if (["min", "max", "step"].includes(key)) value = Number(value) || 0;
       if (["tags", "eras"].includes(key)) value = csvList(value);
@@ -219,6 +236,17 @@ function bindItemFields(root, item, kind, onChange, rerender) {
         item.axisBinding[key === "w" ? "baseW" : "baseH"] = value;
         reflowAxis(item.axisBinding.axisId);
       } else item[key] = value || (["groupId", "parentId"].includes(key) ? null : value);
+      if (refit) {
+        const syncSize = () => {
+          for (const dim of ["w", "h"]) {
+            const input = root.querySelector(`[data-field="${dim}"]`);
+            if (input && input !== document.activeElement) input.value = Math.round(item[dim]);
+          }
+        };
+        fitFreeText(item, fitWidth, () => { if (root.contains(control)) syncSize(); onChange(); });
+        syncSize();
+        if (key === "content") item.title = String(item.content).trim().split("\n",1)[0].slice(0,80) || "Free text";
+      }
       if (kind === "axis") { item.step = Math.max(0.0001, Number(item.step) || 1); if (item.max <= item.min) item.max = item.min + item.step; reflowAxis(item.id); }
       if (kind === "group" && ["w", "h"].includes(key)) {
         item.manualSize = true;

@@ -191,6 +191,3 @@
 .drawing-mode, .drawing-mode * { cursor: crosshair !important; }
 .drawing-mode .board-node.selected[data-style="drawing"] { outline: none; }
 .drawing-mode .board-node .anchor, .drawing-mode .node-transform-handle { visibility: hidden; }
-.drawing-picker { display: grid; position: relative; }
-#drawing-options { position: absolute; left: 100%; top: 0; padding: 4px; background: var(--panel); border: 1px solid var(--line); }
-#drawing-options select { width: auto; }

@@ -33,7 +33,7 @@ for (const page of pages) {
   }
 
   for (const match of html.matchAll(/(?:href|src)="([^"#]+)"/g)) {
-    const reference = match[1];
+    const reference = match[1].split(/[?#]/, 1)[0];
     if (/^(?:https?:|data:|mailto:)/.test(reference)) continue;
     const target = reference.endsWith("/") ? `${reference}index.html` : reference;
     assert.ok(existsSync(resolve(root, dirname(page), target)), `${page} links to ${reference}`);

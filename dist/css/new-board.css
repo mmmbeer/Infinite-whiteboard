@@ -1,0 +1,67 @@
+.new-board-dialog {
+  width: min(790px, calc(100% - 32px));
+  max-width: none;
+  max-height: min(740px, calc(100dvh - 32px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.new-board-dialog::backdrop { background: rgb(15 20 17 / 82%); backdrop-filter: blur(5px); }
+.new-board-dialog form { display: flex; flex-direction: column; max-height: inherit; }
+.new-board-dialog header, .new-board-dialog footer { display: flex; align-items: center; gap: 12px; padding: 16px 20px; }
+.new-board-dialog header { justify-content: space-between; border-bottom: 1px solid var(--line); }
+.new-board-dialog h2 { margin: 0; font-size: 21px; line-height: 1.1; letter-spacing: -.025em; }
+.new-board-dialog h3 { margin: 18px 0 10px; font-size: 15px; }
+.starter-scroll { overflow: auto; overscroll-behavior: contain; padding: 16px 20px; }
+.starter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.starter-tile {
+  position: relative; display: flex; flex-direction: column; padding: 0 0 12px; min-width: 0;
+  border: 1px solid var(--line); border-radius: 3px; background: var(--panel-2); cursor: pointer;
+}
+.starter-tile:hover { border-color: var(--line-strong); background: var(--panel-3); }
+.starter-tile:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.starter-tile:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.starter-tile input {
+  position: absolute; appearance: none; z-index: 1; right: 8px; top: 8px; margin: 0;
+  width: 16px; height: 16px; border: 1px solid var(--line-strong); border-radius: 50%;
+  background: var(--canvas); cursor: pointer;
+}
+.starter-tile input:checked { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 42%, var(--canvas) 46%); }
+.starter-tile input:focus-visible { outline: none; }
+.starter-picture {
+  display: grid; place-items: center; height: 96px; margin: 2px;
+  background: radial-gradient(circle, #536159 0.8px, transparent 1px) center / 10px 10px, #242b27;
+}
+.starter-picture canvas { width: 100%; height: 100%; object-fit: contain; }
+.starter-picture.empty::before, .starter-picture.empty::after {
+  content: ""; grid-area: 1/1; width: 24px; height: 2px; background: var(--muted);
+}
+.starter-picture.empty::after { transform: rotate(90deg); }
+.starter-tile strong, .starter-tile small { margin-inline: 12px; overflow-wrap: anywhere; }
+.starter-tile strong { margin-top: 8px; font-size: 15px; font-weight: 650; }
+.starter-tile small { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.new-board-dialog footer { align-items: flex-end; flex-wrap: wrap; border-top: 1px solid var(--line); }
+.starter-title { display: grid; flex: 1 1 190px; gap: 5px; color: var(--muted); font-size: 12px; }
+.starter-title input { width: 100%; min-width: 0; height: 40px; padding: 0 9px; border: 1px solid var(--line-strong); background: var(--canvas); color: var(--ink); font-size: 15px; }
+.starter-title input::placeholder { color: var(--muted-2); }
+.starter-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.starter-actions .button { min-height: 40px; padding-inline: 14px; font-size: 13px; }
+.new-board-dialog p { margin: 8px 0 0; color: var(--accent-hover); font-size: 13px; }
+.new-board-dialog footer p { flex-basis: 100%; }
+@media (max-width: 620px) {
+  .starter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .new-board-dialog header, .new-board-dialog footer, .starter-scroll { padding: 12px; }
+  .starter-picture { height: 76px; }
+  .starter-tile strong, .starter-tile small { margin-inline: 9px; }
+  .starter-actions { margin-left: auto; }
+}
+@media (max-width: 460px) {
+  .new-board-dialog { width: calc(100% - 18px); max-height: calc(100dvh - 18px); }
+  .starter-title { flex-basis: 100%; }
+  .starter-title input { font-size: 16px; }
+  .starter-actions .button { min-height: 44px; }
+}

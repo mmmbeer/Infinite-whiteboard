@@ -1,3 +1,4 @@
+import { syncLayerItems } from "./layer-order.js";
 import { assetDb } from "./database.js";
 import { state } from "./state.js";
 import { boardBounds, renderRegion } from "./screenshot.js";
@@ -24,6 +25,7 @@ function snapshotForExport(visibleOnly) {
   for (const node of board.nodes) {
     if (node.axisBinding && !axisIds.has(node.axisBinding.axisId)) node.axisBinding = null;
   }
+  syncLayerItems(board);
   return board;
 }
 

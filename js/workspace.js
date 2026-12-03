@@ -1,7 +1,8 @@
 import { applyBoardBackup, readBoardBackup } from "./restore.js";
 import { searchBoard, searchFacets } from "./search.js";
-import { archiveBoard, createBoard, createCheckpoint, deleteBoard, duplicateBoard, historyEntries, listBoards, openBoard, restoreHistoryEntry, state } from "./state.js";
-import { confirmDialog, openModal, promptDialog, toast } from "./ui.js";
+import { archiveBoard, createCheckpoint, deleteBoard, duplicateBoard, historyEntries, listBoards, openBoard, restoreHistoryEntry, state } from "./state.js";
+import { showNewBoard } from "./new-board.js";
+import { confirmDialog, openModal, toast } from "./ui.js";
 import { $, escapeHtml } from "./utils.js";
 
 const dateLabel = (value) => new Date(value || Date.now()).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -24,8 +25,13 @@ export async function showBoardManager(canvas) {
     const action = button.dataset.boardAction; const id = button.dataset.id;
     try {
       if (action === "new") {
-        modal.close(); const title = await promptDialog({ title: "Create board", label: "Board title", value: "Untitled board", confirmLabel: "Create" });
-        if (title !== null) { await createBoard(title); await refreshBoard(canvas); toast("Board created", state.board.title); }
+        const board = await showNewBoard();
+        if (!board) return;
+        modal.close();
+        if (board.nodes.length || board.axes.length || board.groups.length) canvas.fitBoard();
+        await refreshBoard(canvas);
+        $("#viewport").focus({ preventScroll: true });
+        toast("Board created", board.title);
       }
       if (action === "import") { modal.close(); $("#board-file-input").click(); }
       if (action === "history") { modal.close(); showHistory(canvas); }

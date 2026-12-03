@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from canvas_gestures import Handler, point
+from canvas_gestures import start_blank_board, Handler, point
 from timelines_and_trees import board
 
 
@@ -43,7 +43,7 @@ def configure(page, orientation="x", preset="number"):
 
 def exercise(page, url):
     page.goto(url)
-    page.locator("[data-tutorial-skip]").click()
+    start_blank_board(page)
     pinned = page.locator("#canvas-ruler")
     expect(pinned).to_be_visible()
     configure(page)

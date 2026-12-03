@@ -8,6 +8,7 @@ import statistics
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from canvas_gestures import start_blank_board
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -77,7 +78,7 @@ def main():
         browser = pw.chromium.launch(executable_path=os.getenv('WHITEBOARD_CHROMIUM'))
         page = browser.new_page(viewport={'width': 1440, 'height': 900})
         page.goto(f'http://127.0.0.1:{server.server_port}/app/')
-        page.locator('[data-tutorial-skip]').click()
+        start_blank_board(page)
         page.evaluate(SEED)
         results = []
         for _ in range(args.runs):

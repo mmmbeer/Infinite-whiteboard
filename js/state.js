@@ -1,3 +1,4 @@
+import { defaultLayer, syncLayerItems } from "./layer-order.js";
 import { validIcon } from "./board-icons.js";
 import { validWaypoints } from "./waypoint-data.js";
 import { assetDb, boardDb, historyDb } from "./database.js";
@@ -40,6 +41,7 @@ export function emptyBoard(id = uid("board"), title = "Untitled board") {
     updatedAt: Date.now(),
     viewport: { x: innerWidth / 2, y: innerHeight / 2, zoom: 1 },
     nodes: [], edges: [], groups: [], axes: [], bookmarks: [],
+    layers: [defaultLayer()], activeLayerId: "layer_default",
     settings: { ...defaultSettings, ruler: normalizeRuler() },
   };
 }
@@ -104,6 +106,7 @@ export function normalizeBoard(board) {
     if (!pathTypes.some(([id]) => id === edge.connectionType)) edge.connectionType = "inherit";
     edge.locked = Boolean(edge.locked); edge.hidden = Boolean(edge.hidden);
   });
+  syncLayerItems(normalized);
   reflowTimelines(normalized);
   return normalized;
 }
@@ -122,11 +125,13 @@ function normalizeHistoryEntry(entry) {
   return { id: entry.id || uid("version"), at: entry.at || board.updatedAt || Date.now(), reason: entry.reason || "Change", label: entry.label || "", board, selection: entry.selection };
 }
 
-export async function loadBoard(id = localStorage.getItem(CURRENT_BOARD_KEY)) {
+export async function loadBoard(id = localStorage.getItem(CURRENT_BOARD_KEY), { createIfMissing = true } = {}) {
   let board = id ? await boardDb.get(id) : null;
   if (!board) {
     const boards = await boardDb.all();
-    board = boards.find((item) => !item.archivedAt) || boards[0] || await createInitialBoard();
+    board = boards.find((item) => !item.archivedAt) || boards[0];
+    if (!board && !createIfMissing) return null;
+    board ||= await createInitialBoard();
   }
   state.board = normalizeBoard(board);
   localStorage.setItem(CURRENT_BOARD_KEY, state.board.id);
@@ -217,6 +222,7 @@ export function commit(reason = "update", record = true) {
       history[history.length - 1] = { ...history.at(-1), reason };
       persistHistory();
     }
+    syncLayerItems(state.board);
     syncRulerOrientation(state.board);
     reflowTimelines(state.board);
   }

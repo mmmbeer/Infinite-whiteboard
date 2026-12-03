@@ -8,7 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from canvas_gestures import Handler, point
+from canvas_gestures import start_blank_board, Handler, point
 
 
 def drag(page, start, end, button="left"):
@@ -65,7 +65,7 @@ def check_context_event_order(page, card):
 
 
 def check(page):
-    page.locator("[data-tutorial-skip]").click()
+    start_blank_board(page)
     page.evaluate("""async () => {
         const {state, newNode, commit, flushBoardSave} = await import('/js/state.js');
         const {newEdge} = await import('/js/connections.js');
@@ -112,7 +112,7 @@ def check(page):
     page.mouse.click(660, 510, button='right')
     canvas_menu = page.get_by_role('menu', name='Canvas actions')
     expect(canvas_menu.get_by_role('menuitem', name='Text card', exact=True)).to_be_focused()
-    expect(canvas_menu.get_by_role('menuitem')).to_have_count(8)
+    expect(canvas_menu.get_by_role('menuitem')).to_have_count(9)
     expect(page.get_by_role('dialog')).to_have_count(0)
     assert late_context_menu(canvas_menu), 'native canvas menu escaped cancellation'
     expect(canvas_menu).to_have_count(1)
