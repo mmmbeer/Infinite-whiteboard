@@ -1,11 +1,9 @@
-import { palettes, nodeStyles, pathTypes } from "./appearance.js";
-import { paletteStrip } from "./color-picker.js";
+import { renderBoardInspector } from "./board-inspector.js";
 import { tool } from "./icons.js";
 import { canCleanChildren, cleanChildren } from "./clean-children.js";
 import { activeSkill, arrangeTree, togglePrerequisites } from "./skill-tree.js";
 import { InfiniteCanvas } from "./canvas.js";
 import { newTimelineFields, readTimelineFields } from "./timeline-controls.js";
-import { editBoardRuler } from "./ruler-controls.js";
 import { createAxis } from "./axes.js";
 import { copySelection, cutSelection, duplicateSelection, pasteSelection, readPasteEvent } from "./clipboard.js";
 import { showExportOptions } from "./exporter.js";
@@ -28,11 +26,24 @@ import { showTutorial, showTutorialOnce } from "./tutorial.js";
 let canvas;
 let pendingImportPoint = null;
 
-const showRuler = () => editBoardRuler(canvas.viewportCenter(), () => canvas.refresh("ruler"));
+let inspectedBoard = null;
+let settingsSelection = "";
+const showRuler = () => openBoardSettings(true);
+const selectionKey = () => JSON.stringify([state.selectedEdge, ...state.selected]);
 const inspectorActions = { editRuler: showRuler, remove: deleteSelection, duplicate: duplicateItems, group: createSelectedGroup, ungroup: ungroupSelection };
 
-function selectionChanged() {
-  renderInspector($("#inspector"), () => canvas.refresh("inspector-live"), inspectorActions);
+function selectionChanged(reason) {
+  const root = $("#inspector");
+  const selected = state.selected.size || state.selectedEdge;
+  if (inspectedBoard && selected && (reason === "selection" || selectionKey() !== settingsSelection)) inspectedBoard = null;
+  if (inspectedBoard) {
+    if (inspectedBoard !== state.board) openBoardSettings(root.querySelector(".board-ruler")?.open, false);
+    settingsSelection = selectionKey();
+  } else {
+    root.removeAttribute("data-board-settings");
+    renderInspector(root, () => canvas.refresh("inspector-live"), inspectorActions);
+  }
+  $("#settings-btn").setAttribute("aria-expanded", String(Boolean(inspectedBoard)));
   updateActionStates();
 }
 
@@ -97,21 +108,37 @@ function showAxisDialog(point = canvas.viewportCenter()) {
     const axis = createAxis({ ...dates, x: point.x, y: point.y, label: $("[data-axis-label]", body).value.trim() || "Timeline", orientation: $("[data-axis-orientation]", body).value, mode: $("[data-axis-mode]", body).value, eras: csvList($("[data-axis-eras]", body).value), min: Number($("[data-axis-min]", body).value), max: Number($("[data-axis-max]", body).value), step: Number($("[data-axis-step]", body).value) }); canvas.refresh("axis"); close(axis); } }] });
 }
 
+function closeBoardSettings() {
+  if (document.activeElement.closest(".board-inspector")) document.activeElement.blur();
+  inspectedBoard = null;
+  selectionChanged();
+  $("#settings-btn").focus({ preventScroll: true });
+}
+
+function openBoardSettings(rulerOpen = false, focus = true) {
+  const root = $("#inspector");
+  inspectedBoard = state.board;
+  settingsSelection = selectionKey();
+  root.setAttribute("data-board-settings", "");
+  renderBoardInspector(root, {
+    close: closeBoardSettings,
+    tour: () => { closeBoardSettings(); showTutorial({ force: true }); },
+    refresh: () => canvas.refresh("inspector-live"),
+    viewCenter: () => canvas.viewportCenter(),
+  }, rulerOpen);
+  $("#settings-btn").setAttribute("aria-expanded", "true");
+  updateActionStates();
+  if (focus) {
+    const target = root.querySelector(rulerOpen ? ".board-ruler summary" : ".inspector-head h2");
+    target.focus({ preventScroll: true });
+    if (rulerOpen) target.scrollIntoView({ block: "nearest" });
+    else root.scrollTop = 0;
+  }
+}
+
 function showSettings() {
-  const form = document.createElement("div");
-  const settings = state.board.settings;
-  const options = (choices, value) => choices.map(([id, label]) => `<option value="${id}" ${id === value ? "selected" : ""}>${label}</option>`).join("");
-  form.innerHTML = `<button type="button" class="button" data-ruler-settings>Canvas ruler settings</button><label class="field"><span>Board palette</span><select data-board-palette>${options(palettes.map(p => [p.id, p.name]), settings.palette)}</select></label>
-    <div class="palette-strip" aria-hidden="true">${paletteStrip(settings)}</div>
-    <div class="field-row"><label class="field"><span>Default node style</span><select data-node-style>${options(nodeStyles, settings.nodeStyle)}</select></label>
-    <label class="field"><span>Default connection type</span><select data-connection-type>${options(pathTypes, settings.connectionType)}</select></label></div><label class="check-field"><input type="checkbox" data-snap-enabled ${state.board.settings.snapEnabled !== false ? "checked" : ""}/> Alignment snapping</label><label class="check-field"><input type="checkbox" data-grid-snap ${state.board.settings.gridSnap ? "checked" : ""}/> Snap to dot grid</label><label class="check-field"><input type="checkbox" data-axis-snap ${state.board.settings.axisSnap !== false ? "checked" : ""}/> Attach cards dropped on axis ticks</label><div class="field"><label>Snap distance</label><input type="number" min="2" max="30" data-snap-distance value="${state.board.settings.snapDistance || 8}" /></div><p class="modal-copy">Hold Alt while moving cards to bypass alignment snapping. Hold Ctrl or Cmd while dragging a path endpoint to bypass anchor snapping.</p><div class="settings-tour"><p>Replay the guided tour of canvas gestures and board features.</p><button type="button" class="button" data-open-tutorial>View tutorial</button></div>`;
-  $("[data-board-palette]", form).onchange = event => { $(".palette-strip", form).innerHTML = paletteStrip({ palette: event.target.value }); };
-  const modal = openModal({ title: "Board settings", content: form, actions: [
-    { label: "Cancel", onClick: () => null },
-    { label: "Save settings", className: "primary", onClick: (body) => { snapshot(); Object.assign(state.board.settings, { palette: $("[data-board-palette]", body).value, nodeStyle: $("[data-node-style]", body).value, connectionType: $("[data-connection-type]", body).value, snapEnabled: $("[data-snap-enabled]", body).checked, gridSnap: $("[data-grid-snap]", body).checked, axisSnap: $("[data-axis-snap]", body).checked, snapDistance: Number($("[data-snap-distance]", body).value) || 8 }); commit("settings", false); canvas.refresh("settings"); return true; } },
-  ] });
-  $("[data-ruler-settings]", form).onclick = showRuler;
-  $("[data-open-tutorial]", form).onclick = () => { modal.close(); setTimeout(() => showTutorial({ force: true }), 0); };
+  if (inspectedBoard) closeBoardSettings();
+  else openBoardSettings();
 }
 
 function createSelectedGroup() {
@@ -210,7 +237,7 @@ function showArrange() {
 function showSelectionEditor() {
   const content = document.createElement("div"); content.className = "selection-editor";
   const modal = openModal({ title: state.selectedEdge ? "Connection properties" : state.selected.size > 1 ? "Edit selection" : "Item properties", content });
-  renderInspector(content, () => canvas.refresh("properties"), { ...inspectorActions, remove: () => { deleteSelection(); modal.close(); } });
+  renderInspector(content, () => canvas.refresh("properties"), { ...inspectorActions, editRuler: () => { modal.close(); showRuler(); }, remove: () => { deleteSelection(); modal.close(); } });
 }
 
 function editSelected() {
@@ -290,7 +317,7 @@ function updateActionStates() {
   $("#arrange-btn").disabled = topLevelSelection().length < 2 && !getNode([...state.selected][0]);
   $("#search-btn").disabled = !items.length && !state.board.edges.length;
   $("#layers-btn").disabled = !items.length && !state.board.edges.length;
-  $("#open-inspector").hidden = !state.selected.size && !state.selectedEdge;
+  $("#open-inspector").hidden = Boolean(inspectedBoard) || (!state.selected.size && !state.selectedEdge);
   $("#zoom-selection").disabled = !state.selected.size;
   $("[data-tool='group']").disabled = !groupable.length;
   $("[data-tool='connect']").disabled = !state.board.nodes.some((node) => !isEffectivelyHidden(node) && !isEffectivelyLocked(node));
@@ -334,6 +361,11 @@ function bindDragDrop() {
 function bindKeyboard() {
   document.addEventListener("keydown", (event) => {
     if (event.target.closest?.(".modal-backdrop,.context-menu,.tutorial-popover")) return;
+    if (inspectedBoard && event.key === "Escape") { event.preventDefault(); closeBoardSettings(); return; }
+    if (event.target.closest?.(".board-inspector") && !event.ctrlKey && !event.metaKey) {
+      if (!isTypingTarget(event.target) && event.key.toLowerCase() === "s") closeBoardSettings();
+      return;
+    }
     if (["Enter", " "].includes(event.key) && event.target.closest?.("button")) return;
     if (event.code === "Space" && !isTypingTarget(event.target)) { event.preventDefault(); canvas.setSpace(true); }
     if (isTypingTarget(event.target)) return;

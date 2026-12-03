@@ -1,28 +1,25 @@
 import { dayNumber } from "./timeline.js";
-import { normalizeRuler, presets } from "./ruler-scale.js";
+import { presets } from "./ruler-scale.js";
 import { tool } from "./icons.js";
-import { openModal } from "./ui.js";
 import { csvList } from "./utils.js";
 import { commit, snapshot, state } from "./state.js";
 
-export function editBoardRuler(viewCenter, onSave) {
+export function renderRulerControls(section, viewCenter, refresh) {
   const scale = state.board.settings.ruler;
   const form = document.createElement("form");
-  form.className = "ruler-settings";
-  form.innerHTML = `<label class="check-field"><input name="visible" type="checkbox"> Show canvas ruler</label>
-    <div class="field-row"><label class="field">Orientation<select name="orientation">
-    <option value="x">Horizontal (top)</option><option value="y">Vertical (left)</option></select></label>
-    <label class="field">Scale preset<select name="preset">${Object.entries(presets).map(([id, p]) =>
-      `<option value="${id}">${p.label}</option>`).join("")}</select></label></div>
-    <div class="field-row"><label class="field"><span data-spacing-label></span>
-    <input name="spacing" type="number" step="any" min="0" required></label>
-    <div class="field"><label for="ruler-anchor">Anchor position (board px)</label><div class="ruler-anchor">
-    <input id="ruler-anchor" name="anchor" type="number" step="any" required>
-    ${tool("Focus", "Set anchor at view center", "data-anchor-center")}</div></div></div>
-    <label class="field">Date at anchor<input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label>
-    <label class="field">Value at anchor<input name="value" type="number" step="any" required></label>
-    <label class="field">Stages in order (comma separated)<textarea name="stages" required></textarea></label>
-    <p class="modal-copy">The anchor is measured from the board origin. Use Create (+) to place a timeline ruler with this scale.</p>`;
+  form.className = "property-section ruler-settings";
+  form.innerHTML = `<label class="setting-toggle"><span>Show canvas ruler</span><input name="visible" type="checkbox"></label>
+    <label class="field"><span>Orientation</span><select name="orientation">
+      <option value="x">Horizontal (top)</option><option value="y">Vertical (left)</option></select></label>
+    <label class="field"><span>Scale preset</span><select name="preset">${Object.entries(presets).map(([id, p]) =>
+      `<option value="${id}">${p.label}</option>`).join("")}</select></label>
+    <label class="field"><span data-spacing-label></span><input name="spacing" type="number" step="any" min="0" required></label>
+    <div class="field anchor-field"><label for="ruler-anchor">Anchor position (board px)</label>
+      <div class="ruler-anchor"><input id="ruler-anchor" name="anchor" type="number" step="any" required>
+      ${tool("Focus", "Set anchor at view center", "data-anchor-center")}</div></div>
+    <label class="field"><span>Date at anchor</span><input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label>
+    <label class="field"><span>Value at anchor</span><input name="value" type="number" step="any" required></label>
+    <label class="field"><span>Stages in order (comma separated)</span><textarea name="stages" rows="2" required></textarea></label>`;
   const fields = form.elements;
   fields.visible.checked = scale.visible;
   for (const key of ["orientation", "preset", "spacing", "anchor", "date", "value"]) fields[key].value = scale[key];
@@ -36,30 +33,34 @@ export function editBoardRuler(viewCenter, onSave) {
     }
     form.querySelector("[data-spacing-label]").textContent = "Board px per " + (calendar ? "day" : preset === "number" ? "unit" : "stage");
   }
+  function apply(field) {
+    const key = field.name;
+    let value = field.value;
+    if (field.type === "checkbox") value = field.checked;
+    if (field.type === "number") value = field.valueAsNumber;
+    if (key === "stages") value = csvList(value);
+    field.setCustomValidity("");
+    if (key === "spacing" && !(value > 0)) field.setCustomValidity("Enter a positive distance.");
+    if (key === "stages" && !value.length) field.setCustomValidity("Enter at least one stage.");
+    if (key === "date" && !Number.isFinite(dayNumber(value))) field.setCustomValidity("Enter a valid date.");
+    if (!field.reportValidity() || (value === scale[key])) return;
+    snapshot("Edit canvas ruler");
+    scale[key] = value;
+    if (key === "preset") {
+      scale.spacing = presets[value].spacing;
+      fields.spacing.value = scale.spacing;
+      fields.spacing.setCustomValidity("");
+      updateFields();
+    }
+    commit("ruler", false);
+    refresh();
+  }
+  form.onchange = event => apply(event.target);
+  form.onsubmit = event => { event.preventDefault(); document.activeElement?.blur(); };
   form.querySelector("[data-anchor-center]").onclick = () => {
-    fields.anchor.value = Number(viewCenter[fields.orientation.value].toFixed(2));
-  };
-  fields.preset.onchange = () => {
-    fields.spacing.value = presets[fields.preset.value].spacing;
-    updateFields();
+    fields.anchor.value = Number(viewCenter()[scale.orientation].toFixed(2));
+    apply(fields.anchor);
   };
   updateFields();
-  const save = () => {
-    fields.spacing.setCustomValidity(fields.spacing.valueAsNumber > 0 ? "" : "Enter a positive distance.");
-    fields.stages.setCustomValidity(csvList(fields.stages.value).length ? "" : "Enter at least one stage.");
-    fields.date.setCustomValidity(Number.isFinite(dayNumber(fields.date.value)) ? "" : "Enter a valid date.");
-    if (!form.reportValidity()) return;
-    const next = normalizeRuler({ visible: fields.visible.checked, preset: fields.preset.value,
-      orientation: fields.orientation.value, anchor: fields.anchor.valueAsNumber, spacing: fields.spacing.valueAsNumber,
-      value: fields.value.valueAsNumber, date: fields.date.value, stages: csvList(fields.stages.value) });
-    snapshot("Edit canvas ruler");
-    state.board.settings.ruler = next;
-    commit("ruler", false);
-    modal.close();
-    onSave();
-  };
-  const modal = openModal({ title: "Canvas ruler", content: form, actions: [
-    { label: "Cancel" }, { label: "Apply scale", className: "primary", close: false, onClick: save },
-  ] });
-  form.onsubmit = event => { event.preventDefault(); save(); };
+  section.append(form);
 }

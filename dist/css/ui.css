@@ -360,8 +360,6 @@
 .tutorial-actions .button { min-width: 60px; }
 .tutorial-target { outline: 2px solid var(--accent) !important; outline-offset: 3px; }
 
-.settings-tour { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
-.settings-tour p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
 
 .shortcut-list { display: grid; grid-template-columns: 1fr auto; gap: 0; margin: -4px 0; }
 .shortcut-list dt, .shortcut-list dd { margin: 0; padding: 7px 3px; border-bottom: 1px solid var(--line); font-size: 11px; }
@@ -466,21 +464,21 @@
 .property-sheet .field input,.property-sheet .field select { min-height: 29px; }
 .property-sheet .field input[type=color] { padding: 2px; }
 .property-sheet .field textarea { min-height: 38px; }
-.card-inspector .property-section { padding-block: 7px; gap: 5px; }
-.card-inspector .field:has(> input, > select, > .color-picker),
+.compact-inspector .property-section { padding-block: 7px; gap: 5px; }
+.compact-inspector .field:has(> input, > select, > .color-picker),
 .property-sheet .field:has(> select[data-field="bulkGroup"]) {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   column-gap: 8px;
 }
-.card-inspector .property-section > .field:has(> input, > select) { grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr); }
-.card-inspector .color-picker {
+.compact-inspector .property-section > .field:has(> input, > select) { grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr); }
+.compact-inspector .color-picker {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(23px, 1fr));
   min-width: 0;
   max-width: 18rem;
 }
-.card-inspector .color-picker > :is([data-swatch], .custom-color) { width: 100%; }
+.compact-inspector .color-picker > :is([data-swatch], .custom-color) { width: 100%; }
 .property-sheet .field-help { grid-column: 1 / -1; color: var(--muted); font-size: 11px; line-height: 1.4; }
 .dimension-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 14px; }
 .dimension-fields .field { display: inline-flex; align-items: center; gap: 5px; }
@@ -521,11 +519,45 @@
 .tool-rail { margin-top: var(--ruler-top, 0px); margin-left: var(--ruler-left, 0px); }
 .inspector, #open-inspector { margin-top: var(--ruler-top, 0px); }
 .inspector { max-height: calc(100% - 70px - var(--ruler-top, 0px)); }
-.ruler-settings { display: grid; gap: 11px; }
-.ruler-settings .field, .ruler-settings .check-field { margin: 0; }
-.ruler-settings .field, .ruler-settings .field > label { min-width: 0; align-content: start; color: var(--ink); line-height: 1.4; }
-.ruler-settings .field > label { font: inherit; text-transform: none; letter-spacing: normal; }
-.ruler-settings .field { font-size: 12px; }
-.ruler-anchor { display: flex; gap: 4px; }
-.ruler-anchor input { min-width: 0; }
+/* Board and frame controls share the short-field layout used by card inspectors. */
+.board-inspector .property-section { gap: 6px; padding: 9px 13px; }
+.board-inspector h3, .board-ruler summary { color: var(--ink); font-size: 12px; font-weight: 650; }
+.board-inspector h3 { margin: 0 0 3px; }
+.board-inspector .palette-strip { height: 8px; margin: -1px 0 3px; }
+.board-inspector .setting-toggle { display: flex; align-items: center; justify-content: space-between; min-height: 25px; gap: 12px; color: var(--muted); font-size: 11px; cursor: pointer; }
+.setting-toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.board-inspector .snap-distance input, .board-inspector input[type="number"] { max-width: 10ch; justify-self: end; }
+.board-inspector .board-ruler { border-bottom: 1px solid var(--line); }
+.board-ruler summary { padding: 10px 13px; cursor: pointer; }
+.board-ruler summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.board-ruler .ruler-settings { padding-top: 0; }
 .ruler-settings [hidden] { display: none; }
+.compact-inspector .anchor-field { grid-template-columns: auto minmax(0,1fr); align-items: center; }
+.anchor-field > label { font: inherit; color: inherit; letter-spacing: normal; text-transform: none; }
+.ruler-anchor { display: flex; justify-content: flex-end; gap: 3px; }
+.board-inspector footer button { justify-self: start; }
+#settings-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.frame-style-form, .frame-style-options { min-width: 0; margin: 0; padding: 0; border: 0; }
+.frame-style-options legend { padding: 0 0 5px; color: var(--muted); font-size: 11px; }
+.frame-style-options > div { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; }
+.frame-style-choice { display: flex; position: relative; align-items: center; gap: 5px; min-height: 30px; padding: 3px 5px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); font-size: 10px; }
+.frame-style-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.frame-style-choice i { display: block; width: 18px; height: 13px; flex: none; position: relative; border: var(--width) var(--line-style) var(--preview-color); border-radius: var(--radius); background: color-mix(in srgb, var(--preview-color) var(--tint), transparent); }
+.frame-style-choice i::before { content: ""; position: absolute; left: 0; top: -2px; width: 7px; height: 3px; background: var(--preview-color); }
+.frame-style-choice:has(:checked) { border-color: var(--accent); color: var(--ink); background: var(--panel-3); }
+.frame-style-choice:has(:focus-visible) { outline: 2px solid var(--accent); }
+.frame-style-choice:has(:disabled) { opacity: .55; }
+@media (max-width: 980px) {
+  #inspector[data-board-settings] {
+    display: block;
+    z-index: 95;
+    inset: auto 8px max(8px, env(safe-area-inset-bottom)) auto;
+    width: min(385px, calc(100% - 16px));
+    max-height: min(65dvh, calc(100dvh - var(--topbar-h) - 12px));
+    margin: 0;
+  }
+}
+@media (pointer: coarse) {
+  .board-inspector .setting-toggle, .frame-style-choice { min-height: 36px; }
+  .board-inspector .field :is(input, select), .frame-inspector .field :is(input, select) { min-height: 36px; }
+}
