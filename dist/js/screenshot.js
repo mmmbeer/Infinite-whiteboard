@@ -1,4 +1,5 @@
 import { assetDb } from "./database.js";
+import { visualBounds } from "./groups.js";
 import { state } from "./state.js";
 import { boundsOf, downloadBlob, safeName } from "./utils.js";
 import { isEffectivelyHidden } from "./item-tree.js";
@@ -27,7 +28,10 @@ async function loadAssetImage(assetId) {
 
 function drawGroups(ctx) {
   state.board.groups.filter((group) => !isEffectivelyHidden(group)).forEach((group) => {
-    ctx.save(); ctx.strokeStyle = group.color; ctx.globalAlpha = .5; ctx.setLineDash([8, 7]); ctx.lineWidth = 1.5; ctx.strokeRect(group.x, group.y, group.w, group.collapsed ? 1 : group.h); ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.fillStyle = group.color; ctx.font = "700 13px system-ui"; ctx.fillText(`${group.collapsed ? "▸ " : ""}${group.title}`, group.x + 12, group.y - 10); ctx.restore();
+    ctx.save();
+    const cx = group.x + group.w / 2, cy = group.y + (group.collapsed ? 1 : group.h) / 2;
+    ctx.translate(cx, cy); ctx.rotate((group.rotation || 0) * Math.PI / 180); ctx.translate(-cx, -cy);
+    ctx.strokeStyle = group.color; ctx.globalAlpha = .5; ctx.setLineDash([8, 7]); ctx.lineWidth = 1.5; ctx.strokeRect(group.x, group.y, group.w, group.collapsed ? 1 : group.h); ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.fillStyle = group.color; ctx.font = "700 13px system-ui"; ctx.fillText(`${group.collapsed ? "▸ " : ""}${group.title}`, group.x + 12, group.y - 10); ctx.restore();
   });
 }
 
@@ -97,5 +101,4 @@ export async function captureRegion(region) {
   const blob = await renderRegion(region); downloadBlob(blob, `${safeName(state.board.title)}-capture.png`); return blob;
 }
 
-function visualNodeBounds(node) { const radians = (node.rotation || 0) * Math.PI / 180; const cosine = Math.abs(Math.cos(radians)); const sine = Math.abs(Math.sin(radians)); const width = node.w * cosine + node.h * sine; const height = node.w * sine + node.h * cosine; return { x: node.x + node.w / 2 - width / 2, y: node.y + node.h / 2 - height / 2, w: width, h: height }; }
-export function boardBounds() { return boundsOf([...state.board.nodes.filter((item) => !isEffectivelyHidden(item)).map(visualNodeBounds), ...state.board.groups.filter((item) => !isEffectivelyHidden(item)).map((group) => ({ ...group, h: group.collapsed ? 1 : group.h })), ...state.board.axes.filter((item) => !isEffectivelyHidden(item)).map((axis) => axis.mode === "date" ? timelineBounds(axis, state.board.nodes) : ({ x: axis.x, y: axis.y, w: axis.orientation === "x" ? axis.length : 150, h: axis.orientation === "y" ? axis.length : 90 }))], 80); }
+export function boardBounds() { return boundsOf([...state.board.nodes.filter((item) => !isEffectivelyHidden(item)).map(visualBounds), ...state.board.groups.filter((item) => !isEffectivelyHidden(item)).map(group => visualBounds({ ...group, h: group.collapsed ? 1 : group.h })), ...state.board.axes.filter((item) => !isEffectivelyHidden(item)).map((axis) => axis.mode === "date" ? timelineBounds(axis, state.board.nodes) : ({ x: axis.x, y: axis.y, w: axis.orientation === "x" ? axis.length : 150, h: axis.orientation === "y" ? axis.length : 90 }))], 80); }

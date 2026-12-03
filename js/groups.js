@@ -1,3 +1,5 @@
+import { icon } from "./icons.js";
+import { rotate } from "./path-geometry.js";
 import { state, commit, snapshot } from "./state.js";
 import { ancestorGroups, getGroup, groupContents, isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 import { toggleGroupCollapse } from "./item-actions.js";
@@ -13,7 +15,7 @@ export function createGroup(itemIds, title = "New frame", point = null) {
   const selected = new Set(itemIds);
   const nodes = state.board.nodes.filter((node) => selected.has(node.id));
   const groups = state.board.groups.filter((group) => selected.has(group.id));
-  const items = [...nodes.map(visualBounds), ...groups];
+  const items = [...nodes.map(visualBounds), ...groups.map(visualBounds)];
   const bounds = items.length ? boundsOf(items, 34) : { x: point?.x || 0, y: point?.y || 0, w: 520, h: 320 };
   const parentCandidates = [...nodes.map((node) => node.groupId), ...groups.map((group) => group.parentId)].filter(Boolean);
   const parentId = parentCandidates.length === nodes.length + groups.length && new Set(parentCandidates).size === 1 ? parentCandidates[0] : null;
@@ -30,7 +32,7 @@ export function renderGroups(layer) {
     const depth = ancestorGroups(group.parentId).length;
     const stateClasses = [state.selected.has(group.id) ? "selected" : "", group.collapsed ? "collapsed" : "", group.locked ? "locked" : "", depth ? "nested" : ""].filter(Boolean).join(" ");
     const handles = ["nw", "ne", "se", "sw"].map((handle) => `<button class="group-resize-handle" data-group-resize="${handle}" aria-label="Resize frame from ${handle}"></button>`).join("");
-    return `<section class="group-box ${stateClasses}" data-id="${group.id}" style="left:${group.x}px;top:${group.y}px;width:${group.w}px;height:${group.collapsed ? 1 : group.h}px;--group-color:${group.color};--group-depth:${depth}"><header class="group-heading"><button class="group-collapse" data-group-collapse aria-label="${group.collapsed ? "Expand" : "Collapse"} frame">${group.collapsed ? "▸" : "▾"}</button><span class="group-dot"></span><span>${escapeHtml(group.title)}</span>${group.locked ? `<i title="Locked">▣</i>` : ""}</header>${handles}</section>`;
+    return `<section class="group-box ${stateClasses}" data-id="${group.id}" style="left:${group.x}px;top:${group.y}px;width:${group.w}px;height:${group.collapsed ? 1 : group.h}px;transform:rotate(${group.rotation || 0}deg);--group-color:${group.color};--group-depth:${depth}"><header class="group-heading"><button class="group-collapse" data-group-collapse title="${group.collapsed ? "Expand" : "Collapse"} frame" aria-label="${group.collapsed ? "Expand" : "Collapse"} frame">${icon(group.collapsed ? "ChevronRight" : "ChevronDown")}</button><span class="group-dot"></span><span>${escapeHtml(group.title)}</span>${group.locked ? `<i title="Locked">▣</i>` : ""}</header>${handles}</section>`;
   }).join("");
 }
 
@@ -65,6 +67,16 @@ function startGroupResize(event, group, handle, canvasApi) {
 
 export function updateGroupBounds(groupId) {
   const group = getGroup(groupId); if (!group || group.manualSize || group.collapsed) return;
-  const contents = groupContents(groupId, false); const items = [...contents.nodes.map(visualBounds), ...state.board.groups.filter((child) => child.parentId === groupId)];
-  if (items.length) Object.assign(group, boundsOf(items, 34));
+  const contents = groupContents(groupId, false);
+  const items = [...contents.nodes, ...state.board.groups.filter(child => child.parentId === groupId)];
+  if (!items.length) return;
+  const angle = group.rotation || 0;
+  // Measure children in the frame's coordinate system so auto-fit follows its rotation.
+  const localBounds = items.map(item => {
+    const c = rotate(item.x + item.w / 2, item.y + item.h / 2, -angle);
+    return visualBounds({ x: c.x - item.w / 2, y: c.y - item.h / 2, w: item.w, h: item.h, rotation: (item.rotation || 0) - angle });
+  });
+  const box = boundsOf(localBounds, group.padding ?? 34);
+  const c = rotate(box.x + box.w / 2, box.y + box.h / 2, angle);
+  Object.assign(group, { x: c.x - box.w / 2, y: c.y - box.h / 2, w: box.w, h: box.h });
 }

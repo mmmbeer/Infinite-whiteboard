@@ -15,7 +15,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 ## Core interactions
 
 - Drop images, `.txt`, `.md`, or `.markdown` files exactly where they should appear.
-- Drag empty canvas with the primary mouse button or one finger to pan. Scroll to pan, hold `Ctrl`/`Cmd` while scrolling to zoom around the pointer, or pinch with two fingers to pan and zoom together.
+- Left-drag empty canvas to box-select items. Click empty canvas to clear the selection. Right-drag to pan from anywhere on the canvas. On touch screens, pan with one finger. Scroll to pan, hold `Ctrl`/`Cmd` while scrolling to zoom around the pointer, or pinch with two fingers to pan and zoom together.
 - Double-click, right-click, or long-press empty canvas space to create a card or era axis.
 - Drag a card by its header. Ctrl/Cmd-click or Shift-click to change the selection. Drag the body or header of any selected card to move the whole selection together.
 - Use the **Multi** tool on touch devices to tap several items into or out of a selection.
@@ -24,7 +24,8 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Select a skill and choose **Arrange as tree** to lay out its descendants below it. Select several cards to limit the layout to those cards. **Highlight prerequisites** traces incoming paths through every prerequisite. Choose **Clear prerequisites** or select a different card to clear the trace. Reversed arrows reverse the dependency, and two-way arrows work in both directions.
 - Select a card and click **+** in its header to add a linked text card below it.
 - Select an image to reveal four resize handles and a rotation handle. Hold `Shift` while resizing to preserve its aspect ratio or while rotating to snap to 15° increments.
-- Select cards and choose **Group** or press `Ctrl/Cmd+G`.
+- Drag a corner of a multi-selection or frame to scale its cards together. Drag the round handle to rotate around the shared center. Hold Shift to rotate in 15° steps. Locked items and axis bindings retain their placement.
+- Select cards and choose **Group selection** or press `Ctrl/Cmd+G`.
 - Drag selected cards with alignment snapping and live guides. Hold `Alt` to bypass snapping. Board settings can also enable dot-grid and axis-tick snapping.
 - Use **Arrange** or the multi-selection inspector to align edges or centers, distribute equal gaps, or auto-layout a selection as a grid, row, or column.
 - Bring cards forward or send them backward with the context menu or `[` and `]` shortcuts.
@@ -32,7 +33,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Frames are resizable sections. They can contain other frames, switch between content-fit and fixed sizing, and collapse without deleting their nested content.
 - Choose **Navigate** to save named views or selection areas. Use **Sel** in the zoom controls or press `2` to zoom to the current selection.
 - Click or drag anywhere on the minimap to recenter the visible canvas.
-- Select a path to change its color and line pattern. Drag its round source handle or square destination handle to any position along a card edge. Drop it on a different card to reconnect it. Open connection properties for precise endpoint positions, labels, arrows, and routing.
+- Select a path to change its color and line pattern. Drag its round source handle or square destination handle to any position along a card edge. Corners and edge midpoints snap when you get close. Hold Ctrl or Cmd while dragging for a free position on the edge. Drop it on a different card to reconnect it. Open connection properties for precise endpoint positions, labels, arrows, and routing.
 - Use the multi-selection inspector to apply categories, tags, frame membership, color, locks, and visibility to many cards at once.
 - For a calendar timeline, choose **Axis**, select **Calendar dates**, enter the start and end dates, and name the lanes. Select the axis to add a milestone or event. Drag a card header to change its date or lane. Drag a square date handle to stretch an event, or enter exact dates in the inspector. Clear the end date to return to a milestone.
 - To put an existing card on a timeline, use **Attach to axis** in the card inspector. The lane selector places related cards in parallel rows or columns. Rename lanes in the axis inspector. Removing a lane moves its cards to the first remaining lane.

@@ -58,6 +58,8 @@ export function normalizeBoard(board) {
     if (node.axisBinding && typeof node.axisBinding !== "object") node.axisBinding = null;
   });
   normalized.groups.forEach((group) => {
+    if (!Number.isFinite(group.rotation)) group.rotation = 0;
+    if (!Number.isFinite(group.padding) || group.padding < 0) group.padding = 34;
     group.parentId ||= null; group.locked = Boolean(group.locked); group.hidden = Boolean(group.hidden);
     group.collapsed = Boolean(group.collapsed); group.manualSize = Boolean(group.manualSize);
   });

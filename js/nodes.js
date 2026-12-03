@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { stretchTimelineEvent } from "./timeline-stretch.js";
 import { visualBounds } from "./groups.js";
 import { assetDb } from "./database.js";
@@ -45,7 +46,11 @@ function bodyHtml(node) {
   return `<div class="node-text">${escapeHtml(node.content)}</div>`;
 }
 
-const transformHandles = () => `${["nw", "ne", "se", "sw"].map((handle) => `<button class="image-transform-handle resize-handle" data-resize="${handle}" aria-label="Resize image from ${handle}"></button>`).join("")}<button class="image-transform-handle rotate-handle" aria-label="Rotate image"></button>`;
+const directionName = { n: "top", e: "right", s: "bottom", w: "left", nw: "top left", ne: "top right", sw: "bottom left", se: "bottom right" };
+const transformHandles = () => `${["nw", "ne", "se", "sw"].map((handle) => `<button class="image-transform-handle resize-handle" data-resize="${handle}" aria-label="Resize image from ${directionName[handle]}" title="Resize image from ${directionName[handle]}"></button>`).join("")}<button class="image-transform-handle rotate-handle" aria-label="Rotate image" title="Rotate image (Shift for 15° steps)"></button>`;
+
+const cornerAnchors = [["nw", "n", 0], ["ne", "n", 1], ["sw", "s", 0], ["se", "s", 1]]
+  .map(([corner, side, offset]) => `<button class="anchor corner-anchor" data-corner="${corner}" data-side="${side}" data-offset="${offset}" aria-label="Connect from ${directionName[corner]} corner" title="Connect from ${directionName[corner]} corner"></button>`).join("");
 
 function contentChanged(element, node) {
   const previous = renderedNodeState.get(element);
@@ -89,7 +94,7 @@ export function renderNodes(layer, region = null) {
     }
     if (contentChanged(element, node)) {
       releaseImage(element);
-      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">+</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${anchor}"></button>`).join("")}${node.axisBinding?.laneId ? '<span class="event-date"></span><button class="date-grip" data-stretch="start" title="Drag start date" aria-label="Drag start date"></button><button class="date-grip" data-stretch="end" title="Drag end date" aria-label="Drag end date"></button>' : node.type === "image" ? transformHandles() : ""}`;
+      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">${icon("Plus")}</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${directionName[anchor]}" title="Connect from ${directionName[anchor]}"></button>`).join("")}${cornerAnchors}${node.axisBinding?.laneId ? '<span class="event-date"></span><button class="date-grip" data-stretch="start" title="Drag start date" aria-label="Drag start date"></button><button class="date-grip" data-stretch="end" title="Drag end date" aria-label="Drag end date"></button>' : node.type === "image" ? transformHandles() : ""}`;
       if (node.type === "image") {
         const image = $("img", element);
         mountImage(element, image, node.assetId);
@@ -123,7 +128,7 @@ export function bindNodeInteractions(layer, canvasApi) {
     if (grip) return stretchTimelineEvent(event, selectedNode, grip.dataset.stretch, canvasApi);
     if (resizeHandle) return startResize(event, getNode(element.dataset.id), resizeHandle.dataset.resize, canvasApi);
     if (rotateHandle) return startRotate(event, getNode(element.dataset.id), canvasApi);
-    if (anchor) return canvasApi.startConnection(event, element.dataset.id, anchor.dataset.anchor);
+    if (anchor) return canvasApi.startConnection(event, element.dataset.id, anchor.dataset.anchor || anchor.dataset.side, null, "to", Number(anchor.dataset.offset ?? .5));
     if (event.target.closest(".add-child")) event.stopPropagation();
   });
   layer.addEventListener("click", (event) => {

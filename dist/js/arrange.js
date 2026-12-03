@@ -1,3 +1,4 @@
+import { visualBounds } from "./groups.js";
 import { timelineBounds } from "./timeline.js";
 import { axisTicks } from "./axes.js";
 import { settleAxisBindings } from "./axis-bindings.js";
@@ -6,7 +7,7 @@ import { isEffectivelyHidden, isEffectivelyLocked, topLevelSelection, visibleBoa
 import { translateItem } from "./item-actions.js";
 import { boundsOf } from "./utils.js";
 
-const itemBounds = (item) => item.mode === "date" ? timelineBounds(item, state.board.nodes) : ({ x: item.x, y: item.y, w: item.w || (item.orientation === "x" ? item.length : 145), h: item.h || (item.orientation === "y" ? item.length : 68) });
+const itemBounds = (item) => item.mode === "date" ? timelineBounds(item, state.board.nodes) : item.rotation ? visualBounds(item) : ({ x: item.x, y: item.y, w: item.w || (item.orientation === "x" ? item.length : 145), h: item.h || (item.orientation === "y" ? item.length : 68) });
 const centerX = (item) => item.x + item.w / 2;
 const centerY = (item) => item.y + item.h / 2;
 

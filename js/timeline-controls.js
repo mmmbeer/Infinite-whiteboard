@@ -1,3 +1,4 @@
+import { tool } from "./icons.js";
 import { commit, newNode, snapshot, state } from "./state.js";
 import { attachNodeToAxis, reflowAxis } from "./axis-bindings.js";
 import { defaultDates, dayNumber, daySpan, isoDate } from "./timeline.js";
@@ -30,16 +31,16 @@ export function readTimelineFields(form) {
 export function timelineFields(axis) {
   const rows = axis.lanes.map(lane => `<div class="timeline-lane-row">
     <input aria-label="Lane name" data-lane-name="${escapeHtml(lane.id)}" value="${escapeHtml(lane.name)}" required>
-    <button class="button" data-remove-lane="${escapeHtml(lane.id)}" aria-label="Remove ${escapeHtml(lane.name)}" ${axis.lanes.length === 1 ? "disabled" : ""}>×</button></div>`).join("");
-  return `${axisDates(axis)}<div class="field"><label>Lanes</label>${rows}<button class="button" data-add-lane>Add lane</button></div>
-    <div class="compact-actions"><button class="button" data-add-dated="milestone">Add milestone</button>
-    <button class="button" data-add-dated="event">Add event</button></div>`;
+    ${tool("X", "Remove " + lane.name, `data-remove-lane="${escapeHtml(lane.id)}" ${axis.lanes.length === 1 ? "disabled" : ""}`)}</div>`).join("");
+  return `<div class="property-row">${axisDates(axis)}</div><div class="field"><div class="field-heading"><span>Lanes</span>${tool("ListPlus","Add lane","data-add-lane")}</div>${rows}</div>
+    <div class="head-tools">${tool("DiamondPlus","Add milestone",'data-add-dated="milestone"', true)}
+    ${tool("CalendarPlus","Add event",'data-add-dated="event"', true)}</div>`;
 }
 
 export function eventFields(node, axis) {
   const b = node.axisBinding;
-  return dateField("Start date", "value", b.value, axis.startDate, b.endDate || axis.endDate) +
-    dateField("End date (optional)", "endDate", b.endDate, b.value, axis.endDate, false) +
+  return '<div class="property-row">' + dateField("Start date", "value", b.value, axis.startDate, b.endDate || axis.endDate) +
+    dateField("End date (optional)", "endDate", b.endDate, b.value, axis.endDate, false) + '</div>' +
     `<label class="field">Lane<select data-event-lane aria-label="Lane">${axis.lanes.map(lane =>
       `<option value="${escapeHtml(lane.id)}" ${lane.id === b.laneId ? "selected" : ""}>${escapeHtml(lane.name)}</option>`).join("")}</select></label>`;
 }

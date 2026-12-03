@@ -31,8 +31,8 @@ function duplicatePath(candidate) {
     && ["fromOffset", "toOffset"].every((key) => (edge[key] ?? .5) === (candidate[key] ?? .5)));
 }
 
-export function createEdge(from, to, fromAnchor = "e", toAnchor = "w", toOffset = .5) {
-  const edge = { ...newEdge(from, to, fromAnchor, toAnchor), toOffset };
+export function createEdge(from, to, fromAnchor = "e", toAnchor = "w", toOffset = .5, fromOffset = .5) {
+  const edge = { ...newEdge(from, to, fromAnchor, toAnchor), toOffset, fromOffset };
   if (from === to || duplicatePath(edge)) return null;
   snapshot();
   state.board.edges.push(edge);
