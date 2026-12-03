@@ -466,6 +466,15 @@
 .property-sheet .field input,.property-sheet .field select { min-height: 29px; }
 .property-sheet .field input[type=color] { padding: 2px; }
 .property-sheet .field textarea { min-height: 38px; }
+.property-sheet .field:has(> select:is([data-field="groupId"], [data-field="bulkGroup"], [data-field="nodeStyle"])) {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+}
+.property-sheet .field-help { grid-column: 1 / -1; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.dimension-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 14px; }
+.dimension-fields .field { display: inline-flex; align-items: center; gap: 5px; }
+.dimension-fields input[type=number] { width: calc(7ch + 30px); font-variant-numeric: tabular-nums; }
 .property-sheet .markdown-inspector-preview { max-height: 82px; }
 .property-sheet .check-field { margin: 0; font-size: 11px; }
 .property-tools,.field-heading,.head-tools,.property-tools > div { display: flex; align-items: center; }
@@ -491,6 +500,7 @@
 @media (pointer:coarse) {
   .inspector-tool { min-height: 36px; min-width: 34px; }
   .property-tools { flex-wrap: wrap; }
+  .dimension-fields .field input { min-height: 40px; }
 }
 
 .organization-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; border-top: 1px solid var(--line); padding-top: 5px; }

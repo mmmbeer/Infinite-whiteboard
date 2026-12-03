@@ -48,6 +48,20 @@ def drag(page, locator, dx, dy):
     page.mouse.up()
 
 
+def check_size_fields(sheet):
+    centers = []
+    for name in ('Width', 'Height'):
+        control = sheet.get_by_role('spinbutton', name=name, exact=True)
+        label = control.locator('..').locator('span').bounding_box()
+        box = control.bounding_box()
+        assert label['x'] + label['width'] <= box['x']
+        center = box['y'] + box['height'] / 2
+        assert abs(center - label['y'] - label['height'] / 2) <= 1
+        assert box['width'] <= 95
+        centers.append(center)
+    assert abs(centers[0] - centers[1]) <= 1
+
+
 def desktop(page, url):
     seed(page, url)
     root = page.locator('[data-id=n0].board-node')
@@ -121,6 +135,31 @@ def desktop(page, url):
     assert ' C ' in page.locator('.edge.selected').get_attribute('d')
     sheet.get_by_label('Path',exact=True).select_option('inherit')
     assert ' C ' not in page.locator('.edge.selected').get_attribute('d')
+
+    root.locator('.node-title').click()
+    membership = sheet.get_by_role('combobox', name='Group card in frame')
+    expect(membership).to_have_count(0)
+    check_size_fields(sheet)
+    sheet.get_by_label('Width', exact=True).fill('176')
+    sheet.get_by_label('Height', exact=True).fill('115')
+    expect(root).to_have_css('width', '176px')
+    expect(root).to_have_css('height', '115px')
+    sheet.get_by_role('button', name='Create frame around card').click()
+    frame_id = page.locator('.group-box.selected').get_attribute('data-id')
+    other = page.locator('.board-node[data-id=n1]')
+    other.locator('.node-title').click()
+    expect(membership).to_have_value('')
+    membership.select_option(frame_id)
+    expect(membership).to_have_value(frame_id)
+    frame = page.locator('.group-box')
+    frame.get_by_label('Collapse frame').click()
+    expect(other).to_be_hidden()
+    frame.get_by_label('Expand frame').click()
+    other.locator('.node-title').click()
+    membership.select_option(label='Ungrouped')
+    expect(membership).to_have_value('')
+    frame.get_by_label('Collapse frame').click()
+    expect(other).to_be_visible()
 
 
 def rotate(page, card, degrees, session=None, cancel=False):
@@ -248,6 +287,15 @@ def mobile(page, session, url):
     seed(page, url)
     root = page.locator('[data-id=n0].board-node')
     root.locator('.node-title').tap()
+    page.get_by_role('button', name='Open inspector').tap()
+    dialog = page.get_by_role('dialog', name='Item properties')
+    check_size_fields(dialog)
+    control = dialog.get_by_label('Height', exact=True)
+    assert control.bounding_box()['height'] >= 40
+    control.fill('135')
+    expect(root).to_have_css('height', '135px')
+    control.fill('90')
+    dialog.get_by_role('button', name='Close', exact=True).tap()
     before = positions(page)
     x,y = point(root.get_by_label('Move branch'))
     touch_drag(session,(x,y),(x+28,y+24))
@@ -262,6 +310,7 @@ def mobile(page, session, url):
         const n = (await import('/js/state.js')).getNode('n0'); return [n.w, n.h];
     }""")
     assert width > 175 and height > 110, (width, height)
+
 
 
 if __name__ == '__main__':
