@@ -7,7 +7,7 @@ export const linePatterns = {
 
 const sides = { __proto__: null, n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 
-function rotate(x, y, angle) {
+export function rotate(x, y, angle) {
   const radians = angle * Math.PI / 180;
   return { x: x * Math.cos(radians) - y * Math.sin(radians), y: x * Math.sin(radians) + y * Math.cos(radians) };
 }
@@ -20,16 +20,21 @@ export function anchorPoint(node, side, offset = .5) {
   return { x: node.x + node.w / 2 + local.x, y: node.y + node.h / 2 + local.y, normal: rotate(nx, ny, angle) };
 }
 
-export function nearestPort(node, point) {
+export function nearestPort(node, point, snapRadius = 0) {
   const p = rotate(point.x - node.x - node.w / 2, point.y - node.y - node.h / 2, -(node.rotation || 0));
   let nearest = null;
   for (const side of Object.keys(sides)) {
     const horizontal = side === "n" || side === "s";
     const ratio = clamp(.5 + (horizontal ? p.x / node.w : p.y / node.h), 0, 1);
-    const offset = Math.abs(ratio - .5) < .035 ? .5 : Math.round(ratio * 1000) / 1000;
+    const offset = Math.round(ratio * 1000) / 1000;
     const port = anchorPoint(node, side, offset);
     const distance = Math.hypot(point.x - port.x, point.y - port.y);
     if (!nearest || distance < nearest.distance) nearest = { nodeId: node.id, anchor: side, offset, point: port, distance };
+  }
+  const standard = Math.round(nearest.offset * 2) / 2;
+  const port = anchorPoint(node, nearest.anchor, standard);
+  if (snapRadius > 0 && Math.hypot(point.x - port.x, point.y - port.y) <= snapRadius) {
+    return { ...nearest, offset: standard, point: port, snapped: true };
   }
   return nearest;
 }

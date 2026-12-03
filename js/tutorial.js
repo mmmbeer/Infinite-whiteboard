@@ -16,18 +16,18 @@ const steps = [
   {
     target: "#viewport",
     title: "Move around naturally",
-    copy: "Drag empty canvas with the primary mouse button or one finger to pan. A trackpad or mouse wheel pans. Hold Ctrl or Cmd while scrolling to zoom. Pinch with two fingers to pan and zoom together.",
+    copy: "Right-drag to pan. On touch screens, drag empty canvas with one finger. A trackpad or mouse wheel pans. Hold Ctrl or Cmd while scrolling to zoom. Pinch with two fingers to pan and zoom together.",
     placement: "center",
   },
   {
     target: ".tool-rail",
     title: "Select and transform",
-    copy: "Drag a card by its header. Use Shift-drag or Multi to select several items, then drag any selected card to move them together. Handles resize images and frames. The round image handle rotates.",
+    copy: "Drag a card by its header. Left-drag empty canvas to box-select. Ctrl-click or Cmd-click toggles one item. Click empty canvas to clear. Drag a selected card to move the set, a corner to scale it, or the round handle to rotate.",
   },
   {
     target: "[data-tool='connect']",
     title: "Connect ideas",
-    copy: "Drag an anchor onto another card to connect it, or release on empty canvas to create a linked child. Use the card inspector to arrange the branch or trace prerequisites. Select a path to change its color or pattern. Drag either endpoint along a card edge or onto another card.",
+    copy: "Drag an anchor onto another card to connect it, or release on empty canvas to create a linked child. Use the card inspector to arrange the branch or trace prerequisites. Select a path to change its color or pattern. Endpoints snap to corners and side midpoints. Hold Ctrl or Cmd to place one freely along an edge.",
   },
   {
     target: "[data-tool='group']",

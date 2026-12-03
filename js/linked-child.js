@@ -19,7 +19,7 @@ function placeBelow(parent, child) {
     if (rectsIntersect(child, padded)) child.x = Math.ceil((padded.x + padded.w) / grid) * grid;
   }
 }
-export function addLinkedChild(parentId, drop = null, side = "s") {
+export function addLinkedChild(parentId, drop = null, side = "s", fromOffset = .5) {
   const parent = getNode(parentId);
   if (!parent || isEffectivelyHidden(parent) || isEffectivelyLocked(parent)) return null;
   const child = newNode({ type: "text", groupId: parent.groupId, color: parent.color });
@@ -32,7 +32,7 @@ export function addLinkedChild(parentId, drop = null, side = "s") {
   } else placeBelow(parent, child);
   snapshot("Add linked child");
   state.board.nodes.push(child);
-  state.board.edges.push(newEdge(parent.id, child.id, side, opposite));
+  state.board.edges.push({ ...newEdge(parent.id, child.id, side, opposite), fromOffset });
   state.selected = new Set([child.id]); state.selectedEdge = null;
   commit("linked-child", false);
   return child;

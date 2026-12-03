@@ -1,0 +1,162 @@
+"""Exercise desktop selection, shared transforms, anchor snapping, and the inspector."""
+import functools
+import http.server
+import math
+import os
+import threading
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from canvas_gestures import Handler, point
+
+
+def drag(page, start, end, button="left"):
+    page.mouse.move(*start)
+    page.mouse.down(button=button)
+    page.mouse.move(*end, steps=8)
+    page.mouse.up(button=button)
+
+
+def board(page):
+    return page.evaluate("async () => (await import('/js/state.js')).state.board")
+
+
+def close(a, b):
+    return math.isclose(a, b, abs_tol=0.05)
+
+
+def check(page):
+    page.locator("[data-tutorial-skip]").click()
+    page.evaluate("""async () => {
+        const {state, newNode, commit, flushBoardSave} = await import('/js/state.js');
+        const {newEdge} = await import('/js/connections.js');
+        Object.assign(state.board, {viewport:{x:0,y:0,zoom:1}, groups:[], axes:[],
+          nodes:[newNode({id:'a', x:185, y:155, w:140, h:90, title:'Research'}),
+                 newNode({id:'b', x:420, y:190, w:150, h:100, title:'Draft'}),
+                 newNode({id:'c', x:720, y:340, w:200, h:120, rotation:25, title:'Review'})],
+          edges:[{...newEdge('b','c'),id:'bc'}]});
+        commit('seed',false); await flushBoardSave();
+    }""")
+    page.reload()
+    a = page.locator('.board-node[data-id="a"]')
+    b = page.locator('.board-node[data-id="b"]')
+    sheet = page.locator('#inspector')
+    expect(a).to_be_visible()
+    drag(page, (150, 155), (595, 368))
+    expect(page.locator('.board-node.selected')).to_have_count(2)
+    assert board(page)['viewport']['x'] == 0
+    b.locator('.node-title').click(modifiers=['Control'])
+    expect(page.locator('.board-node.selected')).to_have_count(1)
+    b.locator('.node-title').click(modifiers=['Control'])
+    expect(page.locator('.board-node.selected')).to_have_count(2)
+    assert sheet.locator('button').evaluate_all("""bs => bs.every(b =>
+        b.title && b.getAttribute('aria-label') && b.querySelector('svg use')?.getBBox().width > 0)""")
+    assert sheet.evaluate('e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth === e.clientWidth')
+    expect(sheet.get_by_role('button', name='Equal horizontal spacing')).to_be_disabled()
+    page.mouse.click(650, 460)
+    expect(sheet).to_be_hidden()
+    drag(page, (150, 155), (595, 368))
+    start = point(a.locator('.node-title'))
+    end = (start[0]+32, start[1]+20)
+    drag(page, start, end, "right")
+    assert board(page)['viewport'] == {'x':32, 'y':20, 'zoom':1}
+    expect(page.locator('.board-node.selected')).to_have_count(2)
+    expect(page.locator('.context-menu,.modal')).to_have_count(0)
+    drag(page, end, start, "right")
+    a.locator('.node-title').click(button="right")
+    expect(page.locator('.context-menu')).to_be_visible()
+    page.keyboard.press('Escape')
+    page.mouse.click(650, 460)
+    drag(page, (150, 155), (595, 368))
+    handle = page.locator('[data-transform="se"]')
+    corner = point(handle)
+    before = board(page)['nodes']
+    page.mouse.move(*corner)
+    page.mouse.down()
+    page.mouse.move(corner[0]+77, corner[1]+27, steps=5)
+    page.keyboard.press("Escape")
+    page.mouse.up()
+    assert board(page)['nodes'] == before
+    drag(page, corner, (corner[0]+77, corner[1]+27))
+    after = board(page)['nodes']
+    assert close(after[0]['w'], before[0]['w'] * 1.2) and close(after[1]['w'], before[1]['w'] * 1.2)
+    assert close(after[0]['x'], before[0]['x']) and close(after[1]['x'], 185+(420-185)*1.2)
+    page.keyboard.press('Control+z')
+    assert board(page)['nodes'] == before
+
+    # Nest the frame, rotate once, and verify both frames, cards, and the path endpoint follow.
+    sheet.get_by_role('button', name='Group selection', exact=True).click()
+    sheet.get_by_role('button', name='Group selection', exact=True).click()
+    groups = board(page)['groups']
+    before = board(page)['nodes']
+    assert len(groups) == 2
+    box = page.locator('#selection-transform').bounding_box()
+    cx, cy = box['x'] + box['width']/2, box['y'] + box['height']/2
+    rotation = point(page.locator('[data-transform="rotate"]'))
+    page.keyboard.down("Shift")
+    drag(page, rotation, (cx + cy-rotation[1], cy))
+    page.keyboard.up("Shift")
+    result = board(page)
+    assert all(close(item['rotation'], 90) for item in [*result['groups'], *result['nodes'][:2]])
+    assert result['nodes'][2] == before[2]
+    assert close(result['groups'][-1]['w'], groups[-1]['w'])
+    assert close(result['groups'][-1]['h'], groups[-1]['h'])
+    page.keyboard.press('Control+z')
+    assert board(page)['nodes'] == before
+    expect(handle).to_be_visible()
+    corner = point(handle)
+    drag(page, corner, (corner[0]+52, corner[1]+28))
+    resized = board(page)
+    ratio = resized['groups'][-1]['w']/groups[-1]['w']
+    assert ratio > 1.05 and close(resized['nodes'][0]['w'], before[0]['w']*ratio)
+    assert close(resized['groups'][0]['w'], groups[0]['w']*ratio)
+    page.keyboard.press('Control+z')
+
+    page.mouse.click(660, 510)
+    path = page.locator('.edge-hit')
+    midpoint = path.evaluate("""p => {const q=p.getPointAtLength(p.getTotalLength()/2).matrixTransform(p.getScreenCTM());return [q.x,q.y]}""")
+    page.mouse.click(*midpoint)
+    end_handle = page.locator('[data-path-end="to"]')
+
+    def anchor(offset):
+        return page.evaluate("""async v => {
+          const {state} = await import('/js/state.js');
+          const {anchorPoint} = await import('/js/path-geometry.js');
+          const p=anchorPoint(state.board.nodes[2],'n',v);
+          const r=document.querySelector('#viewport').getBoundingClientRect();
+          return [r.left+p.x,r.top+p.y];
+        }""", offset)
+
+    drag(page, point(end_handle), anchor(.525))
+    edge = board(page)['edges'][0]
+    assert edge['toAnchor'] == 'n' and edge['toOffset'] == .5, edge
+    page.keyboard.down("Control")
+    drag(page, point(end_handle), anchor(.525))
+    page.keyboard.up("Control")
+    assert abs(board(page)['edges'][0]['toOffset'] - .525) < .005
+    drag(page, point(end_handle), anchor(.98))
+    assert board(page)['edges'][0]['toOffset'] == 1
+
+    page.set_viewport_size({'width':390, 'height':740})
+    page.get_by_role('button', name='Open inspector').click()
+    dialog = page.get_by_role('dialog')
+    expect(dialog.get_by_label('Source', exact=True)).to_be_visible()
+    assert dialog.evaluate('e => e.scrollWidth === e.clientWidth')
+    dialog.get_by_role('button', name='Close', exact=True).click()
+
+
+if __name__ == '__main__':
+    dist = Path(__file__).resolve().parents[2] / 'dist'
+    with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=dist)) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('WHITEBOARD_CHROMIUM'))
+            page = browser.new_page(viewport={'width':1440, 'height':800})
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.set_default_timeout(5000)
+            page.goto(f'http://127.0.0.1:{server.server_port}/app/')
+            check(page)
+            assert not errors, errors
+            browser.close()

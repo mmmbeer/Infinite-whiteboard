@@ -1,3 +1,4 @@
+import { tool } from "./icons.js";
 import { activeSkill, arrangeTree, togglePrerequisites } from "./skill-tree.js";
 import { InfiniteCanvas } from "./canvas.js";
 import { newTimelineFields, readTimelineFields } from "./timeline-controls.js";
@@ -6,7 +7,7 @@ import { copySelection, cutSelection, duplicateSelection, pasteSelection, readPa
 import { showExportOptions } from "./exporter.js";
 import { createGroup } from "./groups.js";
 import { importFiles } from "./importer.js";
-import { editTextNode, renderInspector } from "./inspector.js";
+import { arrangeTools, editTextNode, renderInspector } from "./inspector.js";
 import { openMarkdownEditor } from "./markdown-editor.js";
 import { captureRegion } from "./screenshot.js";
 import { addNode, canRedo, canUndo, commit, getNode, loadBoard, onSaveStatus, redo, removeSelected, snapshot, state, subscribe, undo } from "./state.js";
@@ -23,8 +24,10 @@ import { showTutorial, showTutorialOnce } from "./tutorial.js";
 let canvas;
 let pendingImportPoint = null;
 
+const inspectorActions = { remove: deleteSelection, duplicate: duplicateItems, group: createSelectedGroup, ungroup: ungroupSelection };
+
 function selectionChanged() {
-  renderInspector($("#inspector"), () => canvas.refresh("inspector-live"), deleteSelection, duplicateItems);
+  renderInspector($("#inspector"), () => canvas.refresh("inspector-live"), inspectorActions);
   updateActionStates();
 }
 
@@ -74,7 +77,7 @@ function showAxisDialog(point = canvas.viewportCenter()) {
 function showSettings() {
   const form = document.createElement("div");
   const current = state.board.settings?.connectionType || "curved";
-  form.innerHTML = `<div class="field"><label>Default connection type</label><select data-connection-type><option value="curved" ${current === "curved" ? "selected" : ""}>Curved</option><option value="straight" ${current === "straight" ? "selected" : ""}>Straight</option></select></div><label class="check-field"><input type="checkbox" data-snap-enabled ${state.board.settings.snapEnabled !== false ? "checked" : ""}/> Alignment snapping</label><label class="check-field"><input type="checkbox" data-grid-snap ${state.board.settings.gridSnap ? "checked" : ""}/> Snap to dot grid</label><label class="check-field"><input type="checkbox" data-axis-snap ${state.board.settings.axisSnap !== false ? "checked" : ""}/> Attach cards dropped on axis ticks</label><div class="field"><label>Snap distance</label><input type="number" min="2" max="30" data-snap-distance value="${state.board.settings.snapDistance || 8}" /></div><p class="modal-copy">Hold Alt while dragging to temporarily bypass snapping.</p><div class="settings-tour"><p>Replay the guided tour of canvas gestures and board features.</p><button type="button" class="button" data-open-tutorial>View tutorial</button></div>`;
+  form.innerHTML = `<div class="field"><label>Default connection type</label><select data-connection-type><option value="curved" ${current === "curved" ? "selected" : ""}>Curved</option><option value="straight" ${current === "straight" ? "selected" : ""}>Straight</option></select></div><label class="check-field"><input type="checkbox" data-snap-enabled ${state.board.settings.snapEnabled !== false ? "checked" : ""}/> Alignment snapping</label><label class="check-field"><input type="checkbox" data-grid-snap ${state.board.settings.gridSnap ? "checked" : ""}/> Snap to dot grid</label><label class="check-field"><input type="checkbox" data-axis-snap ${state.board.settings.axisSnap !== false ? "checked" : ""}/> Attach cards dropped on axis ticks</label><div class="field"><label>Snap distance</label><input type="number" min="2" max="30" data-snap-distance value="${state.board.settings.snapDistance || 8}" /></div><p class="modal-copy">Hold Alt while moving cards to bypass alignment snapping. Hold Ctrl or Cmd while dragging a path endpoint to bypass anchor snapping.</p><div class="settings-tour"><p>Replay the guided tour of canvas gestures and board features.</p><button type="button" class="button" data-open-tutorial>View tutorial</button></div>`;
   const modal = openModal({ title: "Board settings", content: form, actions: [
     { label: "Cancel", onClick: () => null },
     { label: "Save settings", className: "primary", onClick: (body) => { snapshot(); Object.assign(state.board.settings, { connectionType: $("[data-connection-type]", body).value, snapEnabled: $("[data-snap-enabled]", body).checked, gridSnap: $("[data-grid-snap]", body).checked, axisSnap: $("[data-axis-snap]", body).checked, snapDistance: Number($("[data-snap-distance]", body).value) || 8 }); commit("settings", false); canvas.refresh("settings"); return true; } },
@@ -164,18 +167,16 @@ function nudgeSelection(dx, dy) { if (translateSelection(dx, dy)) canvas.refresh
 
 function showArrange() {
   const content = document.createElement("div"); content.className = "arrange-menu";
-  content.innerHTML = `<div class="arrange-grid"><button class="button" data-align="left">Align left</button><button class="button" data-align="center">Align centers</button><button class="button" data-align="right">Align right</button><button class="button" data-align="top">Align top</button><button class="button" data-align="middle">Align middles</button><button class="button" data-align="bottom">Align bottom</button><button class="button" data-distribute="x">Equal horizontal spacing</button><button class="button" data-distribute="y">Equal vertical spacing</button><button class="button" data-layout="grid">Grid layout</button><button class="button" data-layout="horizontal">Horizontal layout</button><button class="button" data-layout="vertical">Vertical layout</button><button class="button" data-layout="tree">Arrange as tree</button></div>`;
-  if (state.selected.size === 1) {
-    for (const button of content.querySelectorAll('button:not([data-layout="tree"])')) button.remove();
-  }
+  const count = topLevelSelection().filter(item => !isEffectivelyLocked(item)).length;
+  content.innerHTML = count < 2 ? tool("Network", "Arrange as tree", 'data-layout="tree"', true) : arrangeTools(count);
   const modal = openModal({ title: "Arrange selection", content });
-  content.addEventListener("click", (event) => { const align = event.target.closest("[data-align]")?.dataset.align; const distribute = event.target.closest("[data-distribute]")?.dataset.distribute; const layout = event.target.closest("[data-layout]")?.dataset.layout; const count = align ? alignSelection(align) : distribute ? distributeSelection(distribute) : layout === "tree" ? arrangeTree() : layout ? autoLayoutSelection(layout) : 0; if (count) { modal.close(); canvas.refresh("arrange"); } });
+  content.addEventListener("click", (event) => { const align = event.target.closest("[data-arrange]")?.dataset.arrange; const distribute = event.target.closest("[data-distribute]")?.dataset.distribute; const layout = event.target.closest("[data-layout]")?.dataset.layout; const count = align ? alignSelection(align) : distribute ? distributeSelection(distribute) : layout === "tree" ? arrangeTree() : layout ? autoLayoutSelection(layout) : 0; if (count) { modal.close(); canvas.refresh("arrange"); } });
 }
 
 function showSelectionEditor() {
   const content = document.createElement("div"); content.className = "selection-editor";
   const modal = openModal({ title: state.selectedEdge ? "Connection properties" : state.selected.size > 1 ? "Edit selection" : "Item properties", content });
-  renderInspector(content, () => canvas.refresh("inspector-live"), () => { deleteSelection(); modal.close(); }, duplicateItems);
+  renderInspector(content, () => canvas.refresh("properties"), { ...inspectorActions, remove: () => { deleteSelection(); modal.close(); } });
 }
 
 function editSelected() {
@@ -186,8 +187,8 @@ function editSelected() {
 
 function showShortcuts() {
   const shortcuts = [
-    ["Select / multi-select / pan / connect", "V / M / H / C"], ["Pan empty canvas", "Primary drag / one finger"], ["Trackpad or wheel pan", "Scroll"], ["Pointer-centered zoom", "Ctrl/Cmd + scroll"],
-    ["Marquee select", "Shift + drag / Multi tool"], ["Create item / upload", "N / U"], ["Add axis / capture", "A / P"],
+    ["Select / multi-select / pan / connect", "V / M / H / C"], ["Pan canvas", "Right drag / one finger"], ["Trackpad or wheel pan", "Scroll"], ["Pointer-centered zoom", "Ctrl/Cmd + scroll"],
+    ["Marquee select", "Left drag / Multi tool"], ["Free path anchor", "Ctrl/Cmd + drag"], ["Snap rotation to 15°", "Shift + rotate"], ["Create item / upload", "N / U"], ["Add axis / capture", "A / P"],
     ["Add or remove from selection", "Ctrl/Cmd + click"], ["Select all", "Ctrl/Cmd + A"], ["Copy / cut / paste", "Ctrl/Cmd + C / X / V"],
     ["Duplicate selection", "Ctrl/Cmd + D"], ["Group / ungroup", "Ctrl/Cmd + G / Shift + Ctrl/Cmd + G"],
     ["Find on board", "Ctrl/Cmd + K"],
@@ -250,6 +251,7 @@ function updateActionStates() {
   $("#arrange-btn").disabled = topLevelSelection().length < 2 && !getNode([...state.selected][0]);
   $("#search-btn").disabled = !items.length && !state.board.edges.length;
   $("#layers-btn").disabled = !items.length && !state.board.edges.length;
+  $("#open-inspector").hidden = !state.selected.size && !state.selectedEdge;
   $("#zoom-selection").disabled = !state.selected.size;
   $("[data-tool='group']").disabled = !groupable.length;
   $("[data-tool='connect']").disabled = !state.board.nodes.some((node) => !isEffectivelyHidden(node) && !isEffectivelyLocked(node));
@@ -257,6 +259,7 @@ function updateActionStates() {
 }
 
 function bindToolbar() {
+  $("#open-inspector").onclick = showSelectionEditor;
   $("[data-path-properties]").onclick = showSelectionEditor;
   $$('[data-tooltip]').forEach((button) => { if (!button.title) button.title = button.dataset.tooltip; });
   $$(".tool").forEach((button) => button.addEventListener("click", () => setTool(button.dataset.tool)));
@@ -292,7 +295,7 @@ function bindDragDrop() {
 function bindKeyboard() {
   document.addEventListener("keydown", (event) => {
     if (event.target.closest?.(".modal-backdrop,.context-menu,.tutorial-popover")) return;
-    if (["Enter", " "].includes(event.key) && event.target.closest?.(".add-child,.path-handles,#path-tools")) return;
+    if (["Enter", " "].includes(event.key) && event.target.closest?.("button")) return;
     if (event.code === "Space" && !isTypingTarget(event.target)) { event.preventDefault(); canvas.setSpace(true); }
     if (isTypingTarget(event.target)) return;
     const command = event.ctrlKey || event.metaKey;

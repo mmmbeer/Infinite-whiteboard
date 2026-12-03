@@ -80,7 +80,7 @@ export function selectAndDrag(event, item, canvas) {
     if (state.board !== board || canvas.isGesturing()) return cancel();
     cleanup();
     if (!moved) {
-      if (toggle && wasSelected && e.timeStamp - event.timeStamp < 550) {
+      if (toggle && wasSelected && (event.pointerType !== "touch" || e.timeStamp - event.timeStamp < 550)) {
         state.selected.delete(item.id);
         canvas.refreshSelection();
       }

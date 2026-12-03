@@ -6,10 +6,10 @@
     radial-gradient(circle at 50% -20%, rgba(255, 113, 91, .04), transparent 38%),
     var(--canvas);
   touch-action: none;
-  cursor: grab;
+  cursor: default;
 }
 
-.viewport:active { cursor: grabbing; }
+
 
 .viewport::after {
   content: "";
@@ -270,3 +270,37 @@
 .tracing .board-node:not(.in-trace), .tracing .edge-group:not(.in-trace) { opacity: .28; }
 .tracing .board-node.in-trace { border-color: var(--accent); }
 .tracing .edge-group.in-trace .edge { stroke: var(--accent); stroke-width: 3; }
+
+.board-node.selected .corner-anchor { opacity: 0; pointer-events: none; }
+.connect-mode .board-node .corner-anchor,
+.connection-target .anchor { opacity: 1; }
+.connect-mode .board-node .corner-anchor { pointer-events: auto; }
+.connect-mode .board-node .resize-handle { display: none; }
+.corner-anchor[data-corner^="n"] { top: 0; }
+.corner-anchor[data-corner^="s"] { top: 100%; }
+.corner-anchor[data-corner$="w"] { left: 0; }
+.corner-anchor[data-corner$="e"] { left: 100%; }
+.board-node.connection-target .anchor { opacity: .7; pointer-events: none; }
+.board-node.connection-target .anchor.snap-target { opacity: 1; background: white; }
+
+#selection-transform { position: absolute; z-index: 19; outline: calc(1px * var(--inverse-zoom, 1)) solid var(--accent); pointer-events: none; }
+#selection-transform button {
+  position: absolute; width: 18px; height: 18px; padding: 0; background: transparent; border: 0;
+  transform: translate(-50%, -50%) scale(var(--inverse-zoom, 1)); pointer-events: auto; touch-action: none;
+}
+#selection-transform button::before {
+  content: ""; display: block; margin: auto; width: 8px; height: 8px;
+  border: 1.5px solid var(--accent); background: var(--panel); box-shadow: 0 0 0 1px var(--canvas);
+}
+#selection-transform [data-transform="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+#selection-transform [data-transform="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+#selection-transform [data-transform="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+#selection-transform [data-transform="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+#selection-transform [data-transform="rotate"] { left: 50%; top: calc(-25px * var(--inverse-zoom, 1)); cursor: grab; }
+#selection-transform [data-transform="rotate"]::before { border-radius: 50%; background: var(--accent); }
+#selection-transform [data-transform="rotate"]::after {
+  content: ""; position: absolute; left: 50%; top: 14px; width: 1px; height: 20px; background: var(--accent);
+}
+.shared-transform .board-node.selected .image-transform-handle,
+.shared-transform .group-box.selected .group-resize-handle { display: none; }
+@media (pointer: coarse) { #selection-transform button { width: 32px; height: 32px; } }

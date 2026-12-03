@@ -78,31 +78,32 @@ export class PathEditing {
     const { canvas } = this;
     const hit = document.elementFromPoint(event.clientX, event.clientY);
     if (!hit || !canvas.viewport.contains(hit) || hit.closest("#path-tools,.zoom-controls,.minimap,.create-fab")) return null;
+    const tolerance = (event.pointerType === "touch" ? 14 : 8) / state.board.viewport.zoom;
+    const radius = event.ctrlKey || event.metaKey ? 0 : tolerance;
     const direct = hit.closest(".board-node");
     if (direct) {
       const node = getNode(direct.dataset.id);
-      return node && node.id !== fixedId && !isEffectivelyLocked(node) ? nearestPort(node, world) : null;
+      return node && node.id !== fixedId && !isEffectivelyLocked(node) ? nearestPort(node, world, radius) : null;
     }
     // An endpoint on the right or bottom border can be just outside the card's hit box.
-    const tolerance = (event.pointerType === "touch" ? 14 : 8) / state.board.viewport.zoom;
     let best = null;
     for (const node of state.board.nodes) {
       if (node.id === fixedId) continue;
       const distance = Math.hypot(world.x - node.x - node.w / 2, world.y - node.y - node.h / 2);
       if (distance > Math.hypot(node.w, node.h) / 2 + tolerance || isEffectivelyHidden(node) || isEffectivelyLocked(node)) continue;
-      const port = nearestPort(node, world);
+      const port = nearestPort(node, world, radius);
       if (port.distance <= tolerance && (!best || port.distance <= best.distance)) best = port;
     }
     return best;
   }
 
-  start(event, fixedId, side, edge = null, end = "to") {
+  start(event, fixedId, side, edge = null, end = "to", sourceOffset = .5) {
     event.preventDefault();
     event.stopPropagation();
     this.cancel?.();
     const { canvas } = this;
     const fixedEnd = end === "to" ? "from" : "to";
-    const fixed = anchorPoint(getNode(fixedId), side, edge?.[fixedEnd + "Offset"]);
+    const fixed = anchorPoint(getNode(fixedId), side, edge?.[fixedEnd + "Offset"] ?? sourceOffset);
     const board = state.board;
     let snap = null;
     let moved = false;
@@ -140,10 +141,10 @@ export class PathEditing {
       if (moved && state.board === board && !canvas.isGesturing()) {
         update(e);
         if (snap && edge) redirectEndpoint(edge, end, snap);
-        else if (snap) createEdge(fixedId, snap.nodeId, side, snap.anchor, snap.offset);
+        else if (snap) createEdge(fixedId, snap.nodeId, side, snap.anchor, snap.offset, sourceOffset);
         else if (!edge) {
           const drop = childDrop(canvas, e);
-          if (drop) addLinkedChild(fixedId, drop, side);
+          if (drop) addLinkedChild(fixedId, drop, side, sourceOffset);
         }
       }
       finish();

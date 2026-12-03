@@ -127,3 +127,18 @@ test("Multi tool and modifier taps toggle only after release and cancellation re
   gesture(b, { ctrlKey: true });
   assert.deepEqual([...state.selected], ["a"]);
 });
+
+test("standard anchors use a screen-space radius and allow free placement at every zoom", () => {
+  const node = state.board.nodes[0];
+  node.rotation = 37;
+  for (const zoom of [.5, 1, 2]) {
+    for (const standard of [0, .5, 1]) {
+      const offset = standard + (standard === 1 ? -1 : 1) * 6 / (zoom * node.w);
+      const near = anchorPoint(node, "n", offset);
+      assert.equal(nearestPort(node, near, 8 / zoom).offset, standard);
+      assert.ok(Math.abs(nearestPort(node, near, 0).offset - offset) <= .00051);
+    }
+    const outside = anchorPoint(node, "s", .5 + 12 / (zoom * node.w));
+    assert.notEqual(nearestPort(node, outside, 8 / zoom).offset, .5);
+  }
+});

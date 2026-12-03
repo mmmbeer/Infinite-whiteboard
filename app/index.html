@@ -13,19 +13,6 @@
   <link rel="stylesheet" href="../css/ui.css" />
 </head>
 <body>
-  <svg class="icon-defs" aria-hidden="true">
-    <symbol id="icon-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M5 12h8a6 6 0 0 1 6 6"/></symbol>
-    <symbol id="icon-redo" viewBox="0 0 24 24"><path d="m15 7 5 5-5 5m4-5h-8a6 6 0 0 0-6 6"/></symbol>
-    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
-    <symbol id="icon-arrange" viewBox="0 0 24 24"><path d="M4 5h16M7 9h10M5 13h14M8 17h8M4 21h16"/></symbol>
-    <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></symbol>
-    <symbol id="icon-bookmark" viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4V4Z"/></symbol>
-    <symbol id="icon-boards" viewBox="0 0 24 24"><rect x="3" y="4" width="14" height="14"/><path d="M7 1h14v14M7 8h6M7 12h6"/></symbol>
-    <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 16V3m0 0L7 8m5-5 5 5M4 14v6h16v-6"/></symbol>
-    <symbol id="icon-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
-    <symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.4 2.4 0 1 1 3.5 2.1c-.8.5-1.3.9-1.3 1.9M12 17h.01"/></symbol>
-    <symbol id="icon-export" viewBox="0 0 24 24"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 15v6h16v-6"/></symbol>
-  </svg>
   <main id="app" aria-label="Infinite Whiteboard application">
     <header class="topbar">
       <div class="brand" aria-label="Infinite Whiteboard">
@@ -37,28 +24,28 @@
         <span id="save-status" class="save-status">Saved locally</span>
       </div>
       <nav class="top-actions" aria-label="Board actions">
-        <button class="button icon-button" id="undo-btn" data-tooltip="Undo (Ctrl+Z)" aria-label="Undo"><svg><use href="#icon-undo"/></svg></button>
-        <button class="button icon-button" id="redo-btn" data-tooltip="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg><use href="#icon-redo"/></svg></button>
-        <button class="button icon-button" id="search-btn" data-tooltip="Find on board (Ctrl+K)" aria-label="Find on board"><svg><use href="#icon-search"/></svg></button>
-        <button class="button icon-button" id="arrange-btn" data-tooltip="Arrange selected items" aria-label="Arrange selected items"><svg><use href="#icon-arrange"/></svg></button>
-        <button class="button icon-button" id="layers-btn" data-tooltip="Layers, visibility, and locks (L)" aria-label="Open layers"><svg><use href="#icon-layers"/></svg></button>
-        <button class="button icon-button" id="bookmarks-btn" data-tooltip="Navigation bookmarks (B)" aria-label="Open navigation bookmarks"><svg><use href="#icon-bookmark"/></svg></button>
-        <button class="button icon-button" id="boards-btn" data-tooltip="Boards, restore, and history" aria-label="Open boards"><svg><use href="#icon-boards"/></svg></button>
-        <button class="button icon-button" id="import-btn" data-tooltip="Upload assets (U)" aria-label="Upload assets"><svg><use href="#icon-upload"/></svg></button>
-        <button class="button icon-button" id="settings-btn" data-tooltip="Board settings (S)" aria-label="Open board settings"><svg><use href="#icon-settings"/></svg></button>
-        <button class="button icon-button" id="shortcuts-btn" data-tooltip="Keyboard and touch controls (?)" aria-label="Keyboard and touch controls"><svg><use href="#icon-help"/></svg></button>
-        <button class="button icon-button primary" id="export-btn" data-tooltip="Export board ZIP (E)" aria-label="Export board ZIP"><svg><use href="#icon-export"/></svg></button>
+        <button class="button icon-button" id="undo-btn" data-tooltip="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Undo2"/></svg></button>
+        <button class="button icon-button" id="redo-btn" data-tooltip="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Redo2"/></svg></button>
+        <button class="button icon-button" id="search-btn" data-tooltip="Find on board (Ctrl+K)" aria-label="Find on board"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Search"/></svg></button>
+        <button class="button icon-button" id="arrange-btn" data-tooltip="Arrange selected items" aria-label="Arrange selected items"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#AlignStartVertical"/></svg></button>
+        <button class="button icon-button" id="layers-btn" data-tooltip="Layers, visibility, and locks (L)" aria-label="Open layers"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Layers"/></svg></button>
+        <button class="button icon-button" id="bookmarks-btn" data-tooltip="Navigation bookmarks (B)" aria-label="Open navigation bookmarks"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Bookmark"/></svg></button>
+        <button class="button icon-button" id="boards-btn" data-tooltip="Boards, restore, and history" aria-label="Open boards"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#PanelsTopLeft"/></svg></button>
+        <button class="button icon-button" id="import-btn" data-tooltip="Upload assets (U)" aria-label="Upload assets"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Upload"/></svg></button>
+        <button class="button icon-button" id="settings-btn" data-tooltip="Board settings (S)" aria-label="Open board settings"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Settings2"/></svg></button>
+        <button class="button icon-button" id="shortcuts-btn" data-tooltip="Keyboard and touch controls (?)" aria-label="Keyboard and touch controls"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#CircleHelp"/></svg></button>
+        <button class="button icon-button primary" id="export-btn" data-tooltip="Export board ZIP (E)" aria-label="Export board ZIP"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Download"/></svg></button>
       </nav>
     </header>
 
     <aside class="tool-rail" aria-label="Canvas tools">
-      <button class="tool active" data-tool="select" title="Select (V)"><span>↖</span><small>Select</small></button>
-      <button class="tool" data-tool="multi" title="Multi-select (M)"><span>☑</span><small>Multi</small></button>
-      <button class="tool" data-tool="hand" title="Pan (H)"><span>✥</span><small>Pan</small></button>
-      <button class="tool" data-tool="connect" title="Connect (C)"><span>⌁</span><small>Connect</small></button>
-      <button class="tool" data-tool="group" title="Create frame from selection (G)"><span>▣</span><small>Frame</small></button>
-      <button class="tool" data-tool="axis" title="Add time axis (A)"><span>⇥</span><small>Axis</small></button>
-      <button class="tool" data-tool="capture" title="Capture area (P)"><span>⌗</span><small>Capture</small></button>
+      <button class="tool active" data-tool="select" title="Select or drag a selection box (V)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#MousePointer2"/></svg><small>Select</small></button>
+      <button class="tool" data-tool="multi" title="Multi-select (M)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#BoxSelect"/></svg><small>Multi</small></button>
+      <button class="tool" data-tool="hand" title="Pan (H or right drag)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Hand"/></svg><small>Pan</small></button>
+      <button class="tool" data-tool="connect" title="Connect (C)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Spline"/></svg><small>Connect</small></button>
+      <button class="tool" data-tool="group" title="Create frame from selection (G)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Group"/></svg><small>Frame</small></button>
+      <button class="tool" data-tool="axis" title="Add time axis (A)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Ruler"/></svg><small>Axis</small></button>
+      <button class="tool" data-tool="capture" title="Capture area (P)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Scan"/></svg><small>Capture</small></button>
     </aside>
 
     <section id="viewport" class="viewport" tabindex="0" aria-label="Whiteboard canvas">
@@ -70,9 +57,16 @@
         <div id="guides-layer" class="guides-layer"></div>
         <svg id="edges-layer" class="edges-layer" overflow="visible" aria-hidden="true"></svg>
         <div id="nodes-layer" class="nodes-layer"></div>
+        <div id="selection-transform" hidden aria-label="Selection handles">
+          <button type="button" data-transform="nw" aria-label="Resize selection from top left" title="Resize selection from top left"></button>
+          <button type="button" data-transform="ne" aria-label="Resize selection from top right" title="Resize selection from top right"></button>
+          <button type="button" data-transform="sw" aria-label="Resize selection from bottom left" title="Resize selection from bottom left"></button>
+          <button type="button" data-transform="se" aria-label="Resize selection from bottom right" title="Resize selection from bottom right"></button>
+          <button type="button" data-transform="rotate" aria-label="Rotate selection (Shift for 15° steps)" title="Rotate selection (Shift for 15° steps)"></button>
+        </div>
         <div class="path-handles">
-          <button hidden type="button" data-path-end="from" title="Drag the source endpoint" aria-label="Move source endpoint"></button>
-          <button hidden type="button" data-path-end="to" title="Drag the destination endpoint" aria-label="Move destination endpoint"></button>
+          <button hidden type="button" data-path-end="from" title="Drag the source endpoint. Hold Ctrl or Cmd for free placement." aria-label="Move source endpoint"></button>
+          <button hidden type="button" data-path-end="to" title="Drag the destination endpoint. Hold Ctrl or Cmd for free placement." aria-label="Move destination endpoint"></button>
         </div>
       </div>
       <div id="path-tools" role="group" aria-label="Selected path" hidden>
@@ -84,28 +78,23 @@
         <select data-path-field="style" aria-label="Path pattern">
           <option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="dash-dot">Dash-dot</option><option value="long-dash">Long dash</option>
         </select>
-        <button type="button" data-path-properties title="Connection properties" aria-label="Connection properties">…</button>
+        <button type="button" data-path-properties title="Connection properties" aria-label="Connection properties"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#SlidersHorizontal"/></svg></button>
       </div>
       <div id="selection-box" class="selection-box hidden"></div>
       <div id="capture-box" class="capture-box hidden"><span>Release to capture</span></div>
-      <button id="create-fab" class="create-fab" aria-label="Create new item" title="Create new (N)">+</button>
+      <button id="create-fab" class="create-fab" aria-label="Create new item" title="Create new (N)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Plus"/></svg></button>
       <div class="zoom-controls">
-        <button id="zoom-out" aria-label="Zoom out">−</button>
-        <button id="zoom-reset" aria-label="Reset zoom"><span id="zoom-value">100%</span></button>
-        <button id="zoom-in" aria-label="Zoom in">+</button>
-        <button id="zoom-fit" aria-label="Fit board">Fit</button>
-        <button id="zoom-selection" aria-label="Zoom to selection" title="Zoom to selection (2)">Sel</button>
+        <button id="zoom-out" title="Zoom out" aria-label="Zoom out"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Minus"/></svg></button>
+        <button id="zoom-reset" title="Reset zoom" aria-label="Reset zoom"><span id="zoom-value">100%</span></button>
+        <button id="zoom-in" title="Zoom in" aria-label="Zoom in"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Plus"/></svg></button>
+        <button id="zoom-fit" title="Fit board" aria-label="Fit board"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Maximize"/></svg></button>
+        <button id="zoom-selection" aria-label="Zoom to selection" title="Zoom to selection (2)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Focus"/></svg></button>
       </div>
       <div class="minimap" id="minimap" aria-hidden="true"><canvas></canvas><div id="minimap-window"></div></div>
     </section>
 
-    <aside id="inspector" class="inspector" aria-label="Inspector">
-      <div class="inspector-empty">
-        <span>◫</span>
-        <h2>Nothing selected</h2>
-        <p>Select an item to edit its description, categories, tags, and grouping.</p>
-      </div>
-    </aside>
+    <aside id="inspector" class="inspector" aria-label="Inspector"></aside>
+    <button id="open-inspector" class="inspector-tool" hidden aria-label="Open inspector" title="Open inspector"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#PanelRightOpen"/></svg></button>
 
     <input id="file-input" type="file" accept="image/*,.txt,.md,.markdown,text/plain,text/markdown" multiple hidden />
     <input id="board-file-input" type="file" accept=".zip,.json,application/zip,application/json" hidden />
