@@ -1,12 +1,14 @@
+import { PathEditing } from "./path-editing.js";
 import { $, $$, boundsOf, clamp, rectsIntersect } from "./utils.js";
 import { state, commit, snapshot } from "./state.js";
 import { renderNodes, bindNodeInteractions, updateNodeFrame } from "./nodes.js";
-import { bindEdgeInteractions, createEdge, getAnchorPoint, getClosestAnchor, renderEdges } from "./connections.js";
+import { bindEdgeInteractions, renderEdges } from "./connections.js";
 import { bindGroupInteractions, renderGroups, updateGroupBounds } from "./groups.js";
-import { bindAxisInteractions, renderAxes } from "./axes.js";
-import { snapAdjustment, selectionBounds } from "./arrange.js";
-import { ancestorGroups, isEffectivelyHidden, isEffectivelyLocked, movableItemsForSelection, topLevelSelection } from "./item-tree.js";
-import { settleAxisBindings } from "./axis-bindings.js";
+import { renderAxes } from "./axes.js";
+import { selectionBounds } from "./arrange.js";
+import { ancestorGroups, getItem, isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
+import { selectAndDrag } from "./item-drag.js";
+import { addLinkedChild } from "./linked-child.js";
 
 export function visibleWorldBounds(view, rect) {
   return { x: -view.x / view.zoom, y: -view.y / view.zoom, w: rect.width / view.zoom, h: rect.height / view.zoom };
@@ -38,6 +40,7 @@ export class InfiniteCanvas {
     this.guidesLayer = $("#guides-layer");
     this.selectionBox = $("#selection-box"); this.captureBox = $("#capture-box");
     this.onSelection = onSelection; this.onCreate = onCreate; this.onCapture = onCapture; this.onEditNode = onEditNode; this.onContext = onContext;
+    this.paths = new PathEditing(this);
     this.preview = null; this.drag = null; this.longPress = null;
     this.liveFrame = null; this.minimapFrame = null;
     this.liveNodeIds = new Set(); this.liveGroups = new Set(); this.liveAxes = new Set();
@@ -47,7 +50,11 @@ export class InfiniteCanvas {
 
   init() {
     bindNodeInteractions(this.nodesLayer, {
-      startConnection: (...args) => this.startConnection(...args),
+      addChild: (id) => {
+        const child = addLinkedChild(id);
+        if (child) { this.revealChild(child); this.refresh("linked-child"); }
+      },
+      startConnection: (...args) => this.paths.start(...args),
       screenToWorld: (point) => this.screenToWorld(point), refreshSelection: () => this.refreshSelection(),
       refresh: (reason) => this.refresh(reason), editNode: (node) => this.onEditNode(node),
       beginLiveTransform: (nodes) => this.beginLiveTransform(nodes),
@@ -64,7 +71,6 @@ export class InfiniteCanvas {
       finishLiveTransform: (reason) => this.finishLiveTransform(reason), shouldPan: (event) => this.shouldPan(event),
       isGesturing: () => this.isGesturing(),
     });
-    bindAxisInteractions(this.axesLayer, () => this.refreshSelection(), (event) => this.shouldPan(event));
     this.viewport.addEventListener("pointerdown", (event) => this.trackTouchStart(event), true);
     this.viewport.addEventListener("pointermove", (event) => this.trackTouchMove(event), true);
     this.viewport.addEventListener("pointerup", (event) => this.trackTouchEnd(event), true);
@@ -93,11 +99,14 @@ export class InfiniteCanvas {
   }
   applyTransform() {
     const view = state.board.viewport;
+    this.world.style.setProperty("--inverse-zoom", 1 / view.zoom);
     this.world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`;
     $("#zoom-value").textContent = `${Math.round(view.zoom * 100)}%`;
     this.queueMinimapUpdate();
   }
   async refresh(reason = "render") {
+    this.world.classList.toggle("multi-selection", state.selected.size > 1);
+    this.paths.sync();
     if (reason !== "selection") [...state.board.groups].sort((a, b) => ancestorGroups(b.parentId).length - ancestorGroups(a.parentId).length).forEach((group) => updateGroupBounds(group.id));
     if (reason === "selection") {
       this.syncSelection();
@@ -177,20 +186,22 @@ export class InfiniteCanvas {
   setTool(tool) {
     state.tool = tool; $$(".tool").forEach((button) => button.classList.toggle("active", button.dataset.tool === tool));
     this.world.classList.toggle("connect-mode", tool === "connect");
+    this.world.classList.toggle("multi-mode", tool === "multi");
     this.viewport.style.cursor = tool === "capture" || tool === "multi" ? "crosshair" : "grab";
   }
 
   pointerDown(event) {
     if (event.button !== 0 && event.button !== 1) return;
-    if (event.target.closest(".create-fab,.zoom-controls")) return;
-    if (this.isGesturing()) return;
+    if (event.target.closest(".create-fab,.zoom-controls,#path-tools,.path-handles,.add-child")) return;
+    if (this.isGesturing() || this.cancelItemDrag) return;
     if (this.shouldPan(event)) return this.startPan(event);
     const interactive = event.target.closest(".board-node,.anchor,.edge-hit,.group-box,.axis,.create-fab,.zoom-controls,.minimap");
     if (interactive && event.pointerType === "touch") {
       const target = this.contextTarget(interactive);
       if (target) this.startLongPress(event, () => this.onContext?.({ ...target, x: event.clientX, y: event.clientY, point: this.screenToWorld({ x: event.clientX, y: event.clientY }) }));
     }
-    if (event.target.closest(".group-box,.axis") && state.tool === "select") return this.startItemDrag(event);
+    const itemElement = event.target.closest(".board-node,.group-box,.axis");
+    if (itemElement) return selectAndDrag(event, getItem(itemElement.dataset.id), this);
     if (interactive) return;
     if (state.tool === "capture") return this.startCapture(event);
     const wantsMarquee = state.tool === "multi" || event.shiftKey || event.ctrlKey || event.metaKey;
@@ -250,50 +261,17 @@ export class InfiniteCanvas {
     document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
   }
 
-  startItemDrag(event) {
-    const id = event.target.closest("[data-id]").dataset.id;
-    if (!state.selected.has(id)) return;
-    const group = state.board.groups.find((entry) => entry.id === id);
-    const item = group || state.board.axes.find((entry) => entry.id === id);
-    if (!item || isEffectivelyLocked(item)) return; event.preventDefault(); snapshot();
-    const start = this.screenToWorld({ x: event.clientX, y: event.clientY });
-    const topItems = topLevelSelection().filter((entry) => !isEffectivelyLocked(entry));
-    const movers = movableItemsForSelection();
-    if (state.board.axes.includes(item)) state.board.nodes.filter((node) => node.axisBinding?.axisId === item.id && !isEffectivelyLocked(node)).forEach((node) => { if (!movers.includes(node)) movers.push(node); });
-    const origins = new Map(movers.map((entry) => [entry.id, { x: entry.x, y: entry.y }]));
-    const movingNodes = movers.filter((entry) => state.board.nodes.includes(entry)); this.beginLiveTransform(movingNodes);
-    const move = (e) => {
-      if (e.pointerId !== event.pointerId || this.isGesturing()) return;
-      const point = this.screenToWorld({ x: e.clientX, y: e.clientY }); const rawDx = point.x - start.x; const rawDy = point.y - start.y;
-      const snapped = snapAdjustment(topItems, rawDx, rawDy, { zoom: state.board.viewport.zoom, disable: e.altKey });
-      movers.forEach((entry) => { const origin = origins.get(entry.id); entry.x = origin.x + snapped.dx; entry.y = origin.y + snapped.dy; });
-      this.showGuides(snapped.guides); topItems.forEach((entry) => this.queueLiveItem(entry, movingNodes));
-    };
-    const up = (e) => { if (e.pointerId !== event.pointerId) return; document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); this.showGuides([]); settleAxisBindings(new Set(origins.keys())); commit("move-item", false); this.finishLiveTransform(group ? "move" : "move-item"); };
-    document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
-  }
-
-  startConnection(event, nodeId, anchor) {
-    event.preventDefault(); event.stopPropagation(); const start = getAnchorPoint(nodeId, anchor);
-    const move = (e) => {
-      if (e.pointerId !== event.pointerId || this.isGesturing()) return;
-      const point = this.screenToWorld({ x: e.clientX, y: e.clientY });
-      const targetElement = document.elementFromPoint(e.clientX, e.clientY)?.closest(".board-node");
-      const targetId = targetElement?.dataset.id;
-      const targetNode = targetId ? state.board.nodes.find((node) => node.id === targetId) : null;
-      const snap = targetId && targetId !== nodeId && !isEffectivelyLocked(targetNode) ? getClosestAnchor(targetId, point) : null;
-      this.setConnectionSnap(snap ? { nodeId: targetId, anchor: snap.anchor } : null);
-      this.preview = { start, end: snap?.point || point, anchor, toAnchor: snap?.anchor || "w" };
-      renderEdges(this.edgesLayer, this.preview);
-    };
-    const up = (e) => {
-      if (e.pointerId !== event.pointerId) return;
-      document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); this.preview = null;
-      if (this.connectionSnap) createEdge(nodeId, this.connectionSnap.nodeId, anchor, this.connectionSnap.anchor);
-      this.setConnectionSnap(null);
-      this.refresh("connection");
-    };
-    document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
+  revealChild(child) {
+    const rect = this.viewport.getBoundingClientRect();
+    const inspector = document.querySelector("#inspector").getBoundingClientRect();
+    const right = (inspector.width ? inspector.left : rect.right) - 20;
+    const topLeft = this.worldToScreen(child);
+    const view = state.board.viewport;
+    const left = rect.left + 66;
+    const top = rect.top + 32;
+    const dx = Math.max(left - topLeft.x, Math.min(0, right - topLeft.x - child.w * view.zoom));
+    const dy = Math.max(top - topLeft.y, Math.min(0, rect.bottom - 60 - topLeft.y - child.h * view.zoom));
+    if (dx || dy) { view.x += dx; view.y += dy; this.applyTransform(); commit("viewport", false); }
   }
 
   setConnectionSnap(target) {
@@ -301,6 +279,7 @@ export class InfiniteCanvas {
     this.connectionSnap = target;
     if (!target) return;
     const node = this.nodesLayer.querySelector(`[data-id="${target.nodeId}"]`); node?.classList.add("connection-target");
+    if (target.offset != null && target.offset !== .5) return;
     node?.querySelector(`[data-anchor="${target.anchor}"]`)?.classList.add("snap-target");
   }
 
@@ -349,7 +328,7 @@ export class InfiniteCanvas {
     view.x = rect.width / 2 - (item.x + width / 2) * view.zoom; view.y = rect.height / 2 - (item.y + height / 2) * view.zoom;
     this.applyTransform(); commit("viewport", false); this.refreshSelection(); return true;
   }
-  doubleClick(event) { if (Date.now() < this.suppressDoubleClickUntil) return; if (!event.target.closest(".board-node,.group-box,.axis")) this.onCreate(this.screenToWorld({ x: event.clientX, y: event.clientY })); }
+  doubleClick(event) { if (Date.now() < this.suppressDoubleClickUntil) return; if (!event.target.closest(".board-node,.group-box,.axis,#path-tools,.path-handles,[data-edge]")) this.onCreate(this.screenToWorld({ x: event.clientX, y: event.clientY })); }
   contextTarget(target) {
     const node = target.closest?.(".board-node"); if (node) return { type: "node", id: node.dataset.id };
     const group = target.closest?.(".group-box"); if (group) return { type: "group", id: group.dataset.id };
@@ -364,9 +343,11 @@ export class InfiniteCanvas {
   viewportCenter() { const rect = this.viewport.getBoundingClientRect(); return this.screenToWorld({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }); }
 
   trackTouchStart(event) {
-    if (event.pointerType !== "touch") return;
+    if (event.pointerType !== "touch" || event.target.closest("#path-tools,.add-child")) return;
     this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, startedAt: Date.now(), target: this.contextTarget(event.target) });
     if (this.touchPoints.size !== 2) return;
+    this.paths.cancel?.();
+    this.cancelItemDrag?.();
     this.cancelLongPress(); this.touchGestureActive = true;
     const [a, b] = [...this.touchPoints.values()];
     const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -401,6 +382,7 @@ export class InfiniteCanvas {
   }
 
   handleTouchTap(event, target) {
+    if (state.tool === "multi" || event.target.closest(".path-handles,.anchor")) return;
     const key = target ? `${target.type}:${target.id}` : "canvas"; const now = Date.now();
     const repeated = this.lastTouchTap && this.lastTouchTap.key === key && now - this.lastTouchTap.at < 320 && Math.hypot(event.clientX - this.lastTouchTap.x, event.clientY - this.lastTouchTap.y) < 28;
     this.lastTouchTap = { key, at: now, x: event.clientX, y: event.clientY };

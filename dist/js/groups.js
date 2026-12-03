@@ -3,7 +3,7 @@ import { ancestorGroups, getGroup, groupContents, isEffectivelyHidden, isEffecti
 import { toggleGroupCollapse } from "./item-actions.js";
 import { boundsOf, colorFor, escapeHtml, uid } from "./utils.js";
 
-function visualBounds(node) {
+export function visualBounds(node) {
   const radians = (node.rotation || 0) * Math.PI / 180; const cosine = Math.abs(Math.cos(radians)); const sine = Math.abs(Math.sin(radians));
   const width = node.w * cosine + node.h * sine; const height = node.w * sine + node.h * cosine;
   return { x: node.x + node.w / 2 - width / 2, y: node.y + node.h / 2 - height / 2, w: width, h: height };
@@ -44,10 +44,6 @@ export function bindGroupInteractions(layer, canvasApi) {
     }
     const resize = event.target.closest("[data-group-resize]");
     if (resize && !isEffectivelyLocked(group)) return startGroupResize(event, group, resize.dataset.groupResize, canvasApi);
-    if (isEffectivelyLocked(group)) return;
-    if (event.shiftKey || event.ctrlKey || event.metaKey || state.tool === "multi") state.selected.has(group.id) ? state.selected.delete(group.id) : state.selected.add(group.id);
-    else if (!state.selected.has(group.id)) { state.selected.clear(); state.selected.add(group.id); }
-    state.selectedEdge = null; canvasApi.refreshSelection();
   });
 }
 

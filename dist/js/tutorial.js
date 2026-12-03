@@ -22,12 +22,12 @@ const steps = [
   {
     target: ".tool-rail",
     title: "Select and transform",
-    copy: "Tap or click an item to select it. Drag its header to move it. Image and frame handles resize, and the round image handle rotates. Use Shift-drag or Multi for a marquee selection.",
+    copy: "Drag a card by its header. Use Shift-drag or Multi to select several items, then drag any selected card to move them together. Handles resize images and frames. The round image handle rotates.",
   },
   {
     target: "[data-tool='connect']",
     title: "Connect ideas",
-    copy: "Select Connect, then drag from a card anchor toward another card. The endpoint snaps into place. Select a connection later to change its color, line style, direction, label, or endpoints.",
+    copy: "Drag from a card anchor to connect two cards, or use + on a selected card to add a linked child. Select a path to change its color or pattern. Drag either endpoint along a card edge or onto another card.",
   },
   {
     target: "[data-tool='group']",

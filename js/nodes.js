@@ -2,9 +2,7 @@ import { assetDb } from "./database.js";
 import { renderMarkdown } from "./markdown.js";
 import { state, getNode, commit, snapshot } from "./state.js";
 import { $, escapeHtml, webUrl } from "./utils.js";
-import { isEffectivelyHidden, isEffectivelyLocked, movableItemsForSelection, topLevelSelection } from "./item-tree.js";
-import { snapAdjustment } from "./arrange.js";
-import { attachNodeToAxis, findAxisAttachment, settleAxisBindings } from "./axis-bindings.js";
+import { isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 
 const objectUrls = new Map();
 const renderedNodeState = new WeakMap();
@@ -57,7 +55,7 @@ export async function renderNodes(layer) {
       layer.append(element);
     }
     if (contentChanged(element, node)) {
-      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${anchor}"></button>`).join("")}${node.type === "image" ? transformHandles() : ""}`;
+      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">+</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${anchor}"></button>`).join("")}${node.type === "image" ? transformHandles() : ""}`;
       if (node.type === "image") {
         const image = $("img", element);
         imageUrl(node.assetId).then((url) => { if (url) image.src = url; });
@@ -77,7 +75,7 @@ export async function renderNodes(layer) {
 
 export function bindNodeInteractions(layer, canvasApi) {
   layer.addEventListener("pointerdown", (event) => {
-    if (canvasApi.shouldPan?.(event)) return;
+    if (event.button !== 0 || canvasApi.shouldPan?.(event)) return;
     const resizeHandle = event.target.closest(".resize-handle");
     const rotateHandle = event.target.closest(".rotate-handle");
     const anchor = event.target.closest(".anchor");
@@ -88,17 +86,14 @@ export function bindNodeInteractions(layer, canvasApi) {
     if (resizeHandle) return startResize(event, getNode(element.dataset.id), resizeHandle.dataset.resize, canvasApi);
     if (rotateHandle) return startRotate(event, getNode(element.dataset.id), canvasApi);
     if (anchor) return canvasApi.startConnection(event, element.dataset.id, anchor.dataset.anchor);
-    const id = element.dataset.id;
-    if (event.shiftKey || event.ctrlKey || event.metaKey || state.tool === "multi") {
-      state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id);
-    } else if (!state.selected.has(id)) {
-      state.selected.clear(); state.selected.add(id);
-    }
-    state.selectedEdge = null;
-    canvasApi.refreshSelection();
-    if (state.tool === "select" && state.selected.has(id) && event.target.closest(".node-bar")) startDrag(event, canvasApi);
+    if (event.target.closest(".add-child")) event.stopPropagation();
+  });
+  layer.addEventListener("click", (event) => {
+    const button = event.target.closest(".add-child");
+    if (button) canvasApi.addChild(button.closest(".board-node").dataset.id);
   });
   layer.addEventListener("dblclick", (event) => {
+    if (event.target.closest("button,a,input")) return;
     const element = event.target.closest(".board-node");
     if (!element) return;
     const node = getNode(element.dataset.id); if (!isEffectivelyLocked(node)) canvasApi.editNode(node);
@@ -147,48 +142,6 @@ function startRotate(event, node, canvasApi) {
   };
   const up = (upEvent) => { if (upEvent.pointerId !== event.pointerId) return; document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); commit("rotate", false); canvasApi.finishLiveTransform("transform"); };
   document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
-}
-
-function startDrag(event, canvasApi) {
-  event.preventDefault();
-  const start = canvasApi.screenToWorld({ x: event.clientX, y: event.clientY });
-  const items = movableItemsForSelection();
-  state.board.axes.filter((axis) => state.selected.has(axis.id)).forEach((axis) => state.board.nodes.filter((node) => node.axisBinding?.axisId === axis.id && !isEffectivelyLocked(node)).forEach((node) => { if (!items.includes(node)) items.push(node); }));
-  const nodes = items.filter((item) => state.board.nodes.includes(item)); const topItems = topLevelSelection().filter((item) => !isEffectivelyLocked(item));
-  const origins = new Map(items.map((item) => [item.id, { x: item.x, y: item.y }]));
-  snapshot();
-  canvasApi.beginLiveTransform(nodes);
-  const move = (moveEvent) => {
-    if (moveEvent.pointerId !== event.pointerId || canvasApi.isGesturing?.()) return;
-    const point = canvasApi.screenToWorld({ x: moveEvent.clientX, y: moveEvent.clientY });
-    const rawDx = point.x - start.x; const rawDy = point.y - start.y;
-    const snapped = snapAdjustment(topItems, rawDx, rawDy, { zoom: state.board.viewport.zoom, disable: moveEvent.altKey });
-    items.forEach((item) => {
-      const origin = origins.get(item.id);
-      item.x = origin.x + snapped.dx;
-      item.y = origin.y + snapped.dy;
-    });
-    canvasApi.showGuides?.(snapped.guides);
-    canvasApi.queueLiveNodes(nodes);
-    topItems.filter((item) => !state.board.nodes.includes(item)).forEach((item) => canvasApi.queueLiveItem?.(item, nodes));
-  };
-  const up = (upEvent) => {
-    if (upEvent.pointerId !== event.pointerId) return;
-    document.removeEventListener("pointermove", move);
-    document.removeEventListener("pointerup", up);
-    canvasApi.showGuides?.([]);
-    if (state.board.settings?.axisSnap !== false) nodes.forEach((node) => {
-      const origin = origins.get(node.id);
-      if (state.selected.has(node.axisBinding?.axisId) || (node.x === origin.x && node.y === origin.y)) return;
-      const attachment = findAxisAttachment(node, 28 / state.board.viewport.zoom);
-      if (attachment) attachNodeToAxis(node, attachment.axis, attachment.value, true);
-    });
-    settleAxisBindings(new Set(origins.keys()));
-    commit("move", false);
-    canvasApi.finishLiveTransform("move");
-  };
-  document.addEventListener("pointermove", move);
-  document.addEventListener("pointerup", up);
 }
 
 export function resizeNodeToContent(id, height) {

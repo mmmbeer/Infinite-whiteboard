@@ -3,12 +3,7 @@ import { state } from "./state.js";
 import { boundsOf, downloadBlob, safeName } from "./utils.js";
 import { isEffectivelyHidden } from "./item-tree.js";
 import { axisTicks } from "./axes.js";
-
-function anchorPoint(node, anchor) {
-  const center = [node.x + node.w / 2, node.y + node.h / 2]; const offset = { n: [0, -node.h / 2], e: [node.w / 2, 0], s: [0, node.h / 2], w: [-node.w / 2, 0] }[anchor] || [0, 0];
-  const radians = (node.rotation || 0) * Math.PI / 180; const cosine = Math.cos(radians); const sine = Math.sin(radians);
-  return [center[0] + offset[0] * cosine - offset[1] * sine, center[1] + offset[0] * sine + offset[1] * cosine];
-}
+import { anchorPoint, controlPoints, linePatterns } from "./path-geometry.js";
 
 function wrapText(context, text, x, y, maxWidth, lineHeight, maxLines = 12) {
   const words = String(text || "").replace(/[#*_`>-]/g, " ").split(/\s+/);
@@ -51,14 +46,17 @@ function drawEdges(ctx) {
   const nodeMap = new Map(state.board.nodes.filter((node) => !isEffectivelyHidden(node)).map((node) => [node.id, node]));
   state.board.edges.filter((edge) => !edge.hidden).forEach((edge) => {
     const from = nodeMap.get(edge.from); const to = nodeMap.get(edge.to); if (!from || !to) return;
-    const [sx, sy] = anchorPoint(from, edge.fromAnchor); const [ex, ey] = anchorPoint(to, edge.toAnchor); const horizontal = ["e", "w"].includes(edge.fromAnchor);
-    const distance = Math.max(70, Math.min(240, (horizontal ? Math.abs(ex - sx) : Math.abs(ey - sy)) * .45)); const offsets = { n: [0, -distance], e: [distance, 0], s: [0, distance], w: [-distance, 0] };
-    const a = offsets[edge.fromAnchor] || [distance, 0]; const b = offsets[edge.toAnchor] || [-distance, 0]; const color = edge.color || "#cbd2d0";
-    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2; if (edge.style === "dashed") ctx.setLineDash([9, 6]); if (edge.style === "dotted") { ctx.setLineDash([2, 6]); ctx.lineCap = "round"; }
+    const start = anchorPoint(from, edge.fromAnchor, edge.fromOffset);
+    const end = anchorPoint(to, edge.toAnchor, edge.toOffset);
+    const { x: sx, y: sy } = start; const { x: ex, y: ey } = end;
+    const [a, b] = controlPoints(start, end); const color = edge.color || "#cbd2d0";
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.setLineDash(linePatterns[edge.style] || []);
+    if (edge.style === "dotted") ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(sx, sy); const type = edge.connectionType && edge.connectionType !== "inherit" ? edge.connectionType : state.board.settings?.connectionType;
-    if (type === "straight") ctx.lineTo(ex, ey); else ctx.bezierCurveTo(sx + a[0], sy + a[1], ex + b[0], ey + b[1], ex, ey); ctx.stroke(); ctx.restore();
-    if (["forward", "both"].includes(edge.direction)) drawArrow(ctx, [ex, ey], type === "straight" ? [sx, sy] : [ex + b[0], ey + b[1]], color);
-    if (["backward", "both"].includes(edge.direction)) drawArrow(ctx, [sx, sy], type === "straight" ? [ex, ey] : [sx + a[0], sy + a[1]], color);
+    if (type === "straight") ctx.lineTo(ex, ey); else ctx.bezierCurveTo(a.x, a.y, b.x, b.y, ex, ey); ctx.stroke(); ctx.restore();
+    if (["forward", "both"].includes(edge.direction)) drawArrow(ctx, [ex, ey], type === "straight" ? [sx, sy] : [b.x, b.y], color);
+    if (["backward", "both"].includes(edge.direction)) drawArrow(ctx, [sx, sy], type === "straight" ? [ex, ey] : [a.x, a.y], color);
     if (edge.label) { ctx.save(); ctx.fillStyle = "#fffdfd"; ctx.font = "12px system-ui"; ctx.fillText(edge.label, (sx + ex) / 2, (sy + ey) / 2 - 7); ctx.restore(); }
   });
 }

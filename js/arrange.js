@@ -67,8 +67,8 @@ export function autoLayoutSelection(layout = "grid", gap = 32) {
   return moveSources(moves, `auto-layout-${layout}`);
 }
 
-function axisSnapLines() {
-  return state.board.axes.filter((axis) => !isEffectivelyHidden(axis)).flatMap((axis) => {
+function axisSnapLines(movingIds) {
+  return state.board.axes.filter((axis) => !movingIds.has(axis.id) && !isEffectivelyHidden(axis)).flatMap((axis) => {
     const values = axis.mode === "number"
       ? Array.from({ length: Math.min(101, Math.floor((axis.max - axis.min) / axis.step) + 1) }, (_, index) => index / Math.max(1, Math.floor((axis.max - axis.min) / axis.step)))
       : axis.eras.map((_, index) => index / Math.max(1, axis.eras.length - 1));
@@ -78,13 +78,13 @@ function axisSnapLines() {
 
 export function snapAdjustment(movingItems, rawDx, rawDy, options = {}) {
   const settings = state.board.settings || {}; if (!settings.snapEnabled || options.disable) return { dx: rawDx, dy: rawDy, guides: [] };
-  const movingIds = new Set(movingItems.map((item) => item.id)); const moving = boundsOf(movingItems.map(itemBounds));
+  const movingIds = options.movingIds || new Set(movingItems.map((item) => item.id)); const moving = boundsOf(movingItems.map(itemBounds));
   const translated = { x: moving.x + rawDx, y: moving.y + rawDy, w: moving.w, h: moving.h };
   const threshold = (Number(settings.snapDistance) || 8) / (options.zoom || 1);
   const candidates = visibleBoardItems().filter((item) => !movingIds.has(item.id) && !state.board.groups.some((group) => movingIds.has(group.id) && (item.groupId === group.id || item.parentId === group.id))).map(itemBounds);
   const xLines = candidates.flatMap((box) => [box.x, centerX(box), box.x + box.w].map((value) => ({ value, kind: "item" })));
   const yLines = candidates.flatMap((box) => [box.y, centerY(box), box.y + box.h].map((value) => ({ value, kind: "item" })));
-  axisSnapLines().forEach((line) => (line.axis === "x" ? xLines : yLines).push(line));
+  axisSnapLines(movingIds).forEach((line) => (line.axis === "x" ? xLines : yLines).push(line));
   const movingX = [translated.x, centerX(translated), translated.x + translated.w];
   const movingY = [translated.y, centerY(translated), translated.y + translated.h];
   const best = (lines, values) => lines.flatMap((line) => values.map((value) => ({ delta: line.value - value, line }))).filter((item) => Math.abs(item.delta) <= threshold).sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta))[0];

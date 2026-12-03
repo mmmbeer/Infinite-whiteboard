@@ -73,6 +73,11 @@ export function normalizeBoard(board) {
   });
   normalized.edges.forEach((edge) => {
     edge.tags = Array.isArray(edge.tags) ? edge.tags : [];
+    for (const end of ["from", "to"]) {
+      const key = end + "Offset";
+      if (Number.isFinite(edge[key])) edge[key] = Math.min(1, Math.max(0, edge[key]));
+      else delete edge[key];
+    }
     edge.color ||= "#cbd2d0"; edge.style ||= "solid"; edge.direction ||= "forward";
     edge.connectionType ||= "inherit"; edge.locked = Boolean(edge.locked); edge.hidden = Boolean(edge.hidden);
   });
