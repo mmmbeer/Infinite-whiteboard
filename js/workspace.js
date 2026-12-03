@@ -79,6 +79,12 @@ export async function restoreBoardFile(file, canvas) {
   try {
     const bundle = await readBoardBackup(file); const itemCount = bundle.board.nodes.length + bundle.board.groups.length + bundle.board.axes.length;
     const copy = document.createElement("div"); copy.innerHTML = `<p class="modal-copy"><strong>${escapeHtml(bundle.board.title)}</strong> contains ${itemCount} board items and ${bundle.assets.length} embedded assets.</p><p class="modal-copy">Choose whether to create a separate board, merge its contents here, or replace the current board. Replacing remains recoverable from board history.</p>`;
+    if (bundle.missingAssets.length) {
+      const warning = document.createElement("p");
+      warning.setAttribute("role", "alert");
+      warning.textContent = `Missing original files: ${bundle.missingAssets.length}. The affected cards will be restored without their images.`;
+      copy.prepend(warning);
+    }
     const run = (mode) => async (_body, close) => {
       try { const result = await applyBoardBackup(bundle, mode); await refreshBoard(canvas, mode === "merge" ? "import" : "board"); close(true); toast("Backup restored", `${result.itemCount} items and ${result.assetCount} assets restored.`); }
       catch (error) { toast("Restore failed", error.message, "error"); }

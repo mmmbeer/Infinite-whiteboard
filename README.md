@@ -19,7 +19,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Double-click, right-click, or long-press empty canvas space to create a card or era axis.
 - Drag a card by its header. Ctrl/Cmd-click toggles an item in the current selection. Shift-click remains available for additive selection.
 - Use the **Multi** tool on touch devices to tap several items into or out of a selection.
-- Copy, cut, paste, or duplicate individual items, mixed selections, and complete groups. Internal connections between copied cards are retained.
+- Copy, cut, paste, or duplicate individual items, mixed selections, and complete groups. Internal connections between copied cards are retained. Paste a screenshot, plain text, or an HTTP(S) URL at the pointer or use **Paste here** from the canvas menu. URLs become editable link cards.
 - Choose **Connect**, then drag from one card anchor to another card anchor.
 - Drag from any selected card's anchor toward another card. The preview snaps to the nearest target anchor.
 - Select an image to reveal four resize handles and a rotation handle. Hold `Shift` while resizing to preserve its aspect ratio or while rotating to snap to 15° increments.
@@ -27,16 +27,16 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Drag selected cards with alignment snapping and live guides. Hold `Alt` to bypass snapping. Board settings can also enable dot-grid and axis-tick snapping.
 - Use **Arrange** or the multi-selection inspector to align edges or centers, distribute equal gaps, or auto-layout a selection as a grid, row, or column.
 - Bring cards forward or send them backward with the context menu or `[` and `]` shortcuts.
-- Lock or hide cards, frames, axes, and paths. Open **Layers** to find, unlock, or restore items that cannot be clicked on the canvas. Hidden content is excluded from captures and exports.
+- Lock or hide cards, frames, axes, and paths. Open **Layers** to find, unlock, or restore items that cannot be clicked on the canvas. Full board backups retain hidden items. Captures and visible-content exports omit them.
 - Frames are resizable sections. They can contain other frames, switch between content-fit and fixed sizing, and collapse without deleting their nested content.
 - Choose **Navigate** to save named views or selection areas. Use **Sel** in the zoom controls or press `2` to zoom to the current selection.
 - Click or drag anywhere on the minimap to recenter the visible canvas.
 - Select a path to set its label, color, solid/dashed/dotted style, arrow direction, curved/straight routing, source and destination cards, and endpoint anchors.
 - Use the multi-selection inspector to apply categories, tags, frame membership, color, locks, and visibility to many cards at once.
-- Era axes now support categorical eras and numeric ranges. Attach a card from its inspector, choose an era or value, and the card will follow axis movement and scale changes. Cards dropped directly on a tick can attach automatically.
+- Era axes now support categorical eras and numeric ranges. Attach a card from its inspector, choose an era or value, and the card will follow axis movement and scale changes. Cards dropped directly on a tick can attach automatically. Arrange tools preserve a card’s axis value while changing its perpendicular offset. Select **Detach from axis** in the inspector to move it freely.
 - Use the inspector to edit descriptions, categories, tags, groups, dimensions, and text. Markdown cards open a full editor with visual and source modes, formatting controls, tables, task lists, quotes, code blocks, links, and keyboard formatting shortcuts.
 - Choose **Capture**, then drag across a region to download a PNG automatically.
-- Choose **Export ZIP** to download `board.json`, every original asset, a full-board preview, and export notes.
+- Open **Export ZIP** and choose **Back up board** for the complete board and its original assets. Choose **Export visible content** to omit hidden items and the contents of collapsed frames.
 - Open **Boards** to create, switch, duplicate, archive, or delete local boards. Restore an exported ZIP as a new board, merge it into the current board, or replace the current board.
 - Open **Boards → History** to create checkpoints or restore automatically persisted earlier versions after a browser restart.
 - Choose **Find** or press `Ctrl/Cmd+K` to search text, Markdown, descriptions, tags, categories, groups, axes, and connection labels, then jump directly to a result.
@@ -85,12 +85,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 Run the regression checks with:
 
 ```bash
-node tests/clipboard.test.mjs
-node tests/markdown.test.mjs
-node tests/restore.test.mjs
-node tests/search.test.mjs
-node tests/state.test.mjs
-node tests/zip.test.mjs
+node --test tests/*.test.mjs
 ```
 
 ## Data and privacy

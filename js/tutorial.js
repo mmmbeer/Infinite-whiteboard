@@ -52,7 +52,7 @@ const steps = [
   {
     target: "#export-btn",
     title: "Take everything with you",
-    copy: "Export creates a ZIP containing the complete board data and its original assets. Open Settings whenever you want to replay this tutorial or adjust snapping and connection defaults.",
+    copy: "Choose Back up board for all items and original assets, or Export visible content for a shareable ZIP. Open Settings whenever you want to replay this tutorial or adjust snapping and connection defaults.",
   },
 ];
 

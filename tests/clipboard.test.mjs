@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
-Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async () => {}, readText: async () => "" } } });
+let systemText = "";
+Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async (text) => { systemText = text; }, readText: async () => systemText } } });
 globalThis.innerWidth = 1200;
 globalThis.innerHeight = 800;
 

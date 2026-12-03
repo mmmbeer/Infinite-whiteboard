@@ -1,10 +1,10 @@
 import { assetDb } from "./database.js";
 import { renderMarkdown } from "./markdown.js";
 import { state, getNode, commit, snapshot } from "./state.js";
-import { $, escapeHtml } from "./utils.js";
+import { $, escapeHtml, webUrl } from "./utils.js";
 import { isEffectivelyHidden, isEffectivelyLocked, movableItemsForSelection, topLevelSelection } from "./item-tree.js";
 import { snapAdjustment } from "./arrange.js";
-import { attachNodeToAxis, detachNodeFromAxis, findAxisAttachment, reflowAxis } from "./axis-bindings.js";
+import { attachNodeToAxis, findAxisAttachment, settleAxisBindings } from "./axis-bindings.js";
 
 const objectUrls = new Map();
 const renderedNodeState = new WeakMap();
@@ -21,17 +21,21 @@ async function imageUrl(assetId) {
 
 function bodyHtml(node) {
   if (node.type === "image") return `<img class="node-image" data-asset="${node.assetId}" alt="${escapeHtml(node.description || node.title)}" draggable="false" />`;
+  if (node.type === "link") {
+    const url = webUrl(node.content);
+    if (url) return `<div class="node-text node-markdown"><a href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(node.content)}</a></div>`;
+  }
   if (node.type === "markdown") return `<div class="node-text node-markdown">${renderMarkdown(node.content)}</div>`;
   return `<div class="node-text">${escapeHtml(node.content)}</div>`;
 }
 
 const transformHandles = () => `${["nw", "ne", "se", "sw"].map((handle) => `<button class="image-transform-handle resize-handle" data-resize="${handle}" aria-label="Resize image from ${handle}"></button>`).join("")}<button class="image-transform-handle rotate-handle" aria-label="Rotate image"></button>`;
 
-function contentChanged(node) {
-  const previous = renderedNodeState.get(node);
+function contentChanged(element, node) {
+  const previous = renderedNodeState.get(element);
   const tags = node.tags?.join("\u001f") || "";
   const next = { type: node.type, title: node.title, content: node.content, description: node.description, tags, assetId: node.assetId };
-  renderedNodeState.set(node, next);
+  renderedNodeState.set(element, next);
   return !previous || Object.keys(next).some((key) => previous[key] !== next[key]);
 }
 
@@ -52,7 +56,7 @@ export async function renderNodes(layer) {
       element.dataset.id = node.id;
       layer.append(element);
     }
-    if (contentChanged(node)) {
+    if (contentChanged(element, node)) {
       element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${anchor}"></button>`).join("")}${node.type === "image" ? transformHandles() : ""}`;
       if (node.type === "image") {
         const image = $("img", element);
@@ -174,11 +178,12 @@ function startDrag(event, canvasApi) {
     document.removeEventListener("pointerup", up);
     canvasApi.showGuides?.([]);
     if (state.board.settings?.axisSnap !== false) nodes.forEach((node) => {
+      const origin = origins.get(node.id);
+      if (state.selected.has(node.axisBinding?.axisId) || (node.x === origin.x && node.y === origin.y)) return;
       const attachment = findAxisAttachment(node, 28 / state.board.viewport.zoom);
       if (attachment) attachNodeToAxis(node, attachment.axis, attachment.value, true);
-      else if (node.axisBinding) detachNodeFromAxis(node);
     });
-    state.board.axes.filter((axis) => state.selected.has(axis.id)).forEach((axis) => reflowAxis(axis.id));
+    settleAxisBindings(new Set(origins.keys()));
     commit("move", false);
     canvasApi.finishLiveTransform("move");
   };

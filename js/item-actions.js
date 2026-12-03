@@ -1,3 +1,4 @@
+import { settleAxisBindings } from "./axis-bindings.js";
 import { commit, snapshot, state } from "./state.js";
 import { descendantGroupIds, getGroup, getItem, groupContents, isEffectivelyLocked, selectedItems, topLevelSelection } from "./item-tree.js";
 
@@ -20,7 +21,7 @@ export function translateSelection(dx, dy) {
   const items = topLevelSelection().filter((item) => !isEffectivelyLocked(item));
   if (!items.length || (!dx && !dy)) return 0;
   snapshot(); const moved = new Set(); items.forEach((item) => translateItem(item, dx, dy, moved));
-  state.board.nodes.filter((node) => moved.has(node.id) && node.axisBinding && !state.selected.has(node.axisBinding.axisId)).forEach((node) => { node.axisBinding = null; });
+  settleAxisBindings(moved);
   commit("move", false); return items.length;
 }
 
