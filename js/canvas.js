@@ -8,6 +8,7 @@ import { state, getNode, commit, snapshot } from "./state.js";
 import { renderNodes, bindNodeInteractions, updateNodeFrame } from "./nodes.js";
 import { bindEdgeInteractions, renderEdges } from "./connections.js";
 import { bindGroupInteractions, renderGroups, updateGroupBounds, visualBounds } from "./groups.js";
+import { renderRulers } from "./rulers.js";
 import { renderAxes } from "./axes.js";
 import { selectionBounds } from "./arrange.js";
 import { ancestorGroups, getItem, isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
@@ -25,6 +26,7 @@ export class InfiniteCanvas {
     this.viewport = $("#viewport"); this.world = $("#world");
     this.nodesLayer = $("#nodes-layer"); this.edgesLayer = $("#edges-layer");
     this.groupsLayer = $("#groups-layer"); this.axesLayer = $("#axes-layer");
+    this.ruler = $("#canvas-ruler");
     this.guidesLayer = $("#guides-layer");
     this.selectionBox = $("#selection-box"); this.captureBox = $("#capture-box");
     this.onSelection = onSelection; this.onCreate = onCreate; this.onCapture = onCapture; this.onEditNode = onEditNode; this.onContext = onContext;
@@ -120,6 +122,7 @@ export class InfiniteCanvas {
       return;
     }
     renderGroups(this.groupsLayer); renderAxes(this.axesLayer); renderEdges(this.edgesLayer, this.preview);
+    this.paintRulers();
     this.minimapCache = null;
     this.renderVisibleNodes(true); this.world.classList.toggle("connect-mode", state.tool === "connect");
     this.queueMinimapUpdate(); if (!["inspector-live", "transform-live"].includes(reason)) this.onSelection?.();
@@ -187,6 +190,7 @@ export class InfiniteCanvas {
       const element = this.axesLayer.querySelector(`[data-id="${id}"]`);
       if (axis && element) Object.assign(element.style, { left: `${axis.x}px`, top: `${axis.y}px` });
     });
+    if (this.liveAxes.size) this.paintRulers();
     if (this.liveNodes.size) { renderEdges(this.edgesLayer, this.preview); this.paintTrace(); }
     if (this.liveGroups.size || this.liveNodes.size) this.selectionTransform.sync();
     this.liveNodes.clear(); this.liveGroups.clear(); this.liveAxes.clear();
@@ -521,9 +525,11 @@ export class InfiniteCanvas {
 
   isGesturing() { return this.touchGestureActive; }
 
+  paintRulers() { renderRulers(state.board, this.ruler, this.axesLayer, this.viewport); }
+
   queueMinimapUpdate() {
     if (this.minimapFrame) return;
-    this.minimapFrame = requestAnimationFrame(() => { this.minimapFrame = null; this.renderVisibleNodes(); this.updateMinimap(); });
+    this.minimapFrame = requestAnimationFrame(() => { this.minimapFrame = null; this.paintRulers(); this.renderVisibleNodes(); this.updateMinimap(); });
   }
 
   minimapItems() {

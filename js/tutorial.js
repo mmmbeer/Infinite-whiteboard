@@ -11,7 +11,7 @@ const steps = [
   {
     target: "#create-fab",
     title: "Create or drop content",
-    copy: "Use + to add text, Markdown, a frame, or an axis. You can also drop images, text files, and Markdown files directly at the position where they belong.",
+    copy: "Use + to add text, Markdown, a frame, or a timeline ruler. Choose Ruler on the tool rail to set the canvas scale. You can also drop images, text files, and Markdown files directly at the position where they belong.",
   },
   {
     target: "#viewport",

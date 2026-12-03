@@ -48,7 +48,7 @@ function drawAxes(ctx) {
         ctx.fillText(lane.name, x + 4, y - 4);
       }
     }
-    axisTicks(axis).forEach((tick) => { const x = axis.x + (axis.orientation === "x" ? axis.length * tick.ratio : 0); const y = axis.y + (axis.orientation === "y" ? axis.length * tick.ratio : 0); ctx.beginPath(); ctx.moveTo(x - (axis.orientation === "y" ? 6 : 0), y - (axis.orientation === "x" ? 6 : 0)); ctx.lineTo(x + (axis.orientation === "y" ? 6 : 0), y + (axis.orientation === "x" ? 6 : 0)); ctx.stroke(); ctx.font = "11px system-ui"; ctx.fillText(tick.value, x + 8, y + 18); }); ctx.restore();
+    axisTicks(axis, ctx.getTransform().a).forEach((tick) => { const x = axis.x + (axis.orientation === "x" ? axis.length * tick.ratio : 0); const y = axis.y + (axis.orientation === "y" ? axis.length * tick.ratio : 0); ctx.beginPath(); ctx.moveTo(x - (axis.orientation === "y" ? 6 : 0), y - (axis.orientation === "x" ? 6 : 0)); ctx.lineTo(x + (axis.orientation === "y" ? 6 : 0), y + (axis.orientation === "x" ? 6 : 0)); ctx.stroke(); ctx.font = "11px system-ui"; ctx.fillText(tick.value, x + 8, y + 18); }); ctx.restore();
   });
 }
 

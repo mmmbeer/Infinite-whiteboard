@@ -51,7 +51,7 @@ export function settleAxisBindings(movedIds) {
 }
 
 export function attachNodeToAxis(node, axis, value, snap = true) {
-  if (!node || !axis) return false;
+  if (!node || !axis || axis.mode === "ruler") return false;
   detachNodeFromAxis(node);
   const offset = axis.orientation === "x" ? node.y - axis.y : node.x - axis.x;
   node.axisBinding = { axisId: axis.id, value: axis.mode === "number" ? Number(value) : String(value), offset, snap };
@@ -69,6 +69,7 @@ export function detachNodeFromAxis(node) {
 }
 
 export function nearestAxisValue(axis, point) {
+  if (axis.mode === "ruler") return null;
   if (axis.mode === "date") return dateAt(axis, point[axis.orientation]);
   if (axis.mode === "number") {
     const position = axis.orientation === "x" ? point.x - axis.x : point.y - axis.y;

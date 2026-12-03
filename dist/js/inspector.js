@@ -56,7 +56,7 @@ const ungroupTool = () => tool("Ungroup", "Ungroup selection", "data-unframe-sel
 
 function nodeInspector(node) {
   const axis = state.board.axes.find(a => a.id === node.axisBinding?.axisId);
-  const axes = [["", axis ? "Detach from axis" : "Not attached"], ...state.board.axes.filter(a => !a.hidden).map(a => [a.id, a.label])];
+  const axes = [["", axis ? "Detach from axis" : "Not attached"], ...state.board.axes.filter(a => !a.hidden && a.mode !== "ruler").map(a => [a.id, a.label])];
   const trace = activeSkill() === node.id;
   const content = node.type === "markdown" ? `<div class="field"><div class="field-heading"><span>Markdown</span>${tool("Pencil", "Edit Markdown", "data-edit-markdown")}</div><div class="markdown-inspector-preview node-markdown">${renderMarkdown(node.content)}</div></div>`
     : node.type === "image" ? "" : field(node.type === "link" ? "URL" : "Text", "content", node.content, true);
@@ -84,6 +84,11 @@ function groupInspector(group) {
 }
 
 function axisInspector(axis) {
+  if (axis.mode === "ruler") {
+    return inspectorHead("Timeline ruler", isEffectivelyLocked(axis)) +
+      section(field("Label", "label", axis.label), field("Length (board px)", "length", axis.length, false, "number"), color(axis),
+        tool("Ruler", "Edit canvas scale", "data-ruler-settings", true));
+  }
   const scaleFields = axis.mode === "date" ? timelineFields(axis) : axis.mode === "number" ?
     row(...[["Minimum","min"], ["Maximum","max"], ["Step","step"]].map(([label, key]) => field(label, key, axis[key], false, "number"))) :
     field("Eras (comma separated)", "eras", axis.eras.join(", "));
@@ -227,6 +232,7 @@ export function renderInspector(root, onChange, actions) {
   root.replaceChildren(content);
   bindColorPicker(content);
   const bind = (selector, action) => content.querySelector(selector)?.addEventListener("click", action);
+  bind("[data-ruler-settings]", actions.editRuler);
   bind("[data-frame-selection]", () => { actions.group(); rerender(); });
   bind("[data-unframe-selection]", () => { actions.ungroup(); rerender(); });
   bind("[data-duplicate]", () => { actions.duplicate(); rerender(); });

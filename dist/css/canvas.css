@@ -304,3 +304,38 @@
 .shared-transform .board-node.selected .image-transform-handle,
 .shared-transform .group-box.selected .group-resize-handle { display: none; }
 @media (pointer: coarse) { #selection-transform button { width: 32px; height: 32px; } }
+
+#canvas-ruler {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--panel);
+  color: var(--muted);
+}
+#canvas-ruler[data-direction="x"] { width: 100%; height: 27px; border-bottom: 1px solid var(--line); }
+#canvas-ruler[data-direction="y"] { width: 27px; height: 100%; border-right: 1px solid var(--line); }
+.ruler-track { position: absolute; inset: 0; }
+.ruler-mark {
+  position: absolute;
+  display: block;
+  background: currentColor;
+  opacity: .5;
+  font: 10px/1 Consolas, monospace;
+  transform: scale(var(--inverse-zoom, 1));
+}
+.ruler-mark.major { opacity: 1; }
+.ruler-mark b { position: absolute; font-weight: 500; white-space: nowrap; max-width: 77px; overflow: hidden; text-overflow: ellipsis; }
+[data-direction="x"] .ruler-mark { bottom: 0; width: 1px; height: 4px; transform-origin: left bottom; }
+[data-direction="x"] .ruler-mark.major { height: 10px; }
+[data-direction="x"] .ruler-mark b { left: 3px; bottom: 9px; }
+[data-direction="y"] .ruler-mark { right: 0; height: 1px; width: 4px; transform-origin: right top; }
+[data-direction="y"] .ruler-mark.major { width: 10px; }
+[data-direction="y"] .ruler-mark b { right: 9px; top: 3px; writing-mode: vertical-rl; max-height: 77px; }
+.timeline-ruler { background: var(--panel); cursor: grab; }
+.timeline-ruler:active { cursor: grabbing; }
+.axis.timeline-ruler.x { height: calc(27px * var(--inverse-zoom)); border: 0; border-bottom: 1px solid currentColor; }
+.axis.timeline-ruler.y { width: calc(27px * var(--inverse-zoom)); border: 0; border-right: 1px solid currentColor; }
+.ruler-strip { position: absolute; inset: 0; overflow: hidden; }

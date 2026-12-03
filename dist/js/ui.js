@@ -26,7 +26,7 @@ export function openModal({ title, content, actions = [], onClose }) {
   };
   const onKey = (event) => event.key === "Escape" && backdrop === modalRoot().lastElementChild && close(null);
   $(".modal-close", backdrop).onclick = () => close(null);
-  backdrop.onclick = (event) => event.target === backdrop && close(null);
+  backdrop.onclick = (event) => { if (event.target === backdrop) close(null); };
   actions.forEach((action, index) => {
     $(`[data-action="${index}"]`, backdrop).onclick = async () => {
       const result = await action.onClick?.(body, close);

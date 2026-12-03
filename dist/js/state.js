@@ -1,5 +1,6 @@
 import { assetDb, boardDb, historyDb } from "./database.js";
 import { initializeTimeline, reflowTimelines } from "./timeline.js";
+import { initialRuler, normalizeRuler } from "./ruler-scale.js";
 import { paletteFor, pathTypes, nodeStyles } from "./appearance.js";
 import { uid } from "./utils.js";
 
@@ -37,7 +38,7 @@ export function emptyBoard(id = uid("board"), title = "Untitled board") {
     updatedAt: Date.now(),
     viewport: { x: innerWidth / 2, y: innerHeight / 2, zoom: 1 },
     nodes: [], edges: [], groups: [], axes: [], bookmarks: [],
-    settings: { ...defaultSettings },
+    settings: { ...defaultSettings, ruler: normalizeRuler() },
   };
 }
 
@@ -71,7 +72,7 @@ export function normalizeBoard(board) {
     group.collapsed = Boolean(group.collapsed); group.manualSize = Boolean(group.manualSize);
   });
   normalized.axes.forEach((axis) => {
-    axis.mode = ["number", "date"].includes(axis.mode) ? axis.mode : "eras";
+    axis.mode = ["number", "date", "ruler"].includes(axis.mode) ? axis.mode : "eras";
     axis.eras = Array.isArray(axis.eras) ? axis.eras : [];
     if (axis.mode === "date") initializeTimeline(axis);
     axis.min = Number.isFinite(Number(axis.min)) ? Number(axis.min) : 0;
@@ -80,6 +81,8 @@ export function normalizeBoard(board) {
     axis.step = Math.max(0.0001, Number(axis.step) || 25);
     axis.locked = Boolean(axis.locked); axis.hidden = Boolean(axis.hidden);
   });
+  normalized.settings.ruler = normalized.settings.ruler ? normalizeRuler(normalized.settings.ruler) : initialRuler(normalized.axes, normalized.createdAt);
+  syncRulerOrientation(normalized);
   [...normalized.groups, ...normalized.axes].forEach((item) => {
     item.color = (migrateColors && legacyPalette.get(item.color?.toLowerCase())) || item.color;
     item.tags = Array.isArray(item.tags) ? item.tags : [];
@@ -130,6 +133,13 @@ async function createInitialBoard() {
   const board = emptyBoard("default");
   await boardDb.put(board);
   return board;
+}
+
+// Bounds, clipboard and arrangement tools consume the orientation on each axis.
+function syncRulerOrientation(board) {
+  for (const axis of board.axes) {
+    if (axis.mode === "ruler") axis.orientation = board.settings.ruler.orientation;
+  }
 }
 
 function scheduleSave(board, cameraOnly = false) {
@@ -191,6 +201,7 @@ export function commit(reason = "update", record = true) {
       history[history.length - 1] = { ...history.at(-1), reason };
       persistHistory();
     }
+    syncRulerOrientation(state.board);
     reflowTimelines(state.board);
   }
   saveListener("saving");
