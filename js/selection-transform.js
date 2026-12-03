@@ -1,3 +1,4 @@
+import { internalWaypoints } from "./waypoint-data.js";
 import { boundsOf } from "./utils.js";
 import { rotate } from "./path-geometry.js";
 import { positionBoundNode } from "./axis-bindings.js";
@@ -97,6 +98,7 @@ export class SelectionTransform {
     const nodes = card ? [card] : board.nodes.filter(n => items.has(n));
     const frames = board.groups.filter(g => items.has(g));
     const origins = new Map([...items].map(item => [item, geometry(item)]));
+    const pinOrigins = new Map(internalWaypoints(board, new Set(nodes.map(n => n.id))).map(e => [e, e.waypoints]));
     const paddings = new Map(frames.map(g => [g, g.padding ?? 34]));
     const start = canvas.screenToWorld({ x: event.clientX, y: event.clientY });
     const middle = center(box);
@@ -123,6 +125,10 @@ export class SelectionTransform {
       if (resized) { Object.assign(card, resized); return; }
       if (card) { card.rotation = box.rotation + degrees; return; }
       for (const [item, original] of origins) Object.assign(item, transformBox(original, pivot, scale, degrees));
+      for (const [edge, points] of pinOrigins) edge.waypoints = points.map(p => {
+        const delta = rotate((p.x-pivot.x)*scale, (p.y-pivot.y)*scale, degrees);
+        return { x: pivot.x+delta.x, y: pivot.y+delta.y };
+      });
       for (const [frame, padding] of paddings) frame.padding = padding * scale;
     };
     const update = e => {
@@ -152,6 +158,7 @@ export class SelectionTransform {
       this.cancel = null;
       if (board === state.board && moved) {
         for (const [item, original] of origins) Object.assign(item, original);
+        for (const [edge, points] of pinOrigins) edge.waypoints = points;
         if (axis) card.axisBinding = originalCard.axisBinding;
         for (const [frame, padding] of paddings) frame.padding = padding;
         for (const [frame, original] of ancestors) Object.assign(frame, original);

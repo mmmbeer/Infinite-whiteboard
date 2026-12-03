@@ -1,3 +1,4 @@
+import { internalWaypoints, shiftWaypoints } from "./waypoint-data.js";
 import { movableBranch } from "./skill-tree.js";
 import { moveDatedNode } from "./timeline.js";
 import { commit, snapshot, state } from "./state.js";
@@ -30,8 +31,9 @@ export function selectAndDrag(event, item, canvas, branch = false) {
   const screen = { x: event.clientX, y: event.clientY };
   const start = canvas.screenToWorld(screen);
   let moved = false;
-  let origins, nodes, framesAndAxes, top, ids, delta, lines;
+  let pinOrigins, origins, nodes, framesAndAxes, top, ids, delta, lines;
   function place(dx, dy) {
+    for (const [edge, points] of pinOrigins) edge.waypoints = shiftWaypoints(points, dx, dy);
     for (const [entry, origin] of origins) {
       entry.x = origin.x + dx;
       entry.y = origin.y + dy;
@@ -64,6 +66,7 @@ export function selectAndDrag(event, item, canvas, branch = false) {
       }
       origins = new Map([...movers].map((entry) => [entry, { x: entry.x, y: entry.y }]));
       ids = new Set([...movers].map((entry) => entry.id));
+      pinOrigins = new Map(internalWaypoints(board, ids).map(edge => [edge, edge.waypoints]));
       nodes = board.nodes.filter((n) => movers.has(n));
       framesAndAxes = [...board.groups, ...board.axes].filter((entry) => movers.has(entry));
       top = topLevelSelection().filter((entry) => !isEffectivelyLocked(entry));

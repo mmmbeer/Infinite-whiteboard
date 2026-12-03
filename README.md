@@ -20,6 +20,8 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Drag a card by its header. Ctrl/Cmd-click or Shift-click to change the selection. Drag the body or header of any selected card to move the whole selection together.
 - Use the **Multi** tool on touch devices to tap several items into or out of a selection.
 - Copy, cut, paste, or duplicate individual items, mixed selections, and complete groups. Internal connections between copied cards are retained. Paste a screenshot, plain text, or an HTTP(S) URL at the pointer or use **Paste here** from the canvas menu. URLs become editable link cards.
+- Select a card or frame and choose **Save as template** in its inspector or context menu. A frame template includes its nested frames, cards, original images, and connections between those cards. Choose **Create → Templates** on any local board to insert an independent copy. Right-click empty canvas and choose **Templates** to place it at that point. Delete saved templates from the same picker. Templates live in this browser profile and survive deletion of their source board. Board ZIPs include the copies placed on that board.
+- Choose **Icon** in a card or frame inspector. Search the catalog or browse **General** and **Places and activities**. Choose **No icon** to clear it. New and existing items start without an icon. The 279 flat symbols come from the CC0 Kenney and Mapbox Maki collections and work offline. PNG captures and ZIP previews include the selected icons.
 - Drag a card anchor onto another card to connect them. Release a new connector on empty canvas to create a linked text card at that point. One undo removes the new card and its connection.
 - Select a skill and choose **Arrange as tree** to lay out its descendants below it. Select several cards to limit the layout to those cards. **Highlight prerequisites** traces incoming paths through every prerequisite. Choose **Clear prerequisites** or select a different card to clear the trace. Reversed arrows reverse the dependency, and two-way arrows work in both directions.
 - Select a card and click **+** in its header to add a linked text card below it.
@@ -35,6 +37,8 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Choose **Navigate** to save named views or selection areas. Use **Sel** in the zoom controls or press `2` to zoom to the current selection.
 - Click or drag anywhere on the minimap to recenter the visible canvas.
 - Select a path to change its color and line pattern. Drag its round source handle or square destination handle to any position along a card edge. Corners and edge midpoints snap when you get close. Hold Ctrl or Cmd while dragging for a free position on the edge. Drop it on a different card to reconnect it. Open connection properties for precise endpoint positions, labels, arrows, and routing.
+- Select a connection. Click or drag the **+** on a segment to insert a waypoint. Drag a diamond to move it. Use **Waypoints** in the connection inspector to enter coordinates or remove a point. You can also focus a diamond and press Delete. Each edit is undoable.
+- **Right angle** paths automatically route around other visible cards and follow your waypoints in order. Moving a card or collapsing its frame updates the route. **Straight** and **Curved** paths also follow waypoints. Moving both ends together carries their waypoints with them.
 - Use the multi-selection inspector to apply categories, tags, frame membership, color, locks, and visibility to many cards at once.
 - Choose **Ruler** on the tool rail to set the board scale. New boards show a horizontal ruler with 112 board pixels per week. Choose a daily, weekly, monthly, yearly, numeric, or stage preset. Set the spacing and anchor to calibrate the scale. Choose **Vertical (left)** to read down the canvas.
 - Choose **Create (+) → Timeline ruler** to place a measuring ruler next to cards. Drag it to read another part of the board. When you move a card or frame, the rulers mark its center and show the date, stage, or numeric value there. Edit its label, length, and color in the inspector. Its ticks follow the canvas scale even when the edge ruler is hidden.
@@ -104,6 +108,7 @@ For browser checks, install Python Playwright and Chromium. Set `WHITEBOARD_CHRO
 ```bash
 python tests/browser/canvas_gestures.py
 python tests/browser/board_appearance.py
+python tests/browser/templates_and_waypoints.py
 python tests/browser/timelines_and_trees.py
 python tests/browser/canvas_ruler.py
 python tests/browser/large_board_benchmark.py

@@ -1,3 +1,6 @@
+import { bindWaypointFields, waypointFields } from "./waypoint-editor.js";
+import { chooseIcon, iconControl } from "./board-icons.js";
+import { nameTemplate } from "./templates.js";
 import { frameAppearance, frameStyles, nodeStyles, pathTypes } from "./appearance.js";
 import { bindColorPicker, colorPicker } from "./color-picker.js";
 import { tool } from "./icons.js";
@@ -62,6 +65,7 @@ function inspectorHead(title, locked, { edge = false, duplicate = true } = {}) {
   return `<header class="inspector-head"><h2>${escapeHtml(title)}</h2><div class="head-tools">${lock}${hide}${copy}${del}</div></header>`;
 }
 
+const templateTool = () => tool("Bookmark", "Save as template", "data-save-template");
 const groupTool = (label = "Group selection") => tool("Group", label, "data-frame-selection");
 const ungroupTool = () => tool("Ungroup", "Ungroup selection", "data-unframe-selection");
 
@@ -77,10 +81,10 @@ function nodeInspector(node) {
   const binding = axes.length > 1 || axis ? section(selectField("Attach to axis", "axisId", axes, axis?.id), axisValue,
     axis && axis.mode !== "date" ? `<label class="check-field"><input type="checkbox" data-axis-snap ${node.axisBinding.snap !== false ? "checked" : ""}> Keep snapped to axis</label>` : "") : "";
   return inspectorHead(`${node.type} card`, isEffectivelyLocked(node)) +
-    section(toolsRow("Organize", groupTool("Create frame around card") + tool("Rows3", "Clean up children", `data-clean-children ${canCleanChildren(node.id) ? "" : "disabled"}`) + tool("Network", "Arrange as tree", "data-tree") +
+    section(toolsRow("Organize", templateTool() + groupTool("Create frame around card") + tool("Rows3", "Clean up children", `data-clean-children ${canCleanChildren(node.id) ? "" : "disabled"}`) + tool("Network", "Arrange as tree", "data-tree") +
       tool("GitPullRequest", trace ? "Clear prerequisites" : "Highlight prerequisites", `data-trace aria-pressed="${trace}"`)), frameMembership([node])) +
     section(field("Title", "title", node.title), content, field("Description", "description", node.description, true)) +
-    section(size(node), selectField("Node style", "nodeStyle", [["inherit","Board default"], ...nodeStyles], node.nodeStyle || "inherit"), color(node), metadata(node)) + binding;
+    section(size(node), selectField("Node style", "nodeStyle", [["inherit","Board default"], ...nodeStyles], node.nodeStyle || "inherit"), color(node), iconControl(node), metadata(node)) + binding;
 }
 
 function groupInspector(group) {
@@ -94,11 +98,11 @@ function groupInspector(group) {
       <span>${escapeHtml(name)}</span></label>`;
   }).join("");
   return inspectorHead("Frame", isEffectivelyLocked(group)) +
-    section(toolsRow("Organize", groupTool("Wrap in a new frame") + ungroupTool() + tool(group.collapsed ? "ChevronsUpDown" : "ChevronsDownUp",
+    section(toolsRow("Organize", templateTool() + groupTool("Wrap in a new frame") + ungroupTool() + tool(group.collapsed ? "ChevronsUpDown" : "ChevronsDownUp",
       group.collapsed ? "Expand frame" : "Collapse frame", "data-group-collapse")),
       selectField("Parent frame", "parentId", parents, group.parentId)) +
     section(field("Title", "title", group.title), field("Description", "description", group.description, true)) +
-    section(`<form class="frame-style-form"><fieldset class="frame-style-options"><legend>Frame style</legend><div>${styles}</div></fieldset></form>`, color(group)) +
+    section(`<form class="frame-style-form"><fieldset class="frame-style-options"><legend>Frame style</legend><div>${styles}</div></fieldset></form>`, color(group), iconControl(group)) +
     section(`<label class="field"><span>Sizing</span><select data-group-fixed>
       <option value="fit" ${group.manualSize ? "" : "selected"}>Fit to contents</option>
       <option value="fixed" ${group.manualSize ? "selected" : ""}>Fixed size</option></select></label>`,
@@ -135,7 +139,7 @@ function edgeInspector(edge) {
     section(field("Label", "label", edge.label), selectField("Line style", "style", [["solid","Solid"],["dashed","Dashed"],["dotted","Dotted"],["dash-dot","Dash-dot"],["long-dash","Long dash"]], edge.style), color(edge),
       row(selectField("Direction", "direction", [["none","No arrows"],["forward","Forward"],["backward","Backward"],["both","Both directions"]], edge.direction),
         selectField("Path", "connectionType", [["inherit","Board default"], ...pathTypes], edge.connectionType))) +
-    section(endpointFields(edge, "from", "Source"), endpointFields(edge, "to", "Destination")) + section(metadata(edge));
+    section(waypointFields(edge)) + section(endpointFields(edge, "from", "Source"), endpointFields(edge, "to", "Destination")) + section(metadata(edge));
 }
 
 const alignTools = [
@@ -262,6 +266,11 @@ export function renderInspector(root, onChange, actions) {
   root.replaceChildren(content);
   bindColorPicker(content);
   const bind = (selector, action) => content.querySelector(selector)?.addEventListener("click", action);
+  bind("[data-save-template]", nameTemplate);
+  bind("[data-choose-icon]", () => chooseIcon(item.icon, id => {
+    if (isEffectivelyLocked(item) || (item.icon || "") === id) return;
+    snapshot("Change icon"); item.icon = id; commit("icon", false); onChange(); rerender();
+  }));
   bind("[data-ruler-settings]", actions.editRuler);
   bind("[data-frame-selection]", () => { actions.group(); rerender(); });
   bind("[data-unframe-selection]", () => { actions.ungroup(); rerender(); });
@@ -284,7 +293,7 @@ export function renderInspector(root, onChange, actions) {
     onChange(); rerender();
   });
   if (bulk) { bindBulk(content, items, onChange); return; }
-  if (isEffectivelyLocked(item)) root.querySelectorAll("[data-edit-markdown],[data-clean-children],[data-tree],[data-frame-selection],[data-unframe-selection],[data-swatch],[data-field],[data-axis-snap],[data-group-fixed],[data-group-collapse],[data-date],[data-event-lane],[data-lane-name],[data-add-lane],[data-remove-lane],[data-add-dated]").forEach((control) => { control.disabled = true; });
+  if (isEffectivelyLocked(item)) root.querySelectorAll("[data-choose-icon],[data-edit-markdown],[data-clean-children],[data-tree],[data-frame-selection],[data-unframe-selection],[data-swatch],[data-field],[data-axis-snap],[data-group-fixed],[data-group-collapse],[data-date],[data-event-lane],[data-lane-name],[data-add-lane],[data-remove-lane],[data-add-dated]").forEach((control) => { control.disabled = true; });
   if (kind === "node" && item.axisBinding?.endDate && item.axisBinding.laneId) {
     const axis = state.board.axes.find(a => a.id === item.axisBinding.axisId);
     const along = axis?.orientation === "x" ? "w" : "h";
@@ -292,6 +301,7 @@ export function renderInspector(root, onChange, actions) {
     control.disabled = true;
     control.title = "The start and end dates set this dimension.";
   }
+  if (edge) bindWaypointFields(content, edge, () => { onChange(); rerender(); });
   bindItemFields(content, item, kind, onChange, rerender);
   bind("[data-clean-children]", () => { cleanChildren(item.id); onChange(); });
   root.querySelector("[data-tree]")?.addEventListener("click", () => { arrangeTree(); onChange(); });

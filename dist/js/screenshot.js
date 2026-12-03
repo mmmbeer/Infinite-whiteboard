@@ -1,3 +1,5 @@
+import { drawGlyph, validIcon } from "./board-icons.js";
+import { edgeScene } from "./edge-scene.js";
 import { assetDb } from "./database.js";
 import { visibleGroups, visualBounds } from "./groups.js";
 import { state } from "./state.js";
@@ -5,8 +7,8 @@ import { boundsOf, downloadBlob, safeName } from "./utils.js";
 import { isEffectivelyHidden } from "./item-tree.js";
 import { timelineBounds, laneLayout } from "./timeline.js";
 import { axisTicks } from "./axes.js";
-import { effectiveNodeStyle, effectivePathType, frameAppearance } from "./appearance.js";
-import { anchorPoint, pathGeometry, linePatterns } from "./path-geometry.js";
+import { effectiveNodeStyle, frameAppearance } from "./appearance.js";
+import { linePatterns } from "./path-geometry.js";
 
 function wrapText(context, text, x, y, maxWidth, lineHeight, maxLines = 12) {
   const words = String(text || "").replace(/[#*_`>-]/g, " ").split(/\s+/);
@@ -64,7 +66,8 @@ function drawGroups(ctx) {
     ctx.strokeStyle = `color-mix(in srgb, ${color} 62%, white)`;
     drawFrameBody(ctx, group, frameAppearance(group));
     ctx.font = "700 13px system-ui";
-    ctx.fillText(`${group.collapsed ? "▸ " : ""}${group.title}`, 12, -10);
+    drawGlyph(ctx, group.icon, 12, -22, 14);
+    ctx.fillText(`${group.collapsed ? "▸ " : ""}${group.title}`, validIcon(group.icon) ? 32 : 12, -10);
     ctx.restore();
   }
 }
@@ -91,14 +94,11 @@ function drawArrow(ctx, tip, previous, color) {
 }
 
 function drawEdges(ctx) {
-  const nodeMap = new Map(state.board.nodes.filter((node) => !isEffectivelyHidden(node)).map((node) => [node.id, node]));
-  state.board.edges.filter((edge) => !edge.hidden).forEach((edge) => {
-    const from = nodeMap.get(edge.from); const to = nodeMap.get(edge.to); if (!from || !to) return;
-    const start = anchorPoint(from, edge.fromAnchor, edge.fromOffset);
-    const end = anchorPoint(to, edge.toAnchor, edge.toOffset);
-    const { x: sx, y: sy } = start; const { x: ex, y: ey } = end;
-    const type = effectivePathType(edge, state.board.settings);
-    const { d, first, last, midpoint } = pathGeometry(start, end, type, type === "orthogonal" && visualBounds(from), type === "orthogonal" && visualBounds(to));
+  const scene = edgeScene(state.board);
+  state.board.edges.forEach((edge) => {
+    const geometry = scene.geometry(edge);
+    if (!geometry) return;
+    const { start: { x: sx, y: sy }, end: { x: ex, y: ey }, d, first, last, midpoint } = geometry;
     const color = edge.color || "#cbd2d0";
     ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2;
     ctx.setLineDash(linePatterns[edge.style] || []);
@@ -146,8 +146,9 @@ async function drawNodes(ctx) {
         }
         ctx.fillStyle = getComputedStyle(probe.querySelector(".node-kind")).color; ctx.font = "700 9px monospace";
         ctx.fillText(node.type.toUpperCase(), 9, header / 2 + 4);
-        const titleX = 18 + ctx.measureText(node.type.toUpperCase()).width;
+        let titleX = 18 + ctx.measureText(node.type.toUpperCase()).width;
         ctx.fillStyle = getComputedStyle(probe.querySelector(".node-title")).color; ctx.font = "650 11px system-ui";
+        if (validIcon(node.icon)) { drawGlyph(ctx, node.icon, titleX, (header-14)/2, 14); titleX += 18; }
         ctx.fillText(node.title || "", titleX, header / 2 + 4, Math.max(1, w - titleX - 6));
         if (style === "index") {
           ctx.fillStyle = "#b7cbdd26";
@@ -166,6 +167,10 @@ async function drawNodes(ctx) {
       } else {
         ctx.fillStyle = getComputedStyle(probe.querySelector(".node-text")).color;
         ctx.font = "12px system-ui"; wrapText(ctx, node.content, 11, header + 21, w - 22, 19, Math.ceil((h - header) / 19));
+      }
+      if (frameless && validIcon(node.icon)) {
+        ctx.fillStyle = "#202623"; ctx.fillRect(4, 4, 22, 22);
+        ctx.fillStyle = "#fff"; drawGlyph(ctx, node.icon, 8, 8, 14);
       }
       ctx.restore();
     }
@@ -186,4 +191,7 @@ export async function captureRegion(region) {
   const blob = await renderRegion(region); downloadBlob(blob, `${safeName(state.board.title)}-capture.png`); return blob;
 }
 
-export function boardBounds() { return boundsOf([...state.board.nodes.filter((item) => !isEffectivelyHidden(item)).map(visualBounds), ...state.board.groups.filter((item) => !isEffectivelyHidden(item)).map(group => visualBounds({ ...group, h: group.collapsed ? 1 : group.h })), ...state.board.axes.filter((item) => !isEffectivelyHidden(item)).map((axis) => axis.mode === "date" ? timelineBounds(axis, state.board.nodes) : ({ x: axis.x, y: axis.y, w: axis.orientation === "x" ? axis.length : 150, h: axis.orientation === "y" ? axis.length : 90 }))], 80); }
+export function boardBounds() {
+  const visible = new Set(state.board.nodes.filter(n => !isEffectivelyHidden(n)).map(n => n.id));
+  const pins = state.board.edges.filter(e => !e.hidden && visible.has(e.from) && visible.has(e.to)).flatMap(e => e.waypoints || []);
+  return boundsOf([...pins,...state.board.nodes.filter((item) => !isEffectivelyHidden(item)).map(visualBounds), ...state.board.groups.filter((item) => !isEffectivelyHidden(item)).map(group => visualBounds({ ...group, h: group.collapsed ? 1 : group.h })), ...state.board.axes.filter((item) => !isEffectivelyHidden(item)).map((axis) => axis.mode === "date" ? timelineBounds(axis, state.board.nodes) : ({ x: axis.x, y: axis.y, w: axis.orientation === "x" ? axis.length : 150, h: axis.orientation === "y" ? axis.length : 90 }))], 80); }

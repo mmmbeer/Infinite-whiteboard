@@ -1,29 +1,31 @@
-import { paletteFor, effectivePathType } from "./appearance.js";
+import { paletteFor } from "./appearance.js";
 import { state, getNode, commit, snapshot } from "./state.js";
 import { uid, escapeHtml } from "./utils.js";
 import { isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
-import { visualBounds } from "./groups.js";
-import { anchorPoint, linePatterns, pathGeometry } from "./path-geometry.js";
+import { edgeScene } from "./edge-scene.js";
+import { linePatterns, pathGeometry } from "./path-geometry.js";
 
-export function renderEdges(svg, preview = null) {
+export function renderEdges(svg, preview = null, editing = null) {
   const connectionType = state.board.settings?.connectionType || "curved";
   const marker = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" /></marker></defs>`;
-  const nodes = new Map(state.board.nodes.map(node => [node.id, node]));
+  const scene = edgeScene(state.board);
+  let selectedGeometry = null;
   const html = state.board.edges.map((edge) => {
-    const from = nodes.get(edge.from); const to = nodes.get(edge.to);
-    if (preview?.edgeId === edge.id || !from || !to || edge.hidden || isEffectivelyHidden(from) || isEffectivelyHidden(to)) return "";
-    const start = anchorPoint(from, edge.fromAnchor, edge.fromOffset); const end = anchorPoint(to, edge.toAnchor, edge.toOffset);
-    const type = effectivePathType(edge, state.board.settings);
-    const { d: path, midpoint } = pathGeometry(start, end, type, type === "orthogonal" && visualBounds(from), type === "orthogonal" && visualBounds(to));
+    if (preview?.edgeId === edge.id) return "";
+    const geometry = scene.geometry(editing?.id === edge.id ? editing : edge);
+    if (!geometry) return "";
+    if (state.selectedEdge === edge.id) selectedGeometry = geometry;
+    const { d: path, midpoint } = geometry;
     const direction = edge.direction || "forward"; const markers = `${["backward", "both"].includes(direction) ? `marker-start="url(#arrow)"` : ""} ${["forward", "both"].includes(direction) ? `marker-end="url(#arrow)"` : ""}`;
     return `<g data-edge="${edge.id}" class="edge-group ${edge.locked ? "locked" : ""}"><path class="edge-hit" d="${path}"/><path class="edge edge-${linePatterns[edge.style] ? edge.style : "solid"} ${state.selectedEdge === edge.id ? "selected" : ""}" style="--edge-color:${escapeHtml(edge.color || "#cbd2d0")}" stroke-dasharray="${(linePatterns[edge.style] || []).join(" ") || "none"}" d="${path}" ${markers}/>${edge.label ? `<text class="edge-label" x="${midpoint.x}" y="${midpoint.y - 8}" text-anchor="middle">${escapeHtml(edge.label)}</text>` : ""}</g>`;
   }).join("");
-  const previewHtml = preview ? `<path class="edge preview-edge" d="${pathGeometry(preview.start, preview.end, preview.type || connectionType, preview.sourceBox, preview.targetBox).d}" marker-end="url(#arrow)"/>` : "";
+  const previewHtml = preview ? `<path class="edge preview-edge" d="${pathGeometry(preview.start, preview.end, preview.type || connectionType, preview.sourceBox, preview.targetBox, scene.obstacles(preview.type || connectionType, preview.fromId, preview.toId), preview.waypoints).d}" marker-end="url(#arrow)"/>` : "";
   svg.innerHTML = marker + html + previewHtml;
+  return selectedGeometry;
 }
 
 export function newEdge(from, to, fromAnchor = "e", toAnchor = "w") {
-  return { id: uid("edge"), from, to, fromAnchor, toAnchor, label: "", category: "", tags: [], color: paletteFor(state.board?.settings).colors[1], style: "solid", direction: "forward", connectionType: "inherit", locked: false, hidden: false };
+  return { id: uid("edge"), from, to, fromAnchor, toAnchor, waypoints: [], label: "", category: "", tags: [], color: paletteFor(state.board?.settings).colors[1], style: "solid", direction: "forward", connectionType: "inherit", locked: false, hidden: false };
 }
 
 function duplicatePath(candidate) {

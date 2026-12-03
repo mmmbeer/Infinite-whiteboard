@@ -1,3 +1,4 @@
+import { crosses, routeLeg, simplify } from "./obstacle-routing.js";
 const point = (x, y) => ({ x, y });
 const same = (a, b) => a.x === b.x && a.y === b.y;
 const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -13,11 +14,6 @@ function exitPoint(port, box, obstacle, gap) {
     if (clearance >= 0) gap = Math.min(gap, clearance / 2);
   }
   return { [along]: edge + sign * gap, [across]: port[across] };
-}
-
-function crosses(a, b, box) {
-  if (a.y === b.y) return a.y > box.y && a.y < box.y + box.h && Math.max(a.x, b.x) > box.x && Math.min(a.x, b.x) < box.x + box.w;
-  return a.x > box.x && a.x < box.x + box.w && Math.max(a.y, b.y) > box.y && Math.min(a.y, b.y) < box.y + box.h;
 }
 
 // Score short doglegs first. Outside channels handle ports on the far sides of cards.
@@ -76,4 +72,43 @@ export function middleOfPolyline(points) {
     remaining -= length;
   }
   return points[0];
+}
+
+// Keep ports facing outward. Reduce the exit length in a narrow gap.
+function clearExit(port, box, other, obstacles) {
+  let exit = exitPoint(port, box, other, 12);
+  const horizontal = exit.y === port.y, along = horizontal ? "x" : "y";
+  const size = horizontal ? "w" : "h";
+  const sign = Math.sign(exit[along] - port[along]);
+  for (const obstacle of obstacles) {
+    if (!crosses(port, exit, obstacle)) continue;
+    const near = obstacle[along] + (sign < 0 ? obstacle[size] : 0);
+    if ((near - port[along]) * sign > 0) exit = { ...exit, [along]: (near + port[along]) / 2 };
+  }
+  return exit;
+}
+
+export function routedLegs(start, end, source, target, obstacles, waypoints) {
+  if (!waypoints.length) {
+    const simple = orthogonalPoints(start, end, source, target);
+    if (!obstacles.some(box => simple.some((q, i) => i && crosses(simple[i-1], q, box)))) return [simple];
+  }
+  const a = clearExit(start, source, target, obstacles), b = clearExit(end, target, source, obstacles);
+  const points = [a, ...waypoints, b];
+  const ports = [source, target].filter(Boolean);
+  return points.slice(1).map((next, index) => {
+    const prev = points[index];
+    const boxes = obstacles.map(box => {
+      // Only shrink the clearance if a pinned point is in the margin.
+      const margin = box.margin;
+      const inMargin = p => margin && p.x > margin.x && p.x < margin.x + margin.w && p.y > margin.y && p.y < margin.y + margin.h;
+      return inMargin(prev) || inMargin(next) ? box : margin || box;
+    });
+    // Overlapping margins can seal a real gap. Retry against the actual card edges.
+    const path = routeLeg(prev, next, [...ports, ...boxes]) || routeLeg(prev, next, [...ports, ...obstacles])
+      || simplify([prev, { x: next.x, y: prev.y }, next]);
+    if (!index) path.unshift(start);
+    if (index === points.length - 2) path.push(end);
+    return simplify(path);
+  });
 }

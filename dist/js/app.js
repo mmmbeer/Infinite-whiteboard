@@ -1,3 +1,4 @@
+import { nameTemplate, showTemplates } from "./templates.js";
 import { renderBoardInspector } from "./board-inspector.js";
 import { tool } from "./icons.js";
 import { canCleanChildren, cleanChildren } from "./clean-children.js";
@@ -70,6 +71,7 @@ function creationActions(point) {
   return [
     { id: "text", label: "Text card", detail: "A quick editable note.", action: () => createText(point) },
     { id: "markdown", label: "Markdown card", detail: "Headings, emphasis, lists, and links.", action: () => createText(point, "markdown") },
+    { id: "template", label: "Templates", detail: "Insert a saved card or frame.", action: () => showTemplates(point, () => canvas.refresh("template")) },
     { id: "upload", label: "Upload assets", detail: "Images, text, or Markdown files.", action: () => chooseUpload(point) },
     { id: "paste", label: "Paste here", detail: "Screenshot, text, URL, or copied board items.", action: () => pasteItems(point) },
     { id: "ruler", label: "Timeline ruler", detail: "Measure this part of the board using the canvas scale.", action: () => {
@@ -289,6 +291,7 @@ function showBoardContext({ type, id, x, y, point }) {
       { label: activeSkill() === id ? "Clear prerequisites" : "Highlight prerequisites", action: () => {
         state.selected = new Set([id]); togglePrerequisites(id); canvas.refreshSelection();
       } }] : []),
+    ...(node || selectedGroup ? [{ label: "Save as template", action: nameTemplate }] : []),
     ...clipboardItems,
     { label: "Frame selection", shortcut: "Ctrl+G", disabled: !canGroup, action: createSelectedGroup },
     { label: "Remove frame", shortcut: "Ctrl+Shift+G", disabled: !canUngroup, action: ungroupSelection },

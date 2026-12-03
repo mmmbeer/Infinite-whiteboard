@@ -118,16 +118,25 @@ export class InfiniteCanvas {
     this.selectionTransform.sync();
     if (reason === "selection") {
       this.syncSelection();
-      renderEdges(this.edgesLayer, this.preview);
+      this.paintEdges();
       this.paintTrace();
       this.onSelection?.(reason);
       return;
     }
-    renderGroups(this.groupsLayer); renderAxes(this.axesLayer); renderEdges(this.edgesLayer, this.preview);
+    renderGroups(this.groupsLayer); renderAxes(this.axesLayer); this.paintEdges();
     this.paintRulers();
     this.minimapCache = null;
     this.renderVisibleNodes(true); this.world.classList.toggle("connect-mode", state.tool === "connect");
     this.queueMinimapUpdate(); if (!["inspector-live", "transform-live"].includes(reason)) this.onSelection?.(reason);
+  }
+  paintEdges() {
+    const geometry = renderEdges(this.edgesLayer, this.preview);
+    const edge = this.paths.selectedEdge();
+    this.paths.waypoints.sync(geometry && edge && !edge.locked && !this.paths.cancel ? edge : null, geometry);
+  }
+  renderWaypointPreview(edge, points) {
+    renderEdges(this.edgesLayer, null, { ...edge, waypoints: points });
+    this.paintTrace();
   }
   paintTrace() {
     if (!this.trace && !this.wasTracing) return;
@@ -194,7 +203,7 @@ export class InfiniteCanvas {
     });
     if (this.liveAxes.size) this.paintRulers();
     else if (this.rulerTarget) renderRulerTarget(state.board, this.viewport, this.rulerTarget);
-    if (this.liveNodes.size) { renderEdges(this.edgesLayer, this.preview); this.paintTrace(); }
+    if (this.liveNodes.size) { this.paintEdges(); this.paintTrace(); }
     if (this.liveGroups.size || this.liveNodes.size) this.selectionTransform.sync();
     this.liveNodes.clear(); this.liveGroups.clear(); this.liveAxes.clear();
   }
@@ -474,6 +483,7 @@ export class InfiniteCanvas {
     this.touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, startedAt: Date.now(), target: this.contextTarget(event.target) });
     if (this.touchPoints.size !== 2) return;
     this.paths.cancel?.();
+    this.paths.waypoints.cancel?.();
     this.cancelStretch?.();
     this.cancelMarquee?.();
     this.cancelPan?.();
