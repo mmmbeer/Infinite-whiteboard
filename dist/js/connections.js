@@ -6,8 +6,9 @@ import { anchorPoint, linePatterns, pathData } from "./path-geometry.js";
 export function renderEdges(svg, preview = null) {
   const connectionType = state.board.settings?.connectionType || "curved";
   const marker = `<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" /></marker></defs>`;
+  const nodes = new Map(state.board.nodes.map(node => [node.id, node]));
   const html = state.board.edges.map((edge) => {
-    const from = getNode(edge.from); const to = getNode(edge.to);
+    const from = nodes.get(edge.from); const to = nodes.get(edge.to);
     if (preview?.edgeId === edge.id || !from || !to || edge.hidden || isEffectivelyHidden(from) || isEffectivelyHidden(to)) return "";
     const start = anchorPoint(from, edge.fromAnchor, edge.fromOffset); const end = anchorPoint(to, edge.toAnchor, edge.toOffset);
     const type = edge.connectionType && edge.connectionType !== "inherit" ? edge.connectionType : connectionType;

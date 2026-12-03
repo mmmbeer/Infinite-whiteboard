@@ -1,10 +1,12 @@
+import { timelineBounds } from "./timeline.js";
+import { axisTicks } from "./axes.js";
 import { settleAxisBindings } from "./axis-bindings.js";
 import { commit, snapshot, state } from "./state.js";
 import { isEffectivelyHidden, isEffectivelyLocked, topLevelSelection, visibleBoardItems } from "./item-tree.js";
 import { translateItem } from "./item-actions.js";
 import { boundsOf } from "./utils.js";
 
-const itemBounds = (item) => ({ x: item.x, y: item.y, w: item.w || (item.orientation === "x" ? item.length : 145), h: item.h || (item.orientation === "y" ? item.length : 68) });
+const itemBounds = (item) => item.mode === "date" ? timelineBounds(item, state.board.nodes) : ({ x: item.x, y: item.y, w: item.w || (item.orientation === "x" ? item.length : 145), h: item.h || (item.orientation === "y" ? item.length : 68) });
 const centerX = (item) => item.x + item.w / 2;
 const centerY = (item) => item.y + item.h / 2;
 
@@ -69,11 +71,17 @@ export function autoLayoutSelection(layout = "grid", gap = 32) {
 
 function axisSnapLines(movingIds) {
   return state.board.axes.filter((axis) => !movingIds.has(axis.id) && !isEffectivelyHidden(axis)).flatMap((axis) => {
-    const values = axis.mode === "number"
-      ? Array.from({ length: Math.min(101, Math.floor((axis.max - axis.min) / axis.step) + 1) }, (_, index) => index / Math.max(1, Math.floor((axis.max - axis.min) / axis.step)))
-      : axis.eras.map((_, index) => index / Math.max(1, axis.eras.length - 1));
+    const values = axisTicks(axis).map(tick => tick.ratio);
     return values.map((ratio) => axis.orientation === "x" ? { axis: "x", value: axis.x + axis.length * ratio, kind: "axis" } : { axis: "y", value: axis.y + axis.length * ratio, kind: "axis" });
   });
+}
+
+export function snapCandidates(movingIds) {
+  const candidates = visibleBoardItems().filter((item) => !movingIds.has(item.id) && !state.board.groups.some((group) => movingIds.has(group.id) && (item.groupId === group.id || item.parentId === group.id))).map(itemBounds);
+  const xLines = candidates.flatMap((box) => [box.x, centerX(box), box.x + box.w].map((value) => ({ value, kind: "item" })));
+  const yLines = candidates.flatMap((box) => [box.y, centerY(box), box.y + box.h].map((value) => ({ value, kind: "item" })));
+  axisSnapLines(movingIds).forEach((line) => (line.axis === "x" ? xLines : yLines).push(line));
+  return { xLines, yLines };
 }
 
 export function snapAdjustment(movingItems, rawDx, rawDy, options = {}) {
@@ -81,13 +89,19 @@ export function snapAdjustment(movingItems, rawDx, rawDy, options = {}) {
   const movingIds = options.movingIds || new Set(movingItems.map((item) => item.id)); const moving = boundsOf(movingItems.map(itemBounds));
   const translated = { x: moving.x + rawDx, y: moving.y + rawDy, w: moving.w, h: moving.h };
   const threshold = (Number(settings.snapDistance) || 8) / (options.zoom || 1);
-  const candidates = visibleBoardItems().filter((item) => !movingIds.has(item.id) && !state.board.groups.some((group) => movingIds.has(group.id) && (item.groupId === group.id || item.parentId === group.id))).map(itemBounds);
-  const xLines = candidates.flatMap((box) => [box.x, centerX(box), box.x + box.w].map((value) => ({ value, kind: "item" })));
-  const yLines = candidates.flatMap((box) => [box.y, centerY(box), box.y + box.h].map((value) => ({ value, kind: "item" })));
-  axisSnapLines(movingIds).forEach((line) => (line.axis === "x" ? xLines : yLines).push(line));
+  const { xLines, yLines } = options.lines || snapCandidates(movingIds);
   const movingX = [translated.x, centerX(translated), translated.x + translated.w];
   const movingY = [translated.y, centerY(translated), translated.y + translated.h];
-  const best = (lines, values) => lines.flatMap((line) => values.map((value) => ({ delta: line.value - value, line }))).filter((item) => Math.abs(item.delta) <= threshold).sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta))[0];
+  const best = (lines, values) => {
+    let bestMatch;
+    for (const line of lines) {
+      for (const value of values) {
+        const delta = line.value - value;
+        if (Math.abs(delta) <= threshold && (!bestMatch || Math.abs(delta) < Math.abs(bestMatch.delta))) bestMatch = { delta, line };
+      }
+    }
+    return bestMatch;
+  };
   let snapX = best(xLines, movingX); let snapY = best(yLines, movingY);
   if (settings.gridSnap) {
     const grid = Number(settings.gridSize) || 22;

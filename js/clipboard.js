@@ -1,3 +1,4 @@
+import { detachNodeFromAxis } from "./axis-bindings.js";
 import { addNode, commit, snapshot, state } from "./state.js";
 import { boundsOf, uid, webUrl } from "./utils.js";
 import { descendantGroupIds } from "./item-tree.js";
@@ -87,6 +88,7 @@ export function cutSelection(transfer = null) {
   state.board.nodes = state.board.nodes.filter((node) => !nodeIds.has(node.id));
   state.board.groups = state.board.groups.filter((group) => !groupIds.has(group.id));
   state.board.axes = state.board.axes.filter((axis) => !axisIds.has(axis.id));
+  for (const node of state.board.nodes) if (axisIds.has(node.axisBinding?.axisId)) detachNodeFromAxis(node);
   state.board.edges = state.board.edges.filter((edge) => !nodeIds.has(edge.from) && !nodeIds.has(edge.to));
   state.selected.clear(); state.selectedEdge = null; commit("cut", false);
   return payload.nodes.length + payload.groups.length + payload.axes.length;
@@ -111,7 +113,7 @@ function pastePayload(payload, point) {
     y: node.y + delta.y,
     createdAt: Date.now(),
   }));
-  const axes = payload.axes.map((axis) => ({ ...axis, id: axisMap.get(axis.id), x: axis.x + delta.x, y: axis.y + delta.y }));
+  const axes = payload.axes.map((axis) => ({ ...structuredClone(axis), id: axisMap.get(axis.id), x: axis.x + delta.x, y: axis.y + delta.y }));
   const edges = payload.edges
     .filter((edge) => nodeMap.has(edge.from) && nodeMap.has(edge.to))
     .map((edge) => ({ ...edge, id: uid("edge"), from: nodeMap.get(edge.from), to: nodeMap.get(edge.to) }));

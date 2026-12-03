@@ -60,8 +60,8 @@ export function groupContents(groupId, deep = true) {
 }
 
 export function hasCollapsedAncestor(item) {
-  const parentId = state.board.nodes.includes(item) ? item.groupId : item.parentId;
-  return ancestorGroups(parentId).some((group) => group.collapsed || group.hidden);
+  const parentId = item.groupId || item.parentId;
+  return Boolean(parentId && ancestorGroups(parentId).some((group) => group.collapsed || group.hidden));
 }
 
 export function isEffectivelyHidden(item) {
@@ -70,8 +70,8 @@ export function isEffectivelyHidden(item) {
 
 export function isEffectivelyLocked(item) {
   if (!item) return false;
-  const parentId = state.board.nodes.includes(item) ? item.groupId : item.parentId;
-  return Boolean(item.locked || ancestorGroups(parentId).some((group) => group.locked));
+  const parentId = item.groupId || item.parentId;
+  return Boolean(item.locked || parentId && ancestorGroups(parentId).some((group) => group.locked));
 }
 
 export function selectedItems({ includeHidden = false } = {}) {
@@ -81,7 +81,7 @@ export function selectedItems({ includeHidden = false } = {}) {
 export function topLevelSelection() {
   const selected = new Set(state.selected);
   return selectedItems().filter((item) => {
-    const parentId = state.board.nodes.includes(item) ? item.groupId : item.parentId;
+    const parentId = item.groupId || item.parentId;
     return !ancestorGroups(parentId).some((group) => selected.has(group.id));
   });
 }

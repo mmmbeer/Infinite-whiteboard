@@ -1,20 +1,38 @@
+import { stretchTimelineEvent } from "./timeline-stretch.js";
+import { visualBounds } from "./groups.js";
 import { assetDb } from "./database.js";
 import { renderMarkdown } from "./markdown.js";
 import { state, getNode, commit, snapshot } from "./state.js";
-import { $, escapeHtml, webUrl } from "./utils.js";
+import { $, escapeHtml, rectsIntersect, webUrl } from "./utils.js";
 import { isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 
 const objectUrls = new Map();
 const renderedNodeState = new WeakMap();
 
-async function imageUrl(assetId) {
-  if (!assetId) return "";
-  if (objectUrls.has(assetId)) return objectUrls.get(assetId);
-  const asset = await assetDb.get(assetId);
-  if (!asset?.blob) return "";
-  const url = URL.createObjectURL(asset.blob);
-  objectUrls.set(assetId, url);
-  return url;
+const mountedAssets = new WeakMap();
+
+function releaseImage(element) {
+  const id = mountedAssets.get(element);
+  if (!id) return;
+  mountedAssets.delete(element);
+  const asset = objectUrls.get(id);
+  if (--asset.users === 0) {
+    objectUrls.delete(id);
+    asset.url.then(url => { if (url) URL.revokeObjectURL(url); });
+  }
+}
+
+function mountImage(element, image, id) {
+  if (!id || !image) return;
+  let asset = objectUrls.get(id);
+  if (!asset) {
+    const url = assetDb.get(id).then(record => record?.blob ? URL.createObjectURL(record.blob) : "").catch(() => "");
+    asset = { users: 0, url };
+    objectUrls.set(id, asset);
+  }
+  asset.users++;
+  mountedAssets.set(element, id);
+  asset.url.then(url => { if (url && mountedAssets.get(element) === id) image.src = url; });
 }
 
 function bodyHtml(node) {
@@ -32,7 +50,8 @@ const transformHandles = () => `${["nw", "ne", "se", "sw"].map((handle) => `<but
 function contentChanged(element, node) {
   const previous = renderedNodeState.get(element);
   const tags = node.tags?.join("\u001f") || "";
-  const next = { type: node.type, title: node.title, content: node.content, description: node.description, tags, assetId: node.assetId };
+  const dated = Boolean(node.axisBinding?.laneId);
+  const next = { dated, type: node.type, title: node.title, content: node.content, description: node.description, tags, assetId: node.assetId };
   renderedNodeState.set(element, next);
   return !previous || Object.keys(next).some((key) => previous[key] !== next[key]);
 }
@@ -42,23 +61,38 @@ export function updateNodeFrame(element, node) {
   element.style.width = `${node.w}px`;
   element.style.height = `${node.h}px`;
   element.style.transform = `translate3d(${node.x}px, ${node.y}px, 0) rotate(${node.rotation || 0}deg)`;
+  if (node.axisBinding?.laneId) {
+    const b = node.axisBinding;
+    element.dataset.timeline = state.board.axes.find(axis => axis.id === b.axisId)?.orientation || "x";
+    element.classList.toggle("date-range", Boolean(b.endDate));
+    const badge = $(".event-date", element);
+    const dates = b.endDate ? b.value + " / " + b.endDate : b.value;
+    badge.textContent = b.endDate && (node.w < 100 || node.h < 30) ? node.title + " · " + dates : dates;
+    badge.title = node.title + " · " + dates;
+  } else if (element.dataset.timeline) {
+    delete element.dataset.timeline;
+    element.classList.remove("date-range");
+  }
 }
 
-export async function renderNodes(layer) {
+export function renderNodes(layer, region = null) {
   const existing = new Map([...layer.children].map((element) => [element.dataset.id, element]));
-  for (const node of state.board.nodes.filter((item) => !isEffectivelyHidden(item))) {
+  let index = 0;
+  for (const node of state.board.nodes) {
+    if (region && !rectsIntersect(node.rotation ? visualBounds(node) : node, region)) continue;
+    if (isEffectivelyHidden(node)) continue;
     let element = existing.get(node.id);
     if (!element) {
       element = document.createElement("article");
       element.className = "board-node";
       element.dataset.id = node.id;
-      layer.append(element);
     }
     if (contentChanged(element, node)) {
-      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">+</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${anchor}"></button>`).join("")}${node.type === "image" ? transformHandles() : ""}`;
+      releaseImage(element);
+      element.innerHTML = `<header class="node-bar"><span class="node-kind">${escapeHtml(node.type)}</span><span class="node-title">${escapeHtml(node.title)}</span><span class="node-state"></span><button type="button" class="add-child" aria-label="Add linked child" title="Add linked child">+</button></header><div class="node-body">${bodyHtml(node)}${node.tags?.length ? `<div class="node-tags">${node.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}</div>${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${anchor}"></button>`).join("")}${node.axisBinding?.laneId ? '<span class="event-date"></span><button class="date-grip" data-stretch="start" title="Drag start date" aria-label="Drag start date"></button><button class="date-grip" data-stretch="end" title="Drag end date" aria-label="Drag end date"></button>' : node.type === "image" ? transformHandles() : ""}`;
       if (node.type === "image") {
         const image = $("img", element);
-        imageUrl(node.assetId).then((url) => { if (url) image.src = url; });
+        mountImage(element, image, node.assetId);
       }
     }
     updateNodeFrame(element, node);
@@ -67,10 +101,12 @@ export async function renderNodes(layer) {
     element.classList.toggle("locked", isEffectivelyLocked(node));
     element.classList.toggle("axis-bound", Boolean(node.axisBinding));
     const stateBadge = $(".node-state", element); if (stateBadge) stateBadge.textContent = `${node.axisBinding ? "⇥" : ""}${isEffectivelyLocked(node) ? "▣" : ""}`;
-    layer.append(element);
+    const at = layer.children[index++];
+    if (!at) layer.append(element);
+    else if (at !== element) layer.insertBefore(element, at);
     existing.delete(node.id);
   }
-  existing.forEach((element) => element.remove());
+  existing.forEach((element) => { releaseImage(element); element.remove(); });
 }
 
 export function bindNodeInteractions(layer, canvasApi) {
@@ -83,6 +119,8 @@ export function bindNodeInteractions(layer, canvasApi) {
     if (!element) return;
     const selectedNode = getNode(element.dataset.id);
     if (isEffectivelyLocked(selectedNode)) return;
+    const grip = event.target.closest("[data-stretch]");
+    if (grip) return stretchTimelineEvent(event, selectedNode, grip.dataset.stretch, canvasApi);
     if (resizeHandle) return startResize(event, getNode(element.dataset.id), resizeHandle.dataset.resize, canvasApi);
     if (rotateHandle) return startRotate(event, getNode(element.dataset.id), canvasApi);
     if (anchor) return canvasApi.startConnection(event, element.dataset.id, anchor.dataset.anchor);

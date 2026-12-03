@@ -20,7 +20,8 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Drag a card by its header. Ctrl/Cmd-click or Shift-click to change the selection. Drag the body or header of any selected card to move the whole selection together.
 - Use the **Multi** tool on touch devices to tap several items into or out of a selection.
 - Copy, cut, paste, or duplicate individual items, mixed selections, and complete groups. Internal connections between copied cards are retained. Paste a screenshot, plain text, or an HTTP(S) URL at the pointer or use **Paste here** from the canvas menu. URLs become editable link cards.
-- Choose **Connect**, then drag from a card anchor onto another card.
+- Drag a card anchor onto another card to connect them. Release a new connector on empty canvas to create a linked text card at that point. One undo removes the new card and its connection.
+- Select a skill and choose **Arrange as tree** to lay out its descendants below it. Select several cards to limit the layout to those cards. **Highlight prerequisites** traces incoming paths through every prerequisite. Choose **Clear prerequisites** or select a different card to clear the trace. Reversed arrows reverse the dependency, and two-way arrows work in both directions.
 - Select a card and click **+** in its header to add a linked text card below it.
 - Select an image to reveal four resize handles and a rotation handle. Hold `Shift` while resizing to preserve its aspect ratio or while rotating to snap to 15° increments.
 - Select cards and choose **Group** or press `Ctrl/Cmd+G`.
@@ -33,7 +34,9 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Click or drag anywhere on the minimap to recenter the visible canvas.
 - Select a path to change its color and line pattern. Drag its round source handle or square destination handle to any position along a card edge. Drop it on a different card to reconnect it. Open connection properties for precise endpoint positions, labels, arrows, and routing.
 - Use the multi-selection inspector to apply categories, tags, frame membership, color, locks, and visibility to many cards at once.
-- Era axes now support categorical eras and numeric ranges. Attach a card from its inspector, choose an era or value, and the card will follow axis movement and scale changes. Cards dropped directly on a tick can attach automatically. Arrange tools preserve a card’s axis value while changing its perpendicular offset. Select **Detach from axis** in the inspector to move it freely.
+- For a calendar timeline, choose **Axis**, select **Calendar dates**, enter the start and end dates, and name the lanes. Select the axis to add a milestone or event. Drag a card header to change its date or lane. Drag a square date handle to stretch an event, or enter exact dates in the inspector. Clear the end date to return to a milestone.
+- To put an existing card on a timeline, use **Attach to axis** in the card inspector. The lane selector places related cards in parallel rows or columns. Rename lanes in the axis inspector. Removing a lane moves its cards to the first remaining lane.
+- Era axes support categorical eras and numeric ranges. Attach a card from its inspector, choose an era or value, and the card will follow axis movement and scale changes. Cards dropped directly on a tick can attach automatically. Arrange tools preserve a card’s axis value while changing its perpendicular offset. Select **Detach from axis** in the inspector to move it freely.
 - Use the inspector to edit descriptions, categories, tags, groups, dimensions, and text. Markdown cards open a full editor with visual and source modes, formatting controls, tables, task lists, quotes, code blocks, links, and keyboard formatting shortcuts.
 - Choose **Capture**, then drag across a region to download a PNG automatically.
 - Open **Export ZIP** and choose **Back up board** for the complete board and its original assets. Choose **Export visible content** to omit hidden items and the contents of collapsed frames.
@@ -88,7 +91,26 @@ Run the regression checks with:
 node --test tests/*.test.mjs
 ```
 
-To run the touch regression against Chromium, install Python Playwright and its Chromium browser, then run `python tests/browser/canvas_gestures.py`. Set `WHITEBOARD_CHROMIUM` to use an existing Chromium executable.
+For browser checks, install Python Playwright and Chromium. Set `WHITEBOARD_CHROMIUM` to use an existing Chromium executable.
+
+```bash
+python tests/browser/canvas_gestures.py
+python tests/browser/timelines_and_trees.py
+python tests/browser/large_board_benchmark.py
+```
+
+### Large-board benchmark
+
+The benchmark seeds 1,000 distinct 192 × 128 PNGs in IndexedDB and lays out 1,000 image cards in 40 columns. It uses a 1440 × 900 viewport, default snapping, and 12 undo snapshots. The table gives the median of five runs in headless Chromium 158.0.8127.0 on the same Linux host.
+
+| Measurement | Before (84a179d) | After |
+| --- | ---: | ---: |
+| Open board and paint visible images | 1,291.5 ms | 195.5 ms |
+| Drag one card through 12 pointer moves and release | 504.2 ms | 257.1 ms |
+| Four zoom-in and four zoom-out steps | 1,065.8 ms | 264.0 ms |
+| Mounted card elements after returning to 100% zoom | 1,000 | 35 |
+
+Each input step waits for an animation frame. Open time starts at page navigation with a seeded local board. The benchmark includes image loading and rendering. Pass `--dist /path/to/another/checkout/dist` to run the same workload against a different build.
 
 ## Data and privacy
 

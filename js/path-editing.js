@@ -1,7 +1,16 @@
 import { getNode, state, snapshot, commit } from "./state.js";
-import { isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
+import { getGroup, isEffectivelyHidden, isEffectivelyLocked } from "./item-tree.js";
 import { anchorPoint, nearestPort } from "./path-geometry.js";
 import { createEdge, redirectEndpoint, renderEdges } from "./connections.js";
+import { addLinkedChild } from "./linked-child.js";
+
+function childDrop(canvas, e) {
+  const hit = document.elementFromPoint(e.clientX, e.clientY);
+  if (!hit || !canvas.viewport.contains(hit) || hit.closest(".board-node,.axis,.group-heading,[data-edge],button,.minimap,.zoom-controls,#path-tools")) return null;
+  const group = getGroup(hit.closest(".group-box")?.dataset.id);
+  if (group && (group.collapsed || isEffectivelyLocked(group) || isEffectivelyHidden(group))) return null;
+  return { ...canvas.screenToWorld({ x: e.clientX, y: e.clientY }), groupId: group?.id };
+}
 
 export class PathEditing {
   constructor(canvas) {
@@ -132,6 +141,10 @@ export class PathEditing {
         update(e);
         if (snap && edge) redirectEndpoint(edge, end, snap);
         else if (snap) createEdge(fixedId, snap.nodeId, side, snap.anchor, snap.offset);
+        else if (!edge) {
+          const drop = childDrop(canvas, e);
+          if (drop) addLinkedChild(fixedId, drop, side);
+        }
       }
       finish();
     }, options);

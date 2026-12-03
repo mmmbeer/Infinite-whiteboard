@@ -27,12 +27,12 @@ const steps = [
   {
     target: "[data-tool='connect']",
     title: "Connect ideas",
-    copy: "Drag from a card anchor to connect two cards, or use + on a selected card to add a linked child. Select a path to change its color or pattern. Drag either endpoint along a card edge or onto another card.",
+    copy: "Drag an anchor onto another card to connect it, or release on empty canvas to create a linked child. Use the card inspector to arrange the branch or trace prerequisites. Select a path to change its color or pattern. Drag either endpoint along a card edge or onto another card.",
   },
   {
     target: "[data-tool='group']",
     title: "Build structure",
-    copy: "Frame a selection to keep related material together. Frames can nest, collapse, resize, lock, and hide. Add functional era or numeric axes and snap cards to their values.",
+    copy: "Frame a selection to keep related material together. Frames can nest, collapse, resize, lock, and hide. Add a calendar axis for dated events and parallel lanes, or use eras and numeric values.",
   },
   {
     target: ".zoom-controls",

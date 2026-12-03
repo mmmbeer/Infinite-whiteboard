@@ -2,7 +2,7 @@ function text(value) { return String(value || "").toLowerCase(); }
 function tagsOf(item) { return Array.isArray(item.tags) ? item.tags : []; }
 
 function nodeResult(node) {
-  return { kind: "node", type: node.type, id: node.id, title: node.title || "Untitled", category: node.category || "", tags: tagsOf(node), searchable: [node.title, node.content, node.description, node.category, ...tagsOf(node)].join(" "), snippet: node.content || node.description || "" };
+  return { kind: "node", type: node.type, id: node.id, title: node.title || "Untitled", category: node.category || "", tags: tagsOf(node), searchable: [node.title, node.content, node.description, node.category, node.axisBinding?.value, node.axisBinding?.endDate, ...tagsOf(node)].join(" "), snippet: node.content || node.description || "" };
 }
 
 function groupResult(group) {
@@ -10,7 +10,7 @@ function groupResult(group) {
 }
 
 function axisResult(axis) {
-  const values = axis.mode === "number" ? [axis.min, axis.max, axis.step] : (axis.eras || []);
+  const values = axis.mode === "date" ? [axis.startDate, axis.endDate, ...axis.lanes.map(lane => lane.name)] : axis.mode === "number" ? [axis.min, axis.max, axis.step] : (axis.eras || []);
   return { kind: "axis", type: "axis", id: axis.id, title: axis.label || "Timeline", category: "", tags: [], searchable: [axis.label, ...values].join(" "), snippet: axis.mode === "number" ? `${axis.min}–${axis.max} · step ${axis.step}` : values.join(" · ") };
 }
 
