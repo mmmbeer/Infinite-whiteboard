@@ -4,6 +4,8 @@ from html import escape
 import json
 from pathlib import Path
 
+from example_assets import viewer_src
+
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://whiteboard.fairway3games.com/"
 SLUGS = ["world-war-i", "world-war-ii", "apollo-11", "lewis-and-clark"]
@@ -42,6 +44,11 @@ def render(slug, topic):
     canonical = BASE + path
     image = next(i for i in topic["images"] if i["file"] == topic["hero"])
     related = "".join(f'<a href="./{key}.html">{escape(t["title"])}</a>' for key, t in topics.items() if key != slug)
+    calendar_first = topic.get("defaultLayout") == "calendar"
+    guidance = ("Start at Camp Dubois and compare the dated entries with the 1814 route map below the departure card. Choose Chapters to follow the two return routes."
+                if calendar_first else "Open a chapter from the illustrated overview, or choose Date scale to compare events on a calendar.")
+    alternate = ("chapters", "Open a chapter copy", "to follow the route and examine its sources.") if calendar_first else (
+        "calendar", "Open a date-scale copy", "to measure elapsed time and compare overlapping events.")
     chapters = topic["chapters"]
     events = [e for c in chapters for e in c["events"]]
     schema = {
@@ -79,9 +86,9 @@ def render(slug, topic):
       <a href="#chronology">Read the chronology</a></div><p class="local-note">Your copy saves in this browser.</p></div>
       {figure(image)}</header>
     <section class="canvas-section wrap" aria-labelledby="canvas-title"><h2 id="canvas-title">Explore the whiteboard</h2>
-      <p>Choose a chapter above the canvas. Read each row from left to right, or pick an individual event from the list.</p>
-      <iframe src="./viewer.html?example={slug}" title="Explore the {title}" loading="lazy"></iframe>
-      <p class="calendar-option"><a href="../app/?example={slug}&amp;layout=calendar">Open a date-scale copy</a> to measure elapsed time and compare overlapping events.</p></section>
+      <p>{guidance}</p>
+      <iframe src="{viewer_src(slug)}" title="Explore the {title}" loading="lazy"></iframe>
+      <p class="calendar-option"><a href="../app/?example={slug}&amp;layout={alternate[0]}">{alternate[1]}</a> {alternate[2]}</p></section>
     <div class="reading"><div class="reading-layout wrap" id="chronology"><aside><nav aria-label="Timeline chapters">{index}<a href="#activity">Source workshop</a></nav></aside>
     <div class="chronology">{chronology}
       <section class="workshop" id="activity"><h2>Source workshop</h2><p>{escape(topic["activity"])}</p>

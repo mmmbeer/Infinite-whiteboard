@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2e3532" />
   <meta name="description" content="Open the private, local-first Infinite Whiteboard canvas." />
   <meta name="robots" content="noindex, follow" />
-  <link rel="stylesheet" href="../css/example-loading.css">
+  <link rel="stylesheet" href="../css/example-loading.css?v=ec5f03ec1b35">
   <title>Canvas | Infinite Whiteboard</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/base.css?v=835fa378c3ba" />
@@ -137,6 +137,7 @@
   "imports": {
     "../js/agent-dialog.js": "../js/agent-dialog.js?v=fb69a3118f2a",
     "../js/agent-tools.js": "../js/agent-tools.js?v=52edac2b1525",
+    "../js/app.js": "../js/app.js?v=36cee0ab9894",
     "../js/appearance.js": "../js/appearance.js?v=58f2a50320f9",
     "../js/arrange.js": "../js/arrange.js?v=7050a08b9430",
     "../js/axes.js": "../js/axes.js?v=b44a215363c1",
@@ -146,25 +147,35 @@
     "../js/board-menu.js": "../js/board-menu.js?v=196aaa30be0e",
     "../js/board-starters.js": "../js/board-starters.js?v=905ff6179fb2",
     "../js/canvas.js": "../js/canvas.js?v=b3bf22fae685",
+    "../js/clean-children.js": "../js/clean-children.js?v=991d1ebd5fbb",
     "../js/clipboard.js": "../js/clipboard.js?v=fe4f00a7e59b",
+    "../js/color-picker.js": "../js/color-picker.js?v=366cd859412c",
     "../js/connections.js": "../js/connections.js?v=e082ba28592a",
     "../js/database.js": "../js/database.js?v=1fb79149f695",
     "../js/draw-panel.js": "../js/draw-panel.js?v=5d34296790fe",
     "../js/drawing.js": "../js/drawing.js?v=c76e65cf1c1d",
     "../js/edge-scene.js": "../js/edge-scene.js?v=39a82779110d",
     "../js/exporter.js": "../js/exporter.js?v=693c736ada97",
+    "../js/field-notebook.js": "../js/field-notebook.js?v=c54616826305",
     "../js/free-text.js": "../js/free-text.js?v=de2e49fa0a64",
     "../js/glyph-data.js": "../js/glyph-data.js?v=51379bef23c8",
     "../js/groups.js": "../js/groups.js?v=0dce9b76671d",
+    "../js/historical-boards.js": "../js/historical-boards.js?v=432954300c97",
+    "../js/history-chapters.js": "../js/history-chapters.js?v=5024a2b71759",
+    "../js/icons.js": "../js/icons.js?v=3ce483028b48",
     "../js/importer.js": "../js/importer.js?v=db707dde6c28",
-    "../js/historical-boards.js": "../js/historical-boards.js?v=1136f757e807",
     "../js/inspector.js": "../js/inspector.js?v=5efa03497407",
     "../js/item-actions.js": "../js/item-actions.js?v=047d768dffaf",
     "../js/item-drag.js": "../js/item-drag.js?v=33168e061620",
+    "../js/item-tree.js": "../js/item-tree.js?v=4c323a5b9408",
     "../js/layer-actions.js": "../js/layer-actions.js?v=5412d8d0d4e6",
     "../js/layer-drag.js": "../js/layer-drag.js?v=df14fa5c33e5",
     "../js/layer-order.js": "../js/layer-order.js?v=b061e3b29fd9",
     "../js/layers.js": "../js/layers.js?v=7a65512d3873",
+    "../js/linked-child.js": "../js/linked-child.js?v=f8ca20330e2b",
+    "../js/markdown-editor.js": "../js/markdown-editor.js?v=bca07861197f",
+    "../js/markdown.js": "../js/markdown.js?v=4337d220b722",
+    "../js/minimap.js": "../js/minimap.js?v=48e835144388",
     "../js/navigation.js": "../js/navigation.js?v=7ad55a967dcf",
     "../js/new-board.js": "../js/new-board.js?v=5b817fcdc4d4",
     "../js/nodes.js": "../js/nodes.js?v=57579cff060b",
@@ -179,22 +190,25 @@
     "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
     "../js/rulers.js": "../js/rulers.js?v=ae55e5cb4f18",
     "../js/screenshot.js": "../js/screenshot.js?v=c1f864b18461",
+    "../js/search.js": "../js/search.js?v=d399ac1cb812",
     "../js/selection-transform.js": "../js/selection-transform.js?v=db7ff99de99e",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
     "../js/starter-preview.js": "../js/starter-preview.js?v=4b3e4b535eae",
     "../js/state.js": "../js/state.js?v=2dbdcc295efd",
+    "../js/storyboard.js": "../js/storyboard.js?v=ef8448616cb7",
     "../js/table-dialog.js": "../js/table-dialog.js?v=dc391d286b15",
     "../js/table-import.js": "../js/table-import.js?v=832b1e64df21",
     "../js/templates.js": "../js/templates.js?v=7ccede3e9f7e",
     "../js/timeline-controls.js": "../js/timeline-controls.js?v=e00e72542c4a",
     "../js/timeline-stretch.js": "../js/timeline-stretch.js?v=0e96771bb413",
-    "../js/timeline.js": "../js/timeline.js?v=864d7ec2525e",
+    "../js/timeline.js": "../js/timeline.js?v=2bcad0f36768",
     "../js/tutorial.js": "../js/tutorial.js?v=4569cf2e6402",
     "../js/ui.js": "../js/ui.js?v=27794e8f9a4a",
     "../js/utils.js": "../js/utils.js?v=20878d8148bf",
     "../js/waypoint-data.js": "../js/waypoint-data.js?v=abcf52357b13",
     "../js/waypoint-editor.js": "../js/waypoint-editor.js?v=ff3df94bcf32",
-    "../js/workspace.js": "../js/workspace.js?v=253989836a79"
+    "../js/workspace.js": "../js/workspace.js?v=253989836a79",
+    "../js/zip.js": "../js/zip.js?v=91aa701a73d1"
   }
 }
   </script>

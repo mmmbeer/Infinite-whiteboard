@@ -27,15 +27,18 @@ def check(browser, origin):
     expect(status).to_have_text("Loading images…")
     expect(page.locator("#surface")).to_have_attribute("aria-busy", "false")
     tabs = page.get_by_role("navigation", name="Timeline chapters").get_by_role("button")
-    expect(tabs).to_have_count(6)
-    for index in [4, 0, 5]:
+    expect(tabs).to_have_count(7)
+    for index in [4, 1, 6]:
         tabs.nth(index).click()
         expect(tabs.nth(index)).to_have_attribute("aria-current", "true")
         assert page.evaluate("""() => {
             const select = document.querySelector('#stop'), name = select.selectedOptions[0].textContent.split(' · ').at(-1);
-            const title = [...document.querySelectorAll('.node-title')].find(t => t.textContent === name);
-            const rect = title.closest('.board-node').getBoundingClientRect(), view = document.querySelector('#surface').getBoundingClientRect();
-            return rect.left >= view.left && rect.right <= view.right && rect.top >= view.top && rect.bottom <= view.bottom;
+            const view = document.querySelector('#surface').getBoundingClientRect();
+            return [...document.querySelectorAll('.node-title')].some(title => {
+                if (title.textContent !== name) return false;
+                const rect = title.closest('.board-node').getBoundingClientRect();
+                return rect.left >= view.left && rect.right <= view.right && rect.top >= view.top && rect.bottom <= view.bottom;
+            });
         }""")
     photos.pop().fulfill(status=503, body="Unavailable")
     expect(page.get_by_role("alert")).to_have_text("Some images could not load.")
