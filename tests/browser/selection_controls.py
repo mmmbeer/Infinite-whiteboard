@@ -243,6 +243,57 @@ def check_canvas_creation(page):
     page.keyboard.press('Escape')
 
 
+def check_move_modifiers(page):
+    page.evaluate("""async () => {
+        const {state,newNode,commit,flushBoardSave} = await import('/js/state.js');
+        Object.assign(state.board, {viewport:{x:35,y:22,zoom:1.25}, groups:[], axes:[], edges:[],
+            nodes:[newNode({id:'first',x:103,y:137,w:100,h:70}), newNode({id:'second',x:408,y:241,w:100,h:70})]});
+        Object.assign(state.board.settings, {snapEnabled:true, gridSnap:true, gridSize:40});
+        commit('modifier fixture',false); await flushBoardSave();
+    }""")
+    page.reload()
+    first = page.locator('[data-id="first"] .node-title')
+    second = page.locator('[data-id="second"] .node-title')
+    first.click(); second.click(modifiers=['Control'])
+    start = point(first)
+    def positions():
+        return [(n['x'],n['y']) for n in board(page)['nodes']]
+    def raw(x, y):
+        return math.isclose(x, y, abs_tol=1.0)
+    initial = positions()
+
+    # Shift latches the initial axis; crossing the diagonal cannot flip it mid-drag.
+    page.mouse.move(*start); page.keyboard.down('Shift'); page.mouse.down()
+    page.mouse.move(start[0]+15,start[1]+2)
+    page.mouse.move(start[0]+57,start[1]+126)
+    snapped = positions()
+    assert snapped == [(160,137),(465,241)], snapped
+    # Releasing modifiers updates the preview even when the mouse is stationary.
+    page.keyboard.down('Control')
+    unconstrained_x = positions()
+    assert raw(unconstrained_x[0][0],103+57/1.25) and unconstrained_x[0][1] == 137
+    assert page.locator('.alignment-guide').count() == 0
+    page.keyboard.up('Control')
+    assert positions() == snapped
+    page.keyboard.down('Control'); page.keyboard.up('Shift')
+    free = positions()
+    assert raw(free[0][0],103+57/1.25) and raw(free[0][1],137+126/1.25)
+    assert raw(free[1][0]-free[0][0],305) and raw(free[1][1]-free[0][1],104)
+    page.keyboard.down('Shift')
+    assert positions()[0][0] == 103 and raw(positions()[0][1],free[0][1])
+    page.keyboard.press('Escape'); page.mouse.up()
+    page.keyboard.up('Shift'); page.keyboard.up('Control')
+    assert positions() == initial
+
+    start = point(first)
+    page.mouse.move(*start); page.mouse.down(); page.keyboard.down('Control')
+    page.mouse.move(start[0]+31,start[1]+19); page.mouse.up(); page.keyboard.up('Control')
+    final = positions()
+    assert raw(final[0][0],103+31/1.25) and raw(final[0][1],137+19/1.25)
+    page.get_by_role('button',name='Undo',exact=True).click()
+    assert positions() == initial
+
+
 if __name__ == '__main__':
     dist = Path(__file__).resolve().parents[2] / 'dist'
     with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=dist)) as server:
@@ -255,5 +306,6 @@ if __name__ == '__main__':
             page.set_default_timeout(5000)
             page.goto(f'http://127.0.0.1:{server.server_port}/app/')
             check(page)
+            check_move_modifiers(page)
             assert not errors, errors
             browser.close()

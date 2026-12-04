@@ -31,7 +31,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Select a card and drag the round handle above it to rotate freely. Hold `Shift` to snap to 15° increments. Drag any of the four square corner handles to resize a card. Hold `Shift` to preserve its aspect ratio. On a calendar event, the dates set its length along the timeline. Use the separate date handles to change that span.
 - Drag a corner of a multi-selection or frame to scale its cards together. Drag the round handle to rotate around the shared center. Hold Shift to rotate in 15° steps. Locked items and axis bindings retain their placement.
 - Select cards and choose **Group selection** or press `Ctrl/Cmd+G`.
-- Drag selected cards with alignment snapping and live guides. Hold `Alt` to bypass snapping. Board settings can also enable dot-grid and axis-tick snapping.
+- Hold `Shift` while dragging a node to lock movement to the first horizontal or vertical direction. Hold `Ctrl` (or `Cmd` on Mac) to temporarily bypass alignment guides, the grid, and automatic axis attachment. Hold both for a straight, unsnapped move. You can press or release either key during the drag. Existing timeline bindings stay attached.
 - Use **Arrange** or the multi-selection inspector to align edges or centers, distribute equal gaps, or auto-layout a selection as a grid, row, or column.
 - Bring cards forward or send them backward with the context menu or `[` and `]` shortcuts.
 - Lock or hide cards, frames, axes, and paths. Open **Layers** to find, unlock, or restore items that cannot be clicked on the canvas. Full board backups retain hidden items. Captures and visible-content exports omit them.
@@ -50,11 +50,11 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Era axes support categorical eras and numeric ranges. Attach a card from its inspector, choose an era or value, and the card will follow axis movement and scale changes. Cards dropped directly on a tick can attach automatically. Arrange tools preserve a card’s axis value while changing its perpendicular offset. Select **Detach from axis** in the inspector to move it freely.
 - Use the inspector to edit descriptions, categories, tags, groups, dimensions, and text. Markdown cards open a full editor with visual and source modes, formatting controls, tables, task lists, quotes, code blocks, links, and keyboard formatting shortcuts.
 - Choose **Capture**, then drag across a region to download a PNG automatically.
-- Open **Export ZIP** and choose **Back up board** for the complete board and its original assets. Choose **Export visible content** to omit hidden items and the contents of collapsed frames.
-- On your first visit, or from **Boards → New board**, choose a blank canvas, an illustrated starter layout, or a saved card or frame template. Enter a title or keep the suggested one, then select **Create board**. Returning visits reopen your last board.
+- Open **Boards → Export** and choose **Back up board** for the complete board and its original assets. Choose **Export visible content** to omit hidden items and the contents of collapsed frames.
+- On your first visit, or from **Boards → New**, choose a blank canvas, an illustrated starter layout, or a saved card or frame template. Enter a title or keep the suggested one, then select **Create board**. Returning visits reopen your last board.
 - Open **Layers** (`L`) for the right-side inspector. Use **Add layer** and click a layer name to make it active for new items. Drag a grip to reorder layers or items. Ctrl-click or Cmd-click item names to move a selection together. Drop an item on a layer heading to move it to the front of that layer. The top row draws in front. With a grip focused, Up/Down changes its order and Left/Right moves an item to an adjacent layer. Undo restores the previous arrangement.
-- Open **Boards** to switch, duplicate, archive, or delete local boards. Restore an exported ZIP as a new board, merge it into the current board, or replace the current board.
-- Open **Boards → History** to create checkpoints or restore automatically persisted earlier versions after a browser restart.
+- Open the **Boards** menu at the left of the header. Hover, click, or tap **Local** to switch boards. **Manage boards** opens the archive, duplicate, and delete controls. **Import** accepts board backups and files for the current board.
+- Open **Boards → Local → Manage boards → History** to create checkpoints or restore automatically persisted earlier versions after a browser restart.
 - Choose **Find** or press `Ctrl/Cmd+K` to search text, Markdown, descriptions, tags, categories, groups, axes, and connection labels, then jump directly to a result.
 - Open **Board settings** from the toolbar or press **S**. The inspector applies edits as you make them. Select an object to inspect it, or close board settings to return to your selection. Choose one of 20 nine-color palettes. Card, frame, axis, and connection color controls show its swatches. Use **+** beside the swatches to pick a custom color.
 - Choose a default node style in **Settings**. The card inspector can override it or restore **Board default**. **Frameless** shows the full image on the canvas, including transparency.
@@ -143,6 +143,7 @@ For browser checks, install Python Playwright and Chromium. Set `WHITEBOARD_CHRO
 
 ```bash
 python tests/browser/new_board.py
+python tests/browser/board_menu.py
 python tests/browser/layer_inspector.py
 python tests/browser/canvas_gestures.py
 python tests/browser/board_appearance.py

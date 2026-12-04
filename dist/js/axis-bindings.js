@@ -83,10 +83,12 @@ export function nearestAxisValue(axis, point) {
   return axis.eras[index];
 }
 
-export function findAxisAttachment(node, threshold = 16) {
+export function findAxisAttachment(node, threshold = 16, along = null) {
   const center = { x: node.x + node.w / 2, y: node.y + node.h / 2 };
   let best = null;
   state.board.axes.filter((axis) => !axis.hidden).forEach((axis) => {
+    // Calendar lane placement or a perpendicular tick could move the locked coordinate.
+    if (along && (axis.orientation !== along || axis.mode === "date")) return;
     const value = nearestAxisValue(axis, center); if (value === null) return;
     const point = axisPoint(axis, value);
     const distance = Math.hypot(center.x - point.x, center.y - point.y);

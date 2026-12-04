@@ -12,6 +12,7 @@ export function toast(title, message = "", type = "success", duration = 3400) {
 }
 
 export function openModal({ title, content, actions = [], onClose }) {
+  const opener = document.activeElement;
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop";
   const actionHtml = actions.map((action, index) => `<button class="button ${action.className || ""}" data-action="${index}">${escapeHtml(action.label)}</button>`).join("");
@@ -22,6 +23,7 @@ export function openModal({ title, content, actions = [], onClose }) {
   const close = (value) => {
     backdrop.remove();
     document.removeEventListener("keydown", onKey);
+    if (document.activeElement === document.body && opener?.isConnected) opener.focus({ preventScroll: true });
     onClose?.(value);
   };
   const onKey = (event) => event.key === "Escape" && backdrop === modalRoot().lastElementChild && close(null);

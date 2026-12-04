@@ -22,7 +22,7 @@ const steps = [
   {
     target: ".tool-rail",
     title: "Select and transform",
-    copy: "Drag a card by its header. Left-drag empty canvas to box-select. Ctrl-click or Cmd-click toggles one item. Click empty canvas to clear. Drag a selected card to move the set, a corner to scale it, or the round handle to rotate.",
+    copy: "Drag a card by its header. Hold Shift to move horizontally or vertically. Hold Ctrl or Cmd to bypass snapping. Drag empty canvas to box-select or Ctrl-click to toggle a card. Drag a selected card to move the set, a corner to scale it, or the round handle to rotate.",
   },
   {
     target: "[data-tool='connect']",
@@ -47,12 +47,12 @@ const steps = [
   {
     target: "#boards-btn",
     title: "Local history and boards",
-    copy: "Boards are saved locally as you work. The Boards panel switches boards, creates checkpoints, restores history, and imports a previous board backup.",
+    copy: "Open Local to switch boards. Choose Manage boards for archives, checkpoints, and history.",
   },
   {
-    target: "#export-btn",
+    target: "#boards-btn",
     title: "Take everything with you",
-    copy: "Choose Back up board for all items and original assets, or Export visible content for a shareable ZIP. Open Settings whenever you want to replay this tutorial or adjust snapping and connection defaults.",
+    copy: "Open Export in the Boards menu. Choose Back up board for all items and original assets, or Export visible content for a shareable ZIP. Open Settings whenever you want to replay this tutorial or adjust snapping and connection defaults.",
   },
 ];
 

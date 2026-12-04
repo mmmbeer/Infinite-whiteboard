@@ -89,9 +89,12 @@ export function snapCandidates(movingIds) {
 }
 
 export function snapAdjustment(movingItems, rawDx, rawDy, options = {}) {
-  const settings = state.board.settings || {}; if (!settings.snapEnabled || options.disable) return { dx: rawDx, dy: rawDy, guides: [] };
+  const dx = options.along === "y" ? 0 : rawDx;
+  const dy = options.along === "x" ? 0 : rawDy;
+  const settings = state.board.settings || {};
+  if (!settings.snapEnabled || options.disable) return { dx, dy, guides: [] };
   const movingIds = options.movingIds || new Set(movingItems.map((item) => item.id)); const moving = boundsOf(movingItems.map(itemBounds));
-  const translated = { x: moving.x + rawDx, y: moving.y + rawDy, w: moving.w, h: moving.h };
+  const translated = { x: moving.x + dx, y: moving.y + dy, w: moving.w, h: moving.h };
   const threshold = (Number(settings.snapDistance) || 8) / (options.zoom || 1);
   const { xLines, yLines } = options.lines || snapCandidates(movingIds);
   const movingX = [translated.x, centerX(translated), translated.x + translated.w];
@@ -114,10 +117,12 @@ export function snapAdjustment(movingItems, rawDx, rawDy, options = {}) {
     if (!snapX || Math.abs(gridX.delta) < Math.abs(snapX.delta)) snapX = gridX;
     if (!snapY || Math.abs(gridY.delta) < Math.abs(snapY.delta)) snapY = gridY;
   }
+  if (options.along === "x") snapY = null;
+  if (options.along === "y") snapX = null;
   const guides = [];
   if (snapX) guides.push({ axis: "x", value: snapX.line.value, kind: snapX.line.kind });
   if (snapY) guides.push({ axis: "y", value: snapY.line.value, kind: snapY.line.kind });
-  return { dx: rawDx + (snapX?.delta || 0), dy: rawDy + (snapY?.delta || 0), guides };
+  return { dx: dx + (snapX?.delta || 0), dy: dy + (snapY?.delta || 0), guides };
 }
 
 export function selectionBounds() {

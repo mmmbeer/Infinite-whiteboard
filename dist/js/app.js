@@ -21,7 +21,8 @@ import { addNode, canRedo, canUndo, commit, getNode, loadBoard, onSaveStatus, re
 import { closeContextMenu, openContextMenu, openModal, promptDialog, toast } from "./ui.js";
 import { $, $$, csvList, escapeHtml, isTypingTarget } from "./utils.js";
 import { showNewBoard } from "./new-board.js";
-import { restoreBoardFile, showBoardManager, showSearch } from "./workspace.js";
+import { bindBoardMenu } from "./board-menu.js";
+import { restoreBoardFile, showBoardManager, showSearch, startNewBoard, switchBoard } from "./workspace.js";
 import { alignSelection, autoLayoutSelection, distributeSelection, selectionBounds } from "./arrange.js";
 import { reorderSelected, setSelectedState, toggleGroupCollapse, translateSelection } from "./item-actions.js";
 import { showBookmarks } from "./navigation.js";
@@ -288,6 +289,7 @@ function showShortcuts() {
   const shortcuts = [
     ["Select / multi-select / pan / connect", "V / M / H / C"], ["Pan canvas", "Right drag / one finger"], ["Trackpad or wheel pan", "Scroll"], ["Pointer-centered zoom", "Ctrl/Cmd + scroll"],
     ["Draw strokes, paths, or shapes", "D"], ["Place free text", "T"], ["Square or circle", "Shift + drag"], ["Marquee select", "Left drag / Multi tool"], ["Free path anchor", "Ctrl/Cmd + drag"], ["Snap rotation to 15°", "Shift + rotate"], ["Create item / upload", "N / U"], ["Add axis / capture", "A / P"],
+    ["Move horizontally or vertically", "Shift + drag"], ["Move without snapping", "Ctrl/Cmd + drag"],
     ["Add or remove from selection", "Ctrl/Cmd + click"], ["Select all", "Ctrl/Cmd + A"], ["Copy / cut / paste", "Ctrl/Cmd + C / X / V"],
     ["Duplicate selection", "Ctrl/Cmd + D"], ["Group / ungroup", "Ctrl/Cmd + G / Shift + Ctrl/Cmd + G"],
     ["Find on board", "Ctrl/Cmd + K"],
@@ -362,6 +364,22 @@ function updateActionStates() {
   if (state.tool === "connect" && $("[data-tool='connect']").disabled) canvas?.setTool("select");
 }
 
+function showImportOptions() {
+  const content = document.createElement("div");
+  content.className = "create-menu";
+  const modal = openModal({ title: "Import", content });
+  for (const [label, detail, choose] of [
+    ["Board backup", "Open a ZIP or board JSON to restore its contents.", () => $("#board-file-input").click()],
+    ["Add files to this board", "Images, text, Markdown, CSV, or TSV.", () => chooseUpload(canvas.viewportCenter())],
+  ]) {
+    const button = document.createElement("button");
+    button.className = "create-choice";
+    button.innerHTML = `<strong>${label}</strong><span>${detail}</span>`;
+    button.onclick = () => { modal.close(); choose(); };
+    content.append(button);
+  }
+}
+
 function bindToolbar() {
   $("#open-inspector").onclick = showSelectionEditor;
   $("[data-path-properties]").onclick = showSelectionEditor;
@@ -369,14 +387,18 @@ function bindToolbar() {
   $$(".tool").forEach((button) => button.addEventListener("click", () => setTool(button.dataset.tool)));
   $("#create-fab").onclick = () => showCreateMenu();
   $("#search-btn").onclick = () => showSearch(canvas);
-  $("#boards-btn").onclick = () => showBoardManager(canvas);
+  bindBoardMenu({
+    new: () => startNewBoard(canvas),
+    open: id => switchBoard(canvas, id),
+    manage: () => showBoardManager(canvas),
+    import: showImportOptions,
+    export: showExportOptions,
+  });
   $("#arrange-btn").onclick = showArrange;
   $("#layers-btn").onclick = toggleLayers;
   $("#bookmarks-btn").onclick = () => showBookmarks(canvas);
-  $("#import-btn").onclick = () => chooseUpload(canvas.viewportCenter());
   $("#settings-btn").onclick = showSettings;
   $("#shortcuts-btn").onclick = showShortcuts;
-  $("#export-btn").onclick = showExportOptions;
   $("#undo-btn").onclick = () => { if (undo()) canvas.refresh("history"); };
   $("#redo-btn").onclick = () => { if (redo()) canvas.refresh("history"); };
   $("#zoom-in").onclick = () => canvas.zoomBy(1.2); $("#zoom-out").onclick = () => canvas.zoomBy(1 / 1.2);

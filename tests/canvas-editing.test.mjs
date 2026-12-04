@@ -84,7 +84,7 @@ test("linked children inherit their frame, avoid siblings and undo together with
   assert.equal(addLinkedChild("a"), null);
 });
 
-function gesture(node, { dx = 0, dy = 0, ctrlKey = false, cancel = false } = {}) {
+function gesture(node, { dx = 0, dy = 0, ctrlKey = false, shiftKey = false, header = false, cancel = false } = {}) {
   globalThis.document = new EventTarget();
   globalThis.window = new EventTarget();
   const targets = [];
@@ -94,9 +94,9 @@ function gesture(node, { dx = 0, dy = 0, ctrlKey = false, cancel = false } = {})
     beginLiveTransform() {}, finishLiveTransform() {}, queueLiveNodes() {}, queueLiveItem() {},
     cancelLongPress() {}, showGuides() {}, isGesturing: () => false, refreshSelection() {},
   };
-  selectAndDrag({ target: { closest: () => null }, pointerId: 1, button: 0, ctrlKey, clientX: 10, clientY: 10, timeStamp: performance.now(), preventDefault() {} }, node, canvas);
+  selectAndDrag({ target: { closest: selector => header && selector.includes(".node-bar") }, pointerId: 1, button: 0, ctrlKey, shiftKey, clientX: 10, clientY: 10, timeStamp: performance.now(), preventDefault() {} }, node, canvas);
   for (const type of ["pointermove", cancel ? "pointercancel" : "pointerup"]) {
-    document.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX: 10 + dx, clientY: 10 + dy }));
+    document.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, ctrlKey, shiftKey, clientX: 10 + dx, clientY: 10 + dy }));
   }
   return targets;
 }
@@ -129,6 +129,29 @@ test("Multi tool and modifier taps toggle only after release and cancellation re
   gesture(a, { ctrlKey: true });
   gesture(b, { ctrlKey: true });
   assert.deepEqual([...state.selected], ["a"]);
+});
+
+test("Ctrl drag bypasses automatic tick attachment without moving an unrelated selection", () => {
+  state.board.axes.push({ id: "scale", mode: "number", orientation: "x", x: 0, y: 150, length: 500, min: 0, max: 5, step: 1 });
+  state.selected.add("b");
+  const [a, b] = state.board.nodes;
+  gesture(a, { dx: 122, dy: 100, ctrlKey: true });
+  assert.deepEqual([a.x, a.y, a.axisBinding, b.x, ...state.selected], [122, 100, null, 350, "a"]);
+  undo();
+  const restored = state.board.nodes[0];
+  gesture(restored, { dx: 122, dy: 100, header: true });
+  assert.equal(restored.axisBinding.axisId, "scale");
+  assert.equal(restored.x, 120);
+});
+
+test("Shift drag holds the original cross-axis coordinate when the grid is enabled", () => {
+  const [a] = state.board.nodes;
+  Object.assign(a, { x: 11, y: 15 });
+  Object.assign(state.board.settings, { snapEnabled: true, gridSnap: true, gridSize: 20 });
+  gesture(a, { dx: 46, dy: 13, shiftKey: true });
+  assert.deepEqual([a.x, a.y], [60, 15]);
+  gesture(a, { dx: 11, dy: 51, shiftKey: true, ctrlKey: true });
+  assert.deepEqual([a.x, a.y], [60, 66]);
 });
 
 test("standard anchors use a screen-space radius and allow free placement at every zoom", () => {
