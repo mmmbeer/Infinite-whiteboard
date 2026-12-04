@@ -33,7 +33,10 @@ test("old boards inherit board defaults and custom colors survive normalization"
     assert.equal(new Set(colors).size, 9);
     assert.ok(colors.every(c => /^#[0-9a-f]{6}$/.test(c)));
   }
-  assert.equal(nodeStyles.length, 8);
+  for (const [nodeStyle] of nodeStyles) {
+    const board = normalizeBoard({ nodes: [{ nodeStyle }] });
+    assert.equal(effectiveNodeStyle(board.nodes[0], board.settings), nodeStyle);
+  }
   const board = normalizeBoard({ version: 3, nodes: [{color: "#d8ff64"}], edges: [{}] });
   assert.equal(board.nodes[0].color, "#d8ff64");
   assert.equal(effectiveNodeStyle(board.nodes[0], board.settings), "classic");

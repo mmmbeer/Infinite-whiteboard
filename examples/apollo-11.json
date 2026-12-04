@@ -40,7 +40,9 @@
           "summary": "The service module engine fired while the crew was behind the Moon and out of radio contact with Earth. The burn placed Columbia and Eagle in lunar orbit.",
           "source": "https://en.wikipedia.org/wiki/Apollo_11#Launch_and_flight_to_lunar_orbit"
         }
-      ]
+      ],
+      "lead": "Launch and docking put the astronauts on course. Armstrong, Aldrin and Collins then entered orbit together around the Moon.",
+      "tab": "Outbound"
     },
     {
       "start": "1969-07-20",
@@ -81,7 +83,9 @@
           "summary": "Eagle’s ascent stage lifted off at 17:54 UTC and docked with Columbia later that day. Armstrong and Aldrin transferred the samples and film to the command module.",
           "source": "https://en.wikipedia.org/wiki/Apollo_11#Lunar_ascent"
         }
-      ]
+      ],
+      "lead": "Collins stayed in lunar orbit. On the surface, Armstrong and Aldrin gathered samples and set out instruments before returning to Columbia.",
+      "tab": "On the Moon"
     },
     {
       "start": "1969-07-22",
@@ -109,7 +113,9 @@
           "summary": "Columbia splashed down at 16:50 UTC. Helicopters from USS Hornet recovered the crew, who entered quarantine as a precaution against possible lunar organisms.",
           "source": "https://en.wikipedia.org/wiki/Apollo_11#Splashdown_and_quarantine"
         }
-      ]
+      ],
+      "lead": "The crew headed for Earth while recovery teams prepared to receive the astronauts, the spacecraft and the lunar samples.",
+      "tab": "Earth return"
     }
   ],
   "images": [

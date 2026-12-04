@@ -499,7 +499,8 @@ async function start() {
   const example = url.searchParams.get("example");
   if (example !== null) {
     const { copyExample } = await import("./historical-boards.js");
-    await copyExample(example);
+    await copyExample(example, url.searchParams.get("layout"));
+    url.searchParams.delete("layout");
     url.searchParams.delete("example");
     url.searchParams.delete("new");
     history.replaceState(history.state, "", url);
@@ -519,9 +520,14 @@ async function start() {
   onSaveStatus((status, error) => { const element = $("#save-status"); element.textContent = status === "saving" ? "Saving locally…" : status === "error" ? "Save failed" : "Saved locally"; element.classList.toggle("saving", status === "saving"); element.classList.toggle("error", status === "error"); element.title = status === "error" ? error?.message || "Local save failed" : ""; });
   bindToolbar(); bindDragDrop(); bindClipboard(); bindKeyboard(); subscribe((reason) => { if (reason === "viewport") return; if (reason === "bookmarks") canvas.paintRulers(); if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
   if (created && (created.nodes.length || created.groups.length || created.axes.length)) canvas.fitBoard();
+  document.querySelector("#example-loading").hidden = true;
+  document.querySelector("#viewport").removeAttribute("aria-busy");
   agentTools = installAgentTools(canvas);
   setTimeout(() => showTutorialOnce(), 420);
   if (!state.board.nodes.length && !state.board.axes.length) toast("Board ready", "Double-click, right-click, or long-press anywhere to create.");
 }
 
-start().catch((error) => { document.body.innerHTML = `<main style="padding:2rem;color:white"><h1>Infinite Whiteboard could not start</h1><p>${escapeHtml(error.message)}</p></main>`; });
+start().catch((error) => {
+  document.body.innerHTML = `<main style="padding:2rem;color:white"><h1>Infinite Whiteboard could not start</h1><p>${escapeHtml(error.message)}</p><button type="button">Try again</button></main>`;
+  document.querySelector("main button").onclick = () => location.reload();
+});

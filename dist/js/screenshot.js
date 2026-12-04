@@ -133,7 +133,7 @@ async function drawItems(ctx) {
       probe.style.setProperty("--node-color", node.color || "#ff715b");
       const card = getComputedStyle(probe), bar = getComputedStyle(probe.firstElementChild);
       const frameless = style === "frameless";
-      const header = frameless ? 0 : Math.min(h, parseFloat(bar.height));
+      let header = frameless ? 0 : Math.min(h, parseFloat(bar.height));
       ctx.save();
       ctx.translate(x + w / 2, y + h / 2);
       ctx.rotate((node.rotation || 0) * Math.PI / 180);
@@ -161,12 +161,20 @@ async function drawItems(ctx) {
         if (style === "classic" || style === "rail") {
           ctx.fillStyle = node.color; ctx.fillRect(0, 0, style === "rail" ? 5 : 20, style === "rail" ? h : 2);
         }
-        ctx.fillStyle = getComputedStyle(probe.querySelector(".node-kind")).color; ctx.font = "700 9px monospace";
-        ctx.fillText(node.type.toUpperCase(), 9, header / 2 + 4);
-        let titleX = 18 + ctx.measureText(node.type.toUpperCase()).width;
-        ctx.fillStyle = getComputedStyle(probe.querySelector(".node-title")).color; ctx.font = "650 11px system-ui";
-        if (validIcon(node.icon)) { drawGlyph(ctx, node.icon, titleX, (header-14)/2, 14); titleX += 18; }
-        ctx.fillText(node.title || "", titleX, header / 2 + 4, Math.max(1, w - titleX - 6));
+        if (style === "paper") {
+          ctx.fillStyle = node.color; ctx.fillRect(0, 0, w, 4);
+          ctx.fillStyle = "#242d26"; ctx.font = "600 19px Georgia";
+          const titleX = validIcon(node.icon) ? 32 : 13;
+          if (titleX === 32) drawGlyph(ctx, node.icon, 13, 14, 14);
+          header = wrapText(ctx, node.title, titleX, 27, w - titleX - 13, 21) - 12;
+        } else {
+          ctx.fillStyle = getComputedStyle(probe.querySelector(".node-kind")).color; ctx.font = "700 9px monospace";
+          ctx.fillText(node.type.toUpperCase(), 9, header / 2 + 4);
+          let titleX = 18 + ctx.measureText(node.type.toUpperCase()).width;
+          ctx.fillStyle = getComputedStyle(probe.querySelector(".node-title")).color; ctx.font = "650 11px system-ui";
+          if (validIcon(node.icon)) { drawGlyph(ctx, node.icon, titleX, (header-14)/2, 14); titleX += 18; }
+          ctx.fillText(node.title || "", titleX, header / 2 + 4, Math.max(1, w - titleX - 6));
+        }
         if (style === "index") {
           ctx.fillStyle = "#b7cbdd26";
           for (let line = header + 18; line < h; line += 19) ctx.fillRect(0, line, w, 1);

@@ -28,7 +28,7 @@ export const palettes = Object.entries(colorSets).map(([name, colors]) => ({
 export const paletteFor = settings => palettes.find(p => p.id === settings?.palette) || palettes[0];
 export const nodeStyles = [
   ["classic", "Classic card"], ["outline", "Outline"], ["rail", "Side stripe"], ["banner", "Color header"],
-  ["note", "Sticky note"], ["index", "Ruled index card"], ["rounded", "Rounded panel"], ["frameless", "Frameless"],
+  ["paper", "Paper card"], ["note", "Sticky note"], ["index", "Ruled index card"], ["rounded", "Rounded panel"], ["frameless", "Frameless"],
 ];
 const classicFrame = { id: "classic", label: "Classic", line: "dashed", width: 1, radius: 0, tint: 5 };
 const nestedClassicFrame = { ...classicFrame, line: "dotted", tint: 8 };

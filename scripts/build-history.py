@@ -33,7 +33,7 @@ def chapter_html(index, chapter, images):
                      and (image.get("event") is None or image["event"] == event["title"]))]
         items.append(f'''<li><div class="event-when">{when}</div><div><h3>{escape(event["title"])}</h3>
             <p>{escape(event["summary"])}</p><a class="citation" href="{escape(event["source"])}">Wikipedia · {escape(event["title"])}</a>{art}</div></li>''')
-    return f'<section class="chapter" id="chapter-{index}"><h2>{escape(chapter["title"])}</h2><ol>{"".join(items)}</ol></section>'
+    return f'<section class="chapter history-chapter" id="chapter-{index}"><h2>{escape(chapter["title"])}</h2><p>{escape(chapter["lead"])}</p><ol>{"".join(items)}</ol></section>'
 
 
 def render(slug, topic):
@@ -79,8 +79,9 @@ def render(slug, topic):
       <a href="#chronology">Read the chronology</a></div><p class="local-note">Your copy saves in this browser.</p></div>
       {figure(image)}</header>
     <section class="canvas-section wrap" aria-labelledby="canvas-title"><h2 id="canvas-title">Explore the whiteboard</h2>
-      <p>Drag to pan or choose a date, image or activity from the list.</p>
-      <iframe src="./viewer.html?example={slug}" title="Explore the {title}" loading="lazy"></iframe></section>
+      <p>Choose a chapter above the canvas. Read each row from left to right, or pick an individual event from the list.</p>
+      <iframe src="./viewer.html?example={slug}" title="Explore the {title}" loading="lazy"></iframe>
+      <p class="calendar-option"><a href="../app/?example={slug}&amp;layout=calendar">Open a date-scale copy</a> to measure elapsed time and compare overlapping events.</p></section>
     <div class="reading"><div class="reading-layout wrap" id="chronology"><aside><nav aria-label="Timeline chapters">{index}<a href="#activity">Source workshop</a></nav></aside>
     <div class="chronology">{chronology}
       <section class="workshop" id="activity"><h2>Source workshop</h2><p>{escape(topic["activity"])}</p>

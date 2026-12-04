@@ -191,3 +191,13 @@
 .drawing-mode, .drawing-mode * { cursor: crosshair !important; }
 .drawing-mode .board-node.selected[data-style="drawing"] { outline: none; }
 .drawing-mode .board-node .anchor, .drawing-mode .node-transform-handle { visibility: hidden; }
+
+.board-node[data-style="paper"] { display: flex; flex-direction: column; background: #f5f1e6; border: 0; border-top: 4px solid var(--node-color); color: #222b25; box-shadow: 0 2px 5px #14191638; }
+[data-style="paper"] .node-bar { flex: none; min-height: 34px; height: auto; padding: 9px 13px 2px; border: 0; background: transparent; }
+[data-style="paper"] .node-title { font: 600 19px/1.12 Georgia, serif; letter-spacing: -.02em; color: #242d26; white-space: normal; }
+[data-style="paper"] .node-kind { display: none; }
+[data-style="paper"] .node-body { flex: 1; min-height: 0; height: auto; }
+[data-style="paper"] .node-text { padding: 5px 13px 10px; font: 13px/1.4 system-ui, sans-serif; color: #28362d; }
+[data-style="paper"] .node-text strong { color: #5a4a34; font-variant-numeric: tabular-nums; }
+[data-style="paper"] .node-text a { color: #345d55; }
+[data-style="paper"] :is(.add-child,.move-branch,.node-state) { color: #394e43; }

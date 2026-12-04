@@ -1,7 +1,7 @@
 {
   "title": "World War I timeline",
   "period": "1914 to 1919",
-  "summary": "Follow the July Crisis from Sarajevo to the declarations of war, compare campaigns on different fronts, and trace the path from the German spring offensive to the Paris peace talks.",
+  "summary": "Trace how the July Crisis spread across empires, why the fighting outlasted governments, and how the peace settlement sparked protests as far away as Beijing.",
   "palette": "terracotta",
   "lanes": [
     "Diplomacy and society",
@@ -10,7 +10,8 @@
   "chapters": [
     {
       "start": "1914-06-28",
-      "title": "The July Crisis and the widening war",
+      "title": "A European crisis becomes a world war",
+      "lead": "In six months, a dispute over Serbia drew armies into Belgium, East Prussia, West Africa and China.",
       "events": [
         {
           "date": "1914-06-28",
@@ -41,6 +42,20 @@
           "source": "https://en.wikipedia.org/wiki/British_entry_into_World_War_I"
         },
         {
+          "date": "1914-08-26",
+          "lane": 1,
+          "title": "Togoland surrenders",
+          "summary": "African troops serving with British and French forces helped capture the German colony. The surrender cut Germany off from a major wireless station in West Africa.",
+          "source": "https://en.wikipedia.org/wiki/Togoland_campaign"
+        },
+        {
+          "date": "1914-08-30",
+          "lane": 1,
+          "title": "Defeat at Tannenberg",
+          "summary": "Germany defeated Russia’s Second Army in East Prussia. While the advance on Paris faltered, the eastern front was already producing a different war of movement.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Tannenberg"
+        },
+        {
           "date": "1914-09-06",
           "lane": 1,
           "title": "First Battle of the Marne",
@@ -53,13 +68,28 @@
           "title": "Tsingtao surrenders",
           "summary": "After a siege by Japanese and British forces, Germany surrendered its leased base on the Chinese coast. The war was already reshaping control of ports in East Asia.",
           "source": "https://en.wikipedia.org/wiki/Siege_of_Tsingtao"
+        },
+        {
+          "date": "1914-12-25",
+          "lane": 0,
+          "title": "Christmas truces",
+          "summary": "Along parts of the Western Front, soldiers met between the trenches to bury the dead, exchange small gifts and talk. Fighting continued in other sectors.",
+          "source": "https://en.wikipedia.org/wiki/Christmas_truce"
         }
       ]
     },
     {
-      "start": "1915-04-24",
-      "title": "Genocide and a war of attrition",
+      "start": "1915-03-10",
+      "title": "The war crosses new borders",
+      "lead": "Troops from India fought in France as the Ottoman government targeted Armenians and Italy joined the Allies.",
       "events": [
+        {
+          "date": "1915-03-10",
+          "lane": 1,
+          "title": "Indian Corps at Neuve Chapelle",
+          "summary": "Indian and British divisions attacked together in northern France. The battle brought soldiers recruited across British India into a major Western Front offensive.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Neuve_Chapelle"
+        },
         {
           "date": "1915-04-24",
           "lane": 0,
@@ -75,6 +105,27 @@
           "source": "https://en.wikipedia.org/wiki/Gallipoli_campaign"
         },
         {
+          "date": "1915-05-07",
+          "lane": 0,
+          "title": "Lusitania sinks",
+          "summary": "A German submarine sank the passenger liner off Ireland. Civilian deaths sharpened the dispute between Germany and the still-neutral United States over the war at sea.",
+          "source": "https://en.wikipedia.org/wiki/Sinking_of_the_RMS_Lusitania"
+        },
+        {
+          "date": "1915-05-23",
+          "lane": 0,
+          "title": "Italy enters the war",
+          "summary": "Italy declared war on Austria-Hungary. A new front took shape in the Alps and along the Isonzo River.",
+          "source": "https://en.wikipedia.org/wiki/Italian_entry_into_World_War_I"
+        }
+      ]
+    },
+    {
+      "start": "1916-02-21",
+      "title": "A year of attrition",
+      "lead": "Verdun and the Somme overlapped. At the same time, offensives in Galicia and the Hejaz put new pressure on the Central Powers.",
+      "events": [
+        {
           "date": "1916-02-21",
           "lane": 1,
           "title": "Battle of Verdun",
@@ -83,11 +134,32 @@
           "end": "1916-12-18"
         },
         {
+          "date": "1916-04-24",
+          "lane": 0,
+          "title": "Easter Rising in Dublin",
+          "summary": "Irish republicans occupied buildings in Dublin and proclaimed a republic. The British authorities suppressed the rising, and executions of its leaders changed public opinion in Ireland.",
+          "source": "https://en.wikipedia.org/wiki/Easter_Rising"
+        },
+        {
           "date": "1916-05-31",
           "lane": 1,
           "title": "Battle of Jutland",
           "summary": "British and German fleets met off Denmark. Britain lost more ships but retained the fleet strength to maintain its blockade.",
           "source": "https://en.wikipedia.org/wiki/Battle_of_Jutland"
+        },
+        {
+          "date": "1916-06-04",
+          "lane": 1,
+          "title": "Russia attacks in Galicia",
+          "summary": "Russian armies under Aleksei Brusilov broke through Austro-Hungarian lines. The offensive forced the Central Powers to shift troops between fronts.",
+          "source": "https://en.wikipedia.org/wiki/Brusilov_offensive"
+        },
+        {
+          "date": "1916-06-10",
+          "lane": 1,
+          "title": "Revolt in the Hejaz",
+          "summary": "Forces loyal to Sharif Hussein attacked Ottoman positions in Mecca. The uprising opened another front and raised the question of who would govern Arab lands after the war.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Mecca_(1916)"
         },
         {
           "date": "1916-07-01",
@@ -100,9 +172,17 @@
       ]
     },
     {
-      "start": "1917-04-06",
-      "title": "Revolution, armistice and peace",
+      "start": "1917-03-15",
+      "title": "Revolution and American entry",
+      "lead": "The United States entered the war as Russia’s government lost its hold. Wartime shipping tied a Canadian port directly to the fighting overseas.",
       "events": [
+        {
+          "date": "1917-03-15",
+          "lane": 0,
+          "title": "Nicholas II abdicates",
+          "summary": "Strikes, demonstrations and a garrison revolt brought down Russia’s monarchy. The provisional government kept Russia in the war, a decision that deepened divisions at home.",
+          "source": "https://en.wikipedia.org/wiki/Abdication_of_Nicholas_II"
+        },
         {
           "date": "1917-04-06",
           "lane": 0,
@@ -111,12 +191,33 @@
           "source": "https://en.wikipedia.org/wiki/United_States_declaration_of_war_on_Germany_%281917%29"
         },
         {
+          "date": "1917-10-24",
+          "lane": 1,
+          "title": "Breakthrough at Caporetto",
+          "summary": "Austro-Hungarian and German forces broke the Italian line. Italy’s retreat to the Piave displaced civilians and brought British and French reinforcements to the front.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Caporetto"
+        },
+        {
           "date": "1917-11-07",
           "lane": 0,
           "title": "Bolsheviks seize power",
           "summary": "An uprising in Petrograd brought the Bolsheviks to power. The name October Revolution follows the calendar then in use in Russia.",
           "source": "https://en.wikipedia.org/wiki/October_Revolution"
         },
+        {
+          "date": "1917-12-06",
+          "lane": 0,
+          "title": "Halifax harbour explodes",
+          "summary": "A collision set a munitions ship ablaze in the Canadian port. Its explosion devastated nearby neighborhoods, bringing the danger of wartime shipping into civilian homes.",
+          "source": "https://en.wikipedia.org/wiki/Halifax_Explosion"
+        }
+      ]
+    },
+    {
+      "start": "1918-03-03",
+      "title": "Armistices and an unsettled peace",
+      "lead": "Fighting ended through separate agreements. At Paris, delegates faced competing claims over borders and colonies.",
+      "events": [
         {
           "date": "1918-03-03",
           "lane": 0,
@@ -139,6 +240,13 @@
           "source": "https://en.wikipedia.org/wiki/Battle_of_Amiens_%281918%29"
         },
         {
+          "date": "1918-10-30",
+          "lane": 0,
+          "title": "Ottoman armistice at Mudros",
+          "summary": "Ottoman representatives signed an armistice with the Allies. Fighting against the Ottoman Empire ended under a separate agreement from the one Germany would sign in November.",
+          "source": "https://en.wikipedia.org/wiki/Armistice_of_Mudros"
+        },
+        {
           "date": "1918-11-11",
           "lane": 0,
           "title": "Armistice takes effect",
@@ -146,11 +254,25 @@
           "source": "https://en.wikipedia.org/wiki/Armistice_of_11_November_1918"
         },
         {
+          "date": "1918-11-25",
+          "lane": 1,
+          "title": "Surrender in East Africa",
+          "summary": "German commander Paul von Lettow-Vorbeck formally surrendered at Abercorn. News of the European armistice had taken days to reach his forces in northern Rhodesia.",
+          "source": "https://en.wikipedia.org/wiki/East_African_campaign_(World_War_I)"
+        },
+        {
           "date": "1919-01-18",
           "lane": 0,
           "title": "Paris Peace Conference opens",
           "summary": "Delegations gathered in Paris to decide the terms of peace. Their decisions redrew borders and shaped the proposed League of Nations.",
           "source": "https://en.wikipedia.org/wiki/Paris_Peace_Conference_%281919%E2%80%931920%29"
+        },
+        {
+          "date": "1919-05-04",
+          "lane": 0,
+          "title": "Students protest in Beijing",
+          "summary": "Students protested the Paris negotiators’ decision to transfer Germany’s rights in Shandong to Japan. Demonstrations and boycotts spread the dispute beyond the conference rooms.",
+          "source": "https://en.wikipedia.org/wiki/May_Fourth_Movement"
         },
         {
           "date": "1919-06-28",

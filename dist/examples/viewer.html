@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,follow">
+  <link rel="stylesheet" href="../css/example-loading.css">
   <title>Whiteboard example viewer | Infinite Whiteboard</title>
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/canvas.css">
@@ -21,14 +22,26 @@
     <button id="fit" aria-label="Fit whole board" title="Fit whole board" disabled>Fit</button>
     <button id="larger" aria-label="Zoom in" title="Zoom in" disabled>+</button>
   </header>
+  <nav id="chapter-nav" aria-label="Timeline chapters" hidden></nav>
   <div id="canvas-ruler" aria-hidden="true" hidden><div class="ruler-track"></div></div>
-  <main id="surface" tabindex="0" aria-label="Whiteboard canvas. Scroll or drag to pan.">
+  <main aria-busy="true" id="surface" tabindex="0" aria-label="Whiteboard canvas. Scroll or drag to pan.">
     <div id="extent"><div class="world"><div class="board-stack">
       <div class="axes-layer"></div><div class="groups-layer"></div>
       <div class="edges-layer" aria-hidden="true"></div><div class="nodes-layer"></div>
     </div></div></div>
   </main>
-  <p id="viewer-error" role="alert" hidden></p>
-  <script type="module" src="../js/example-viewer.js"></script>
+  <div id="example-loading" class="example-loading" role="status">Loading whiteboard…</div>
+  <div id="viewer-error" class="example-loading" hidden><span role="alert"></span><button type="button">Try again</button></div>
+  <script type="module">
+    const error = document.getElementById("viewer-error");
+    error.querySelector("button").onclick = () => location.reload();
+    import("../js/example-viewer.js").then(module => module.start()).catch(cause => {
+      document.getElementById("example-loading").hidden = true;
+      document.getElementById("surface").setAttribute("aria-busy", "false");
+      document.getElementById("stop").replaceChildren(new Option("Board unavailable", ""));
+      error.querySelector("span").textContent = cause.message || "The board could not be loaded.";
+      error.hidden = false;
+    });
+  </script>
 </body>
 </html>
