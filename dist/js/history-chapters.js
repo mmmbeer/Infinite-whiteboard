@@ -14,7 +14,19 @@ export function buildHistoryChapters(topic) {
   board.settings.palette = topic.palette;
   const colors = paletteFor(board.settings).colors;
   const stops = [], sections = [], assets = new Map(), eventsByKey = new Map();
-  let x = 0, y = 0;
+  const chapterCards = new Map();
+  const archive = new Map();
+  let x = 0, y = 0, panelCount = 0;
+
+  function imageFields(image) {
+    if (!archive.has(image.file)) {
+      const id = uid("asset");
+      archive.set(image.file, id);
+      assets.set(id, { name: image.file, url: new URL("../assets/history/" + image.file, import.meta.url).href });
+    }
+    return { type: "image", title: image.caption, description: image.caption + " " + image.credit + " · " + image.license + ". " + image.source,
+      assetId: archive.get(image.file), nodeStyle: "classic", color: colors[4] };
+  }
 
   function frame(title, subtitle, columns, shortTitle) {
     const w = inset * 2 + columns * (cardW + gap) - gap;
@@ -28,7 +40,7 @@ export function buildHistoryChapters(topic) {
       board.nodes.push(newNode({ type: "free-text", title: content, content, x: x + inset, y: y + offset,
         w: w - inset * 2, h: 50, fontSize: size, fontFamily: family, color: "#eeeae0", groupId: group.id }));
     }
-    if (sections.length % 2) x += w + 56;
+    if (++panelCount % 2) x += w + 56;
     else { x = 0; y += chapterH + 70; }
     return group;
   }
@@ -41,6 +53,42 @@ export function buildHistoryChapters(topic) {
     return node;
   }
 
+  const columnsAcross = Math.ceil(topic.chapters.length / 2);
+  const overview = frame(topic.title, topic.summary, 4, "Overview");
+  const plateWidth = columnsAcross === 2 ? 456 : cardW;
+  const tileStep = (overview.w - 2 * inset - plateWidth - gap) / columnsAcross;
+  const tileLeft = overview.x + inset + plateWidth + gap;
+  const plate = topic.images.find(image => image.file === (topic.overviewImage || topic.hero));
+  const image = card(overview, 0, 1, { ...imageFields(plate), w: plateWidth, h: 282 });
+  stops.push({ group: "Overview", name: "Opening image · " + plate.caption, node: image });
+  card(overview, 0, 1, { title: "Image record", w: plateWidth, y: image.y + image.h + 10, h: 128,
+    content: plate.caption + "\n\n" + link(plate.credit + " · " + plate.license, plate.source) });
+  let previous;
+  topic.chapters.forEach((chapter, index) => {
+    const row = Math.floor(index / columnsAcross);
+    const column = row ? 2 * columnsAcross - 1 - index : index;
+    const tile = card(overview, 0, 1, { title: chapter.title, color: colors[index],
+      x: tileLeft + column * tileStep + 8, w: tileStep - 24,
+      y: overview.y + headerH + row * (cardH + gap),
+      content: "**" + date(chapter.start) + "**\n\n" + chapter.lead });
+    chapterCards.set(tile.id, chapter.title);
+    stops.push({ group: "Overview", name: "Chapter · " + chapter.title, node: tile });
+    if (previous) {
+      const down = index === columnsAcross;
+      board.edges.push({ ...newEdge(previous.id, tile.id, down ? "s" : row ? "w" : "e", down ? "n" : row ? "e" : "w"),
+        color: colors[index], connectionType: "straight" });
+    }
+    previous = tile;
+  });
+  if (topic.routeStudy) {
+    const study = topic.routeStudy;
+    const note = card(overview, 0, 1, { title: study.title,
+      x: tileLeft + 8, y: overview.y + headerH + cardH + gap, w: tileStep - 24,
+      content: study.summary + "\n\n" + link("National Park Service", study.source) });
+    chapterCards.set(note.id, "Source workshop");
+    stops.push({ group: "Overview", name: study.title, node: note });
+  }
+  x = 0; y = chapterH + 70; panelCount = 0;
   const remainingImages = new Set(topic.images);
   for (const chapter of topic.chapters) {
     const items = [];
@@ -58,10 +106,7 @@ export function buildHistoryChapters(topic) {
     const group = frame(chapter.title, chapter.lead, columns, chapter.tab || shortTitle);
     items.forEach(({ event, image }, index) => {
       if (image) {
-        const assetId = uid("asset");
-        assets.set(assetId, { name: image.file, url: new URL("../assets/history/" + image.file, import.meta.url).href });
-        const node = card(group, index, columns, { type: "image", title: image.caption, description: image.caption + " " + image.credit + " · " + image.license + ". " + image.source,
-          nodeStyle: "classic", assetId, color: colors[4] });
+        const node = card(group, index, columns, imageFields(image));
         stops.push({ group: group.title, name: image.caption, node });
         eventsByKey.get(event.title).content += " · " + link("Image record", image.source);
         return;
@@ -75,26 +120,38 @@ export function buildHistoryChapters(topic) {
       if (!eventsByKey.has(event.date)) eventsByKey.set(event.date, node);
     });
   }
-  const workshop = frame("Source workshop", "Use dates, images and accounts from the chapters to build an argument.", 3, "Workshop");
-  function workshopCard(index, title, content) {
-    const node = card(workshop, index, 3, { title, content });
-    stops.push({ group: workshop.title, name: title, node });
-    return node;
+  const workshop = frame("Source workshop", topic.activity, 4, "Workshop");
+  for (const [row, [from, to, label]] of topic.connections.entries()) {
+    const pair = [eventsByKey.get(from), eventsByKey.get(to)].map((event, column) => {
+      const node = card(workshop, 0, 1, { title: event.title, content: event.content, color: event.color,
+        x: workshop.x + inset + column * (cardW + 170), y: workshop.y + headerH + row * (cardH + gap) });
+      stops.push({ group: workshop.title, name: label + " · " + event.title, node });
+      return node;
+    });
+    const study = topic.routeStudy;
+    if (study && from === study.from && to === study.to) {
+      study.routes.forEach((route, i) => {
+        const via = card(workshop, 0, 1, { title: route, type: "drawing", shape: "rectangle", content: route,
+          x: pair[0].x + cardW + 18, y: pair[0].y + 24 + 96 * i, w: 134, h: 58, color: colors[i] });
+        const offset = i ? .73 : .27;
+        board.edges.push({ ...newEdge(pair[0].id, via.id), fromOffset: offset, color: colors[i] },
+          { ...newEdge(via.id, pair[1].id), toOffset: offset, color: colors[i] });
+      });
+    } else {
+      board.edges.push({ ...newEdge(pair[0].id, pair[1].id), label, color: colors[row], connectionType: "straight" });
+    }
   }
-  workshopCard(0, "Investigation", topic.activity);
-  for (const [i, [from, to, label]] of topic.connections.entries()) {
-    const a = eventsByKey.get(from), b = eventsByKey.get(to);
-    workshopCard(i + 1, label, a.title + "\n\n" + b.title + "\n\nWhich source explains the connection?");
-  }
-  const evidence = workshopCard(3, "Evidence note", "Choose a dated entry or a picture. Record one detail and its source.");
-  const claim = workshopCard(4, "Your interpretation", "Explain what the evidence supports. What could change your reading?");
-  board.edges.push({ ...newEdge(evidence.id, claim.id), label: "supports", color: colors[4] });
-  workshopCard(5, "Read an image", topic.images[0].caption + "\n\n" + link("Open the image record", topic.images[0].source) + ". Who made the image, and when?");
+  const evidence = card(workshop, 0, 1, { title: "Evidence note", x: workshop.x + workshop.w - cardW - inset,
+    content: "Choose one of the two connections. Record a detail from each source that supports or challenges the link." });
+  const claim = card(workshop, 0, 1, { title: "Your interpretation", x: evidence.x, y: evidence.y + cardH + gap,
+    content: "State your claim. Which date, detail or image would make you reconsider it?" });
+  board.edges.push({ ...newEdge(evidence.id, claim.id, "s", "n"), color: colors[4] });
+  stops.push({ group: workshop.title, name: evidence.title, node: evidence }, { group: workshop.title, name: claim.title, node: claim });
   board.activeLayerId = "chronology";
   board.layers = [{ id: "chronology", name: "Chapters", items: [] },
     { id: "images", name: "Archive images", items: board.nodes.filter(n => n.assetId).map(n => n.id) }];
   normalizeBoard(board);
   const zoom = Math.min(.95, Math.max(.78, (innerWidth - 100) / sections[0].bounds.w));
   board.viewport = { zoom, x: 30, y: 55 };
-  return { board, assets, stops, sections };
+  return { board, assets, stops, sections, chapterCards };
 }

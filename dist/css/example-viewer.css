@@ -8,7 +8,7 @@
 #extent { position: relative; overflow: hidden; }
 #canvas-ruler { position: absolute; top: 48px; left: 0; width: 100%; height: 28px; pointer-events: none; }
 #surface .board-node, #surface .axis { cursor: inherit; }
-#surface .board-node button, #surface .group-box button, #surface .anchor { display: none !important; }
+#surface .board-node button:not(.open-chapter), #surface .group-box button, #surface .anchor { display: none !important; }
 #surface .node-image { object-fit: contain; }
 #viewer-error { padding: 1rem; position: relative; background: var(--panel); }
 @media(max-width: 460px) { .viewer-tools { padding-inline: 4px; } .viewer-tools button { width: 32px; } }
@@ -24,3 +24,8 @@
 #viewer-error.example-loading { position: absolute; }
 #viewer-error button { color: inherit; border: 1px solid currentColor; padding: 6px 9px; background: transparent; white-space: nowrap; }
 #example-loading.image-status, #viewer-error.image-status { inset: auto 12px 12px auto; transform: none; padding: 7px 12px; font-size: .85rem; }
+
+#switch-view { width: auto; padding-inline: 9px; font-size: .82rem; white-space: nowrap; }
+#surface .open-chapter { margin: 0 13px; padding: 2px 0; color: #28574c; font: 600 13px/1.35 system-ui,sans-serif; background: transparent; border: 0; border-bottom: 1px solid currentColor; cursor: pointer; }
+#surface .board-node:has(.open-chapter) .node-body { display: flex; flex-direction: column; align-items: start; }
+#surface .board-node:has(.open-chapter) .node-text { flex: 0 1 auto; }

@@ -34,7 +34,7 @@ def run(browser, origin):
         preview = page.frame_locator("iframe")
         select = preview.get_by_role("combobox")
         expect(select).to_be_enabled()
-        expect(preview.locator(".node-image")).to_have_count(len(topic["images"]))
+        expect(preview.locator(".node-image")).to_have_count(len(topic["images"]) + (0 if storyboard or topic.get("defaultLayout") == "calendar" else 1))
         expect(preview.get_by_role("button", name="Previous item")).to_be_disabled()
         preview.get_by_role("button", name="Next item").click()
         assert select.input_value() == "1"
@@ -47,7 +47,7 @@ def run(browser, origin):
             select.select_option(label="Closing letters · A captain turns back")
             expect(preview.locator(".axis")).to_have_count(1)
         select.select_option(label=topic["images"][1]["title" if storyboard else "caption"])
-        image = preview.locator(".node-image").nth(1)
+        image = preview.get_by_alt_text(topic["images"][1]["alt" if storyboard else "caption"], exact=False).last
         page.locator("iframe").evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
         assert image.evaluate("""el => {
           const card = el.getBoundingClientRect(), view = document.querySelector('#surface').getBoundingClientRect();
@@ -64,7 +64,7 @@ def run(browser, origin):
           const {boardDb, assetDb} = await import('/js/database.js');
           const board = await boardDb.get(localStorage.getItem('infinite-whiteboard-current-board'));
           const images = board.nodes.filter(n => n.type === 'image');
-          return images.length === expectedImages && (await Promise.all(images.map(n => assetDb.get(n.assetId))))
+          return new Set(images.map(n => n.assetId)).size === expectedImages && (await Promise.all(images.map(n => assetDb.get(n.assetId))))
             .every(asset => asset.blob.size > 1000 && asset.boardId === board.id);
         }""", len(topic["images"]))
         copy.close()

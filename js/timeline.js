@@ -49,7 +49,7 @@ export function laneLayout(axis, nodes) {
       const length = horizontal ? binding.baseW ?? node.w : binding.baseH ?? node.h;
       const range = dayNumber(binding.endDate) > dayNumber(binding.value);
       const spans = intervals.get(binding.laneId) || [];
-      spans.push({ id: node.id, start: range ? start : start-length/2,
+      spans.push({ id: node.id, size, start: range ? start : start-length/2,
         end: range ? dateRatio(axis, binding.endDate)*axis.length : start+length/2 });
       intervals.set(binding.laneId, spans);
     }
@@ -61,13 +61,29 @@ export function laneLayout(axis, nodes) {
     const height = Math.max(sizes.get(lane.id) || 0, horizontal ? 80 : 160);
     const rowEnds = [], positions = new Map();
     const spans = intervals.get(lane.id) || [];
+    let extent = height;
+    let active = [];
     for (const span of spans.sort((a,b) => a.start-b.start)) {
-      let row = rowEnds.findIndex(end => end + 12 <= span.start);
-      if (row === -1) row = rowEnds.length;
-      rowEnds[row] = span.end;
-      positions.set(span.id, start + row*(height+16));
+      if (axis.compactRows) {
+        // Only neighboring dates constrain this card. A short range bar needs less room than a note.
+        active = active.filter(other => other.end + 12 > span.start);
+        let top = 0;
+        for (const other of active) {
+          if (top + span.size + 26 <= other.top) break;
+          top = Math.max(top, other.bottom + 26);
+        }
+        active.push({ end: span.end, top, bottom: top + span.size });
+        active.sort((a, b) => a.top - b.top);
+        positions.set(span.id, start + top);
+        extent = Math.max(extent, top + span.size);
+      } else {
+        let row = rowEnds.findIndex(end => end + 12 <= span.start);
+        if (row === -1) row = rowEnds.length;
+        rowEnds[row] = span.end;
+        positions.set(span.id, start + row*(height+16));
+        extent = Math.max(extent, (row + 1) * height + row * 16);
+      }
     }
-    const extent = height + Math.max(0,rowEnds.length-1)*(height+16);
     offset += extent + 46;
     return { ...lane, offset: start, positions, extent };
   });

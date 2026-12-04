@@ -12,6 +12,8 @@ python3 start.py
 
 The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.0.0.1:8080/app/`. Keep using the same browser and address so it can load the board saved in that browser profile.
 
+Before copying updated example files to `dist/`, run `python3 scripts/example_assets.py` to refresh the versioned viewer, script, and stylesheet URLs.
+
 ## Core interactions
 
 - Drop images, text, Markdown, CSV, or TSV files at the intended canvas position.

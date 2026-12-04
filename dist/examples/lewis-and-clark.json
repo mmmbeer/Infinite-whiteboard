@@ -206,5 +206,18 @@
       "Two routes rejoin"
     ]
   ],
-  "hero": "ross-hole.webp"
+  "defaultLayout": "calendar",
+  "overviewImage": "expedition-map.webp",
+  "hero": "ross-hole.webp",
+  "routeStudy": {
+    "title": "Two routes back to the Missouri",
+    "summary": "Follow Lewis north to the Marias and Clark along the Yellowstone. Find where the parties meet again on the expedition map.",
+    "source": "https://www.nps.gov/articles/000/the-lewis-and-clark-expedition-separates-at-travelers-rest.htm",
+    "from": "1806-07-03",
+    "to": "1806-08-12",
+    "routes": [
+      "Lewis · Marias",
+      "Clark · Yellowstone"
+    ]
+  }
 }

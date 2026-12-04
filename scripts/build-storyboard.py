@@ -3,6 +3,8 @@ from html import escape
 import json
 from pathlib import Path
 
+from example_assets import viewer_src
+
 ROOT = Path(__file__).resolve().parents[1]
 URL = "https://whiteboard.fairway3games.com/"
 topic = json.loads((ROOT / "examples/frankenstein.json").read_text())
@@ -58,7 +60,7 @@ page = f'''<!doctype html>
       <figure class="record"><img src="../assets/frankenstein/creation.webp" alt="{escape(topic["images"][-1]["alt"])}">
       <figcaption>Frontispiece to the 1831 edition. <a href="{topic["images"][-1]["source"]}">W. Chevalier after Theodor von Holst · Public domain</a></figcaption></figure></header>
     <section class="canvas-section wrap"><h2>Explore the storyboard</h2><p>Follow the chapter ruler from left to right. Each scene has a close-reading note beneath it. The board includes the ending.</p>
-      <iframe src="./viewer.html?example=frankenstein" title="Interactive Frankenstein storyboard" loading="lazy"></iframe></section>
+      <iframe src="{viewer_src('frankenstein')}" title="Interactive Frankenstein storyboard" loading="lazy"></iframe></section>
     <div class="reading"><div class="reading-layout wrap"><aside><nav aria-label="Reading guide">
       <a href="#guide">The novel in ten scenes</a><a href="#author">Mary Shelley in print</a><a href="#notebook">Reader’s notebook</a>
     </nav></aside><div>

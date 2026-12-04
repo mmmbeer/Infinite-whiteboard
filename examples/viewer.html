@@ -4,17 +4,61 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,follow">
-  <link rel="stylesheet" href="../css/example-loading.css">
+  <link rel="stylesheet" href="../css/example-loading.css?v=ec5f03ec1b35">
   <title>Whiteboard example viewer | Infinite Whiteboard</title>
-  <link rel="stylesheet" href="../css/base.css">
-  <link rel="stylesheet" href="../css/canvas.css">
-  <link rel="stylesheet" href="../css/appearance.css">
-  <link rel="stylesheet" href="../css/typefaces.css">
-  <link rel="stylesheet" href="../css/drawing-type.css">
-  <link rel="stylesheet" href="../css/example-viewer.css">
+  <link rel="stylesheet" href="../css/base.css?v=835fa378c3ba">
+  <link rel="stylesheet" href="../css/canvas.css?v=50aab6d112b1">
+  <link rel="stylesheet" href="../css/appearance.css?v=2e3f65679dcd">
+  <link rel="stylesheet" href="../css/typefaces.css?v=663dd4f8ed7c">
+  <link rel="stylesheet" href="../css/drawing-type.css?v=05e5dc8bda17">
+  <link rel="stylesheet" href="../css/example-viewer.css?v=4ffaef7bb869">
+  <script type="importmap">
+{
+  "imports": {
+    "../js/appearance.js": "../js/appearance.js?v=58f2a50320f9",
+    "../js/axes.js": "../js/axes.js?v=b44a215363c1",
+    "../js/axis-bindings.js": "../js/axis-bindings.js?v=77b79986e28a",
+    "../js/board-icons.js": "../js/board-icons.js?v=7fc7b5a738df",
+    "../js/connections.js": "../js/connections.js?v=e082ba28592a",
+    "../js/database.js": "../js/database.js?v=1fb79149f695",
+    "../js/drawing.js": "../js/drawing.js?v=c76e65cf1c1d",
+    "../js/edge-scene.js": "../js/edge-scene.js?v=39a82779110d",
+    "../js/example-preview.js": "../js/example-preview.js?v=bd3df284cee3",
+    "../js/field-notebook.js": "../js/field-notebook.js?v=c54616826305",
+    "../js/free-text.js": "../js/free-text.js?v=de2e49fa0a64",
+    "../js/glyph-data.js": "../js/glyph-data.js?v=51379bef23c8",
+    "../js/groups.js": "../js/groups.js?v=0dce9b76671d",
+    "../js/historical-boards.js": "../js/historical-boards.js?v=432954300c97",
+    "../js/history-chapters.js": "../js/history-chapters.js?v=5024a2b71759",
+    "../js/icons.js": "../js/icons.js?v=3ce483028b48",
+    "../js/item-actions.js": "../js/item-actions.js?v=047d768dffaf",
+    "../js/item-tree.js": "../js/item-tree.js?v=4c323a5b9408",
+    "../js/layer-actions.js": "../js/layer-actions.js?v=5412d8d0d4e6",
+    "../js/layer-order.js": "../js/layer-order.js?v=b061e3b29fd9",
+    "../js/markdown.js": "../js/markdown.js?v=4337d220b722",
+    "../js/nodes.js": "../js/nodes.js?v=57579cff060b",
+    "../js/obstacle-routing.js": "../js/obstacle-routing.js?v=70f10ccd4fd8",
+    "../js/orthogonal.js": "../js/orthogonal.js?v=38510f1f1ff0",
+    "../js/path-geometry.js": "../js/path-geometry.js?v=a5c8777a7a4c",
+    "../js/path-label.js": "../js/path-label.js?v=f8d285415c87",
+    "../js/route-index.js": "../js/route-index.js?v=04d7086b32dc",
+    "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
+    "../js/rulers.js": "../js/rulers.js?v=ae55e5cb4f18",
+    "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
+    "../js/state.js": "../js/state.js?v=2dbdcc295efd",
+    "../js/storyboard.js": "../js/storyboard.js?v=ef8448616cb7",
+    "../js/timeline-stretch.js": "../js/timeline-stretch.js?v=0e96771bb413",
+    "../js/timeline.js": "../js/timeline.js?v=2bcad0f36768",
+    "../js/ui.js": "../js/ui.js?v=27794e8f9a4a",
+    "../js/utils.js": "../js/utils.js?v=20878d8148bf",
+    "../js/waypoint-data.js": "../js/waypoint-data.js?v=abcf52357b13"
+  }
+}
+  </script>
 </head>
 <body>
   <header class="viewer-tools">
+    <button id="switch-view" type="button" hidden>Date scale</button>
     <select id="stop" aria-label="Jump to a board item" disabled><option>Loading board…</option></select>
     <button id="previous" aria-label="Previous item" title="Previous item" disabled>←</button>
     <button id="next" aria-label="Next item" title="Next item" disabled>→</button>
@@ -35,7 +79,7 @@
   <script type="module">
     const error = document.getElementById("viewer-error");
     error.querySelector("button").onclick = () => location.reload();
-    import("../js/example-viewer.js").then(module => module.start()).catch(cause => {
+    import("../js/example-preview.js").then(module => module.start()).catch(cause => {
       document.getElementById("example-loading").hidden = true;
       document.getElementById("surface").setAttribute("aria-busy", "false");
       document.getElementById("stop").replaceChildren(new Option("Board unavailable", ""));
