@@ -1,0 +1,204 @@
+{
+  "title": "Lewis and Clark expedition timeline",
+  "period": "1804 to 1806",
+  "summary": "Follow the Corps of Discovery up the Missouri, across the Bitterroots and down the Columbia. Track where translators, hosts and guides shaped the route and where the returning parties separated.",
+  "palette": "woodland",
+  "lanes": [
+    "Travel and fieldwork",
+    "Encounters and exchange"
+  ],
+  "chapters": [
+    {
+      "start": "1804-05-14",
+      "title": "Up the Missouri",
+      "events": [
+        {
+          "date": "1804-05-14",
+          "lane": 0,
+          "title": "Departure from Camp Dubois",
+          "summary": "Clark led the party away from its winter camp near the mouth of the Missouri. Lewis met the party at St. Charles before it continued upriver.",
+          "source": "https://en.wikipedia.org/wiki/Camp_Dubois"
+        },
+        {
+          "date": "1804-08-03",
+          "lane": 1,
+          "title": "Council with Otoe and Missouria leaders",
+          "summary": "At Council Bluff the captains exchanged speeches and gifts with Otoe and Missouria representatives. The meeting brought different expectations about trade and political authority into view.",
+          "source": "https://en.wikipedia.org/wiki/Timeline_of_the_Lewis_and_Clark_Expedition"
+        },
+        {
+          "date": "1804-08-20",
+          "lane": 0,
+          "title": "Sergeant Floyd dies",
+          "summary": "Charles Floyd died on the journey upriver and was buried on a bluff above the Missouri. He was the expedition’s only member to die during the journey.",
+          "source": "https://en.wikipedia.org/wiki/Charles_Floyd_%28explorer%29"
+        },
+        {
+          "date": "1804-10-24",
+          "lane": 1,
+          "title": "Entering Mandan territory",
+          "summary": "The expedition entered Mandan territory on the upper Missouri and soon visited the earthlodge villages. Mandan and Hidatsa communities were already part of an extensive trade network.",
+          "source": "https://en.wikipedia.org/wiki/Timeline_of_the_Lewis_and_Clark_Expedition"
+        },
+        {
+          "date": "1804-11-02",
+          "lane": 0,
+          "title": "Work begins at Fort Mandan",
+          "summary": "The party began building winter quarters near the Mandan villages. Through the winter, its members traded for food and gathered information about the route west.",
+          "source": "https://en.wikipedia.org/wiki/Fort_Mandan"
+        },
+        {
+          "date": "1805-02-11",
+          "lane": 1,
+          "title": "Jean Baptiste Charbonneau is born",
+          "summary": "Sacagawea gave birth at Fort Mandan. She and her infant son traveled west with the party that spring, alongside her husband Toussaint Charbonneau.",
+          "source": "https://en.wikipedia.org/wiki/Jean_Baptiste_Charbonneau"
+        }
+      ]
+    },
+    {
+      "start": "1805-04-07",
+      "title": "Across the Continental Divide",
+      "events": [
+        {
+          "date": "1805-04-07",
+          "lane": 0,
+          "title": "The party divides at Fort Mandan",
+          "summary": "The keelboat headed downriver with records and specimens. The westbound party continued up the Missouri in smaller boats.",
+          "source": "https://en.wikipedia.org/wiki/Fort_Mandan"
+        },
+        {
+          "date": "1805-06-13",
+          "lane": 0,
+          "title": "Great Falls of the Missouri",
+          "summary": "Lewis reached the first of the great falls. The series of waterfalls forced the party to carry boats and equipment overland.",
+          "source": "https://en.wikipedia.org/wiki/Great_Falls_%28Missouri_River%29"
+        },
+        {
+          "date": "1805-08-12",
+          "lane": 0,
+          "title": "Crossing Lemhi Pass",
+          "summary": "Lewis and a small party crossed the Continental Divide. From the pass, more mountain ranges lay ahead instead of an easy water route to the Pacific.",
+          "source": "https://en.wikipedia.org/wiki/Lemhi_Pass"
+        },
+        {
+          "date": "1805-08-17",
+          "lane": 1,
+          "title": "Negotiations with the Shoshone",
+          "summary": "Sacagawea recognized her brother Cameahwait among the Shoshone. Her interpreting helped the expedition obtain horses for the mountain crossing.",
+          "source": "https://en.wikipedia.org/wiki/Cameahwait"
+        },
+        {
+          "date": "1805-09-04",
+          "lane": 1,
+          "title": "Meeting the Bitterroot Salish",
+          "summary": "At Ross Hole the party met a Salish encampment. The two groups traded horses before the travelers continued into the Bitterroot Mountains.",
+          "source": "https://en.wikipedia.org/wiki/Timeline_of_the_Lewis_and_Clark_Expedition"
+        },
+        {
+          "date": "1805-09-22",
+          "lane": 1,
+          "title": "Nez Perce hosts on the prairie",
+          "summary": "After the difficult mountain crossing the expedition reached Nez Perce communities. Food and assistance helped the party prepare for travel on the Clearwater River.",
+          "source": "https://en.wikipedia.org/wiki/Timeline_of_the_Lewis_and_Clark_Expedition"
+        },
+        {
+          "date": "1805-11-24",
+          "lane": 1,
+          "title": "Choosing winter quarters",
+          "summary": "The party discussed where to spend the winter near the Pacific. The captains recorded the preferences of York and Sacagawea along with those of other members.",
+          "source": "https://en.wikipedia.org/wiki/Fort_Clatsop"
+        },
+        {
+          "date": "1805-12-25",
+          "lane": 0,
+          "title": "Winter at Fort Clatsop",
+          "summary": "The expedition spent the winter south of the Columbia River near Clatsop communities. Party members hunted, made clothing and prepared supplies for the return.",
+          "source": "https://en.wikipedia.org/wiki/Fort_Clatsop",
+          "end": "1806-03-23"
+        }
+      ]
+    },
+    {
+      "start": "1806-03-23",
+      "title": "The return journey",
+      "events": [
+        {
+          "date": "1806-03-23",
+          "lane": 0,
+          "title": "Leaving Fort Clatsop",
+          "summary": "The Corps left its winter quarters and began moving east. Traveling upstream and waiting for snow to clear made the return crossing a different problem.",
+          "source": "https://en.wikipedia.org/wiki/Fort_Clatsop"
+        },
+        {
+          "date": "1806-06-24",
+          "lane": 1,
+          "title": "Nez Perce guides lead the crossing",
+          "summary": "Nez Perce guides helped the party through the snow-covered Bitterroots. The travelers followed a mountain route that local people knew well.",
+          "source": "https://en.wikipedia.org/wiki/Timeline_of_the_Lewis_and_Clark_Expedition"
+        },
+        {
+          "date": "1806-07-03",
+          "lane": 0,
+          "title": "Separate routes east",
+          "summary": "Lewis and Clark divided the party to cover more country. Clark followed the Yellowstone while Lewis explored farther north.",
+          "source": "https://en.wikipedia.org/wiki/Timeline_of_the_Lewis_and_Clark_Expedition"
+        },
+        {
+          "date": "1806-08-12",
+          "lane": 0,
+          "title": "Parties reunite",
+          "summary": "The travelers met again on the Missouri after their separate journeys. The reunited expedition continued downstream toward the Mandan villages.",
+          "source": "https://en.wikipedia.org/wiki/Timeline_of_the_Lewis_and_Clark_Expedition"
+        },
+        {
+          "date": "1806-09-23",
+          "lane": 0,
+          "title": "Return to St. Louis",
+          "summary": "The Corps arrived back in St. Louis. Its journals and surveys later informed the published expedition account and a map of the western route.",
+          "source": "https://en.wikipedia.org/wiki/Lewis_and_Clark_Expedition"
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "date": "1804-10-24",
+      "file": "sheheke.webp",
+      "caption": "A later published portrait of Sheheke, a Mandan leader who met the expedition and later traveled east.",
+      "credit": "McKenney and Hall, portrait published in the nineteenth century",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Chief_Shehaka.jpg"
+    },
+    {
+      "date": "1805-09-04",
+      "file": "ross-hole.webp",
+      "caption": "A 1912 painting imagines the meeting at Ross Hole more than a century after it occurred.",
+      "credit": "Charles M. Russell",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Lewis_and_Clark_Meeting_the_Flatheads_in_Ross_Hole%2C_September_4%2C_1805.jpg"
+    },
+    {
+      "date": "1806-09-23",
+      "file": "expedition-map.webp",
+      "caption": "The expedition route as published in 1814, eight years after the return to St. Louis.",
+      "credit": "William Clark, copied by Samuel Lewis",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Map_of_Lewis_and_Clark%27s_Track%2C_Across_the_Western_Portion_of_North_America%2C_published_1814.jpg"
+    }
+  ],
+  "activity": "Compare the 1814 map with Russell’s 1912 painting. Add a source note for each with its maker, date and one question it cannot answer about the encounter.",
+  "connections": [
+    [
+      "1805-08-17",
+      "1805-09-04",
+      "Trading for horses"
+    ],
+    [
+      "1806-07-03",
+      "1806-08-12",
+      "Two routes rejoin"
+    ]
+  ],
+  "hero": "ross-hole.webp"
+}

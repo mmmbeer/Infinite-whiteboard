@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,follow">
+  <title>Interactive timeline viewer | Infinite Whiteboard</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/canvas.css">
+  <link rel="stylesheet" href="../css/appearance.css">
+  <link rel="stylesheet" href="../css/typefaces.css">
+  <link rel="stylesheet" href="../css/drawing-type.css">
+  <link rel="stylesheet" href="../css/example-viewer.css">
+</head>
+<body>
+  <header class="viewer-tools">
+    <select id="stop" aria-label="Jump to an event, image or activity" disabled><option>Loading timeline…</option></select>
+    <button id="previous" aria-label="Previous item" title="Previous item" disabled>←</button>
+    <button id="next" aria-label="Next item" title="Next item" disabled>→</button>
+    <button id="smaller" aria-label="Zoom out" title="Zoom out" disabled>−</button>
+    <button id="fit" aria-label="Fit whole board" title="Fit whole board" disabled>Fit</button>
+    <button id="larger" aria-label="Zoom in" title="Zoom in" disabled>+</button>
+  </header>
+  <div id="canvas-ruler" aria-hidden="true" hidden><div class="ruler-track"></div></div>
+  <main id="surface" tabindex="0" aria-label="Timeline canvas. Scroll or drag to pan.">
+    <div id="extent"><div class="world"><div class="board-stack">
+      <div class="axes-layer"></div><div class="groups-layer"></div>
+      <div class="edges-layer" aria-hidden="true"></div><div class="nodes-layer"></div>
+    </div></div></div>
+  </main>
+  <p id="viewer-error" role="alert" hidden></p>
+  <script type="module" src="../js/example-viewer.js"></script>
+</body>
+</html>

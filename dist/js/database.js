@@ -47,3 +47,16 @@ export const boardDb = { ...boards, get: (id = "default") => boards.get(id) };
 export const historyDb = recordStore(openBoards, "history");
 export const assetDb = recordStore(openBoards, "assets");
 export const templateDb = recordStore(openTemplates, "templates");
+
+// Publish the board and all its original images together, including on a quota failure.
+export async function saveBoardWithAssets(board, assets) {
+  const db = await openBoards();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["boards", "assets"], "readwrite");
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error || new Error("The board could not be saved locally."));
+    tx.objectStore("boards").add(board);
+    const store = tx.objectStore("assets");
+    for (const asset of assets) store.add({ ...asset, boardId: board.id });
+  });
+}

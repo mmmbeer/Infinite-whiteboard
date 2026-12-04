@@ -98,7 +98,7 @@ export function updateNodeFrame(element, node) {
   }
 }
 
-export function renderNodes(layer, region = null) {
+export function renderNodes(layer, region = null, previewAssets = null) {
   const existing = new Map([...layer.children].map((element) => [element.dataset.id, element]));
   const parents = parentNodeIds(state.board);
   let index = 0;
@@ -119,7 +119,8 @@ export function renderNodes(layer, region = null) {
       element.innerHTML = face + `${["n", "e", "s", "w"].map((anchor) => `<button class="anchor" data-anchor="${anchor}" aria-label="Connect from ${directionName[anchor]}" title="Connect from ${directionName[anchor]}"></button>`).join("")}${cornerAnchors}${node.axisBinding?.laneId ? '<span class="event-date"></span><button class="date-grip" data-stretch="start" title="Drag start date" aria-label="Drag start date"></button><button class="date-grip" data-stretch="end" title="Drag end date" aria-label="Drag end date"></button>' : ""}${resizeHandles}${rotationHandle}`;
       if (node.type === "image") {
         const image = $("img", element);
-        mountImage(element, image, node.assetId);
+        if (previewAssets) image.src = previewAssets.get(node.assetId).url;
+        else mountImage(element, image, node.assetId);
       }
     }
     element.style.zIndex = stackRank(state.board, node.id);

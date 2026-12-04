@@ -12,6 +12,7 @@
   <link rel="manifest" href="./site.webmanifest" />
   <link rel="preload" href="./assets/landing/fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./css/landing.css" />
+  <link rel="stylesheet" href="./css/history.css" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Infinite Whiteboard" />
   <meta property="og:title" content="Infinite Whiteboard | A private canvas for notes and images" />
@@ -60,6 +61,7 @@
   <header class="masthead wrap">
     <a class="brand" href="./" aria-label="Infinite Whiteboard home"><img src="./assets/logo-mark.svg" alt="" width="36" height="36">Infinite Whiteboard</a>
     <nav aria-label="Main navigation">
+      <a href="#historical-timelines">Timelines</a>
       <a href="#use-cases">Board studies</a>
       <a href="#privacy">Your files</a>
       <a class="app-link" href="./app/">Open app</a>
@@ -100,6 +102,16 @@
         <span class="sr-only" id="move-help">Drag to move this card, or use the arrow keys while it is focused. Hold Shift for a larger step.</span>
       </figure>
     </section>
+
+    <!-- Historical timelines -->
+    <section class="history-index" id="historical-timelines" aria-labelledby="history-title"><div class="wrap">
+      <h2 id="history-title">Historical timelines</h2><nav aria-label="Historical example whiteboards"><a href="./examples/world-war-i.html"><img src="./assets/history/armistice.webp" loading="lazy" alt="">
+          <span>World War I timeline</span><small>1914 to 1919</small></a><a href="./examples/world-war-ii.html"><img src="./assets/history/omaha.webp" loading="lazy" alt="">
+          <span>World War II timeline</span><small>1937 to 1945</small></a><a href="./examples/apollo-11.html"><img src="./assets/history/seismometer.webp" loading="lazy" alt="">
+          <span>Apollo 11 mission timeline</span><small>July 16 to 24, 1969</small></a><a href="./examples/lewis-and-clark.html"><img src="./assets/history/ross-hole.webp" loading="lazy" alt="">
+          <span>Lewis and Clark expedition timeline</span><small>1804 to 1806</small></a></nav>
+    </div></section>
+    <!-- End historical timelines -->
 
     <section class="studies" id="use-cases" aria-labelledby="studies-title">
       <div class="study-layout wrap">

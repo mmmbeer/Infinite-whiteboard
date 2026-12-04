@@ -1,0 +1,156 @@
+{
+  "title": "Apollo 11 mission timeline",
+  "period": "July 16 to 24, 1969",
+  "summary": "Follow Columbia and Eagle from the launch pad to the Pacific. The dates use UTC, so the landing falls on July 20 and Armstrong’s first step falls on July 21.",
+  "palette": "glacier",
+  "lanes": [
+    "Flight operations",
+    "Surface science and recovery"
+  ],
+  "chapters": [
+    {
+      "start": "1969-07-16",
+      "title": "From Florida to lunar orbit",
+      "events": [
+        {
+          "date": "1969-07-16",
+          "lane": 0,
+          "title": "Saturn V lifts off",
+          "summary": "At 13:32 UTC, Armstrong, Aldrin and Collins left Kennedy Space Center aboard a Saturn V. The rocket first placed the spacecraft in a parking orbit around Earth.",
+          "source": "https://en.wikipedia.org/wiki/Apollo_11#Launch_and_flight_to_lunar_orbit"
+        },
+        {
+          "date": "1969-07-16",
+          "lane": 0,
+          "title": "Departure for the Moon",
+          "summary": "A second burn of the rocket’s third stage sent Apollo 11 toward the Moon. Collins turned Columbia around, docked with Eagle and drew the lander out of the rocket.",
+          "source": "https://en.wikipedia.org/wiki/Transposition%2C_docking%2C_and_extraction"
+        },
+        {
+          "date": "1969-07-17",
+          "lane": 0,
+          "title": "Course correction",
+          "summary": "A short firing of Columbia’s service propulsion engine refined the path to the Moon. The trajectory was accurate enough for several planned corrections to be skipped.",
+          "source": "https://en.wikipedia.org/wiki/Apollo_11#Launch_and_flight_to_lunar_orbit"
+        },
+        {
+          "date": "1969-07-19",
+          "lane": 0,
+          "title": "Lunar orbit insertion",
+          "summary": "The service module engine fired while the crew was behind the Moon and out of radio contact with Earth. The burn placed Columbia and Eagle in lunar orbit.",
+          "source": "https://en.wikipedia.org/wiki/Apollo_11#Launch_and_flight_to_lunar_orbit"
+        }
+      ]
+    },
+    {
+      "start": "1969-07-20",
+      "title": "Two spacecraft, one landing",
+      "events": [
+        {
+          "date": "1969-07-20",
+          "lane": 0,
+          "title": "Eagle separates",
+          "summary": "Armstrong and Aldrin undocked Eagle at 17:44 UTC. Collins stayed in Columbia and inspected the lander as it turned in front of him.",
+          "source": "https://en.wikipedia.org/wiki/Apollo_11#Lunar_descent"
+        },
+        {
+          "date": "1969-07-20",
+          "lane": 0,
+          "title": "Landing at Tranquility Base",
+          "summary": "Eagle touched down in the Sea of Tranquility at 20:17 UTC. Armstrong had steered past a field of rocks during the final descent.",
+          "source": "https://en.wikipedia.org/wiki/Tranquility_Base"
+        },
+        {
+          "date": "1969-07-21",
+          "lane": 1,
+          "title": "First steps on the Moon",
+          "summary": "At 02:56 UTC Armstrong stepped from Eagle onto the surface. Aldrin followed, and the two astronauts worked outside together.",
+          "source": "https://en.wikipedia.org/wiki/Apollo_11#Lunar_surface_operations"
+        },
+        {
+          "date": "1969-07-21",
+          "lane": 1,
+          "title": "Experiments on the surface",
+          "summary": "The astronauts deployed a seismometer and a laser reflector, photographed the site and collected lunar material to take home.",
+          "source": "https://en.wikipedia.org/wiki/Apollo_Lunar_Surface_Experiments_Package"
+        },
+        {
+          "date": "1969-07-21",
+          "lane": 0,
+          "title": "Ascent and rendezvous",
+          "summary": "Eagle’s ascent stage lifted off at 17:54 UTC and docked with Columbia later that day. Armstrong and Aldrin transferred the samples and film to the command module.",
+          "source": "https://en.wikipedia.org/wiki/Apollo_11#Lunar_ascent"
+        }
+      ]
+    },
+    {
+      "start": "1969-07-22",
+      "title": "Homeward passage",
+      "events": [
+        {
+          "date": "1969-07-22",
+          "lane": 0,
+          "title": "Return flight to Earth",
+          "summary": "Columbia’s engine fired behind the Moon at 04:55 UTC on July 22. The crew spent the next two days on the return trajectory.",
+          "source": "https://en.wikipedia.org/wiki/Apollo_11#Return",
+          "end": "1969-07-24"
+        },
+        {
+          "date": "1969-07-23",
+          "lane": 0,
+          "title": "Final television broadcast",
+          "summary": "With Earth drawing closer, the astronauts spoke on television about the people who designed, built and supported their mission.",
+          "source": "https://en.wikipedia.org/wiki/Apollo_11#Return"
+        },
+        {
+          "date": "1969-07-24",
+          "lane": 1,
+          "title": "Pacific splashdown",
+          "summary": "Columbia splashed down at 16:50 UTC. Helicopters from USS Hornet recovered the crew, who entered quarantine as a precaution against possible lunar organisms.",
+          "source": "https://en.wikipedia.org/wiki/Apollo_11#Splashdown_and_quarantine"
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "date": "1969-07-16",
+      "file": "liftoff.webp",
+      "caption": "Apollo 11’s Saturn V clears the tower at Kennedy Space Center.",
+      "credit": "NASA, GPN-2000-000630",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Apollo_11_Launch_-_GPN-2000-000630.jpg"
+    },
+    {
+      "date": "1969-07-21",
+      "file": "seismometer.webp",
+      "caption": "Aldrin stands near the seismic experiment. Eagle is visible behind him.",
+      "credit": "Neil Armstrong / NASA, AS11-40-5948",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Aldrin_Looks_Back_at_Tranquility_Base_-_GPN-2000-001102.jpg",
+      "event": "Experiments on the surface"
+    },
+    {
+      "date": "1969-07-24",
+      "file": "recovery.webp",
+      "caption": "The Apollo 11 crew and a Navy diver await helicopter recovery beside Columbia.",
+      "credit": "NASA, S69-21698",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Splashdown_3.jpg"
+    }
+  ],
+  "activity": "Build a handoff diagram for the lunar samples. Follow their path from the surface to Eagle, Columbia and the recovery team. Label where the astronauts changed spacecraft.",
+  "connections": [
+    [
+      "Eagle separates",
+      "Ascent and rendezvous",
+      "Separate and reunite"
+    ],
+    [
+      "Experiments on the surface",
+      "Pacific splashdown",
+      "Samples return to Earth"
+    ]
+  ],
+  "hero": "seismometer.webp"
+}
