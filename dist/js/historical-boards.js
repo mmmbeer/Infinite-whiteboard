@@ -6,19 +6,22 @@ import { dateRatio, reflowTimelines } from "./timeline.js";
 import { paletteFor } from "./appearance.js";
 import { uid } from "./utils.js";
 
-const topics = new Set(["world-war-i", "world-war-ii", "apollo-11", "lewis-and-clark"]);
+import { buildStoryboard } from "./storyboard.js";
+
+const topics = new Set(["world-war-i", "world-war-ii", "apollo-11", "lewis-and-clark", "frankenstein"]);
 const mediaUrl = file => new URL("../assets/history/" + file, import.meta.url).href;
 // Keep Markdown emphasis delimiters out of link destinations.
 const markdownUrl = url => url.replaceAll("_", "%5F").replaceAll("(", "%28").replaceAll(")", "%29");
 
 export async function loadExample(slug) {
-  if (!topics.has(slug)) throw new Error("Unknown example. Choose a timeline on the home page.");
+  if (!topics.has(slug)) throw new Error("Unknown example. Choose a board on the home page.");
   const response = await fetch(new URL("../examples/" + slug + ".json", import.meta.url));
   if (!response.ok) throw new Error("The example could not be loaded. Reload the page to try again.");
   return buildExample(await response.json());
 }
 
 export function buildExample(topic) {
+  if (topic.kind === "storyboard") return buildStoryboard(topic);
   const board = emptyBoard(undefined, topic.title);
   board.settings.palette = topic.palette;
   board.settings.nodeStyle = "rail";

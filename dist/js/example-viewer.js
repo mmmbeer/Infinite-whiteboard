@@ -75,7 +75,13 @@ async function start() {
   $("#smaller").onclick = () => changeZoom(1 / 1.25);
   $("#larger").onclick = () => changeZoom(1.25);
   surface.addEventListener("scroll", ruler, { passive: true });
-  new ResizeObserver(ruler).observe(surface);
+  let viewWidth = surface.clientWidth;
+  new ResizeObserver(() => {
+    if (viewWidth === surface.clientWidth) return ruler();
+    viewWidth = surface.clientWidth;
+    if (select.value === "all") fit();
+    else jump(Number(select.value));
+  }).observe(surface);
 
   let drag = null;
   surface.addEventListener("pointerdown", event => {

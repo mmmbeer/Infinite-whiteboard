@@ -10,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 from canvas_gestures import Handler
 
 DIST = Path(__file__).resolve().parents[2] / "dist"
-SLUGS = ["world-war-i", "world-war-ii", "apollo-11", "lewis-and-clark"]
+SLUGS = ["frankenstein", "world-war-i", "world-war-ii", "apollo-11", "lewis-and-clark"]
 
 
 def run(browser, origin):
@@ -23,13 +23,18 @@ def run(browser, origin):
         topic = json.loads((DIST / "examples" / (slug + ".json")).read_text())
         page.goto(origin)
         page.get_by_role("link", name=topic["title"], exact=False).click()
-        events = [event for chapter in topic["chapters"] for event in chapter["events"]]
-        expect(page.locator(".chapter li")).to_have_count(len(events))
+        storyboard = topic.get("kind") == "storyboard"
+        if storyboard:
+            entries = topic["scenes"]
+            expect(page.locator("#author .record")).to_have_count(2)
+        else:
+            entries = [event for chapter in topic["chapters"] for event in chapter["events"]]
+        expect(page.locator(".chapter li")).to_have_count(len(entries))
         expect(page.get_by_role("heading", level=1)).to_have_text(topic["title"])
         preview = page.frame_locator("iframe")
         select = preview.get_by_role("combobox")
         expect(select).to_be_enabled()
-        expect(preview.locator(".node-image")).to_have_count(3)
+        expect(preview.locator(".node-image")).to_have_count(len(topic["images"]))
         expect(preview.get_by_role("button", name="Previous item")).to_be_disabled()
         preview.get_by_role("button", name="Next item").click()
         assert select.input_value() == "1"
@@ -37,7 +42,11 @@ def run(browser, origin):
         assert select.input_value() == "all"
         preview.get_by_role("button", name="Next item").click()
         preview.get_by_role("button", name="Zoom in").click()
-        select.select_option(label=topic["images"][1]["caption"])
+        if storyboard:
+            expect(preview.locator(".axis-tick")).to_have_text([scene["stage"] for scene in entries])
+            select.select_option(label="Closing letters · A captain turns back")
+            expect(preview.locator(".axis")).to_have_count(1)
+        select.select_option(label=topic["images"][1]["title" if storyboard else "caption"])
         image = preview.locator(".node-image").nth(1)
         page.locator("iframe").evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
         assert image.evaluate("""el => {
@@ -51,13 +60,13 @@ def run(browser, origin):
         copy.goto(origin + "/app/?example=" + slug)
         copy.wait_for_url(origin + "/app/")
         expect(copy.locator("#board-title")).to_have_value(topic["title"])
-        assert copy.evaluate("""async () => {
+        assert copy.evaluate("""async (expectedImages) => {
           const {boardDb, assetDb} = await import('/js/database.js');
           const board = await boardDb.get(localStorage.getItem('infinite-whiteboard-current-board'));
           const images = board.nodes.filter(n => n.type === 'image');
-          return images.length === 3 && (await Promise.all(images.map(n => assetDb.get(n.assetId))))
+          return images.length === expectedImages && (await Promise.all(images.map(n => assetDb.get(n.assetId))))
             .every(asset => asset.blob.size > 1000 && asset.boardId === board.id);
-        }""")
+        }""", len(topic["images"]))
         copy.close()
 
     page.set_viewport_size({"width": 385, "height": 760})

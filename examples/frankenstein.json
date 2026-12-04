@@ -1,0 +1,83 @@
+{
+  "kind": "storyboard",
+  "title": "Frankenstein storyboard",
+  "summary": "Who gets to tell the creature’s story? Follow ten turns in Mary Shelley’s novel, from Walton’s first letter to the last figure he sees on the ice.",
+  "assetFolder": "frankenstein",
+  "edition": "Revised edition of 1831",
+  "text": "https://www.gutenberg.org/ebooks/42324",
+  "authorNote": "In her introduction to the 1831 edition, Shelley remembers trying to invent a ghost story and picturing a student beside the being he has made. She gives the student a face in that account. In the novel, she lets the being look back.",
+  "introduction": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Introduction",
+  "scenes": [
+    {
+      "stage": "Letters 1–4", "voice": "Walton", "title": "A captain in search of a friend",
+      "plot": "Robert Walton writes to his sister Margaret about the northern passage he hopes to discover. His crew pulls an exhausted traveler from the ice. Walton thinks he has found the friend his letters say he lacks.",
+      "lens": "The first listener", "reading": "Before Victor speaks, Walton has already described him to Margaret as someone worth admiring. Read the rescue twice. Which details come from the stranger, and which come from a lonely captain choosing a friend?",
+      "passage": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Letter_4"
+    },
+    {
+      "stage": "Chapters 1–4", "voice": "Victor", "title": "The missing instructions",
+      "plot": "Victor leaves Geneva for university at Ingolstadt. He studies decay, discovers how to animate matter and withdraws from his family to build a body.",
+      "lens": "A warning with a secret", "reading": "Victor tells Walton how much the discovery cost him and withholds the discovery itself. He can still decide what another ambitious man is allowed to know. That small assertion of authority survives his confession.",
+      "passage": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Chapter_4"
+    },
+    {
+      "stage": "Chapters 5–6", "voice": "Victor", "title": "The hand at the bedside",
+      "plot": "The creature opens an eye. Victor flees to bed, wakes to find a hand reaching toward him and runs outside. When Victor falls ill, his friend Henry Clerval stays to nurse him.",
+      "lens": "Two bedsides", "reading": "Victor cannot tell what the outstretched hand wants. In the next chapter Henry tends to a helpless body without asking for an explanation. Set those two bedsides beside each other and the duty Victor has refused becomes visible.",
+      "passage": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Chapter_5"
+    },
+    {
+      "stage": "Chapters 7–10", "voice": "Victor", "title": "Who gets a hearing?",
+      "plot": "William is murdered. Victor sees the creature near Geneva and suspects him, but keeps silent as Justine is convicted and executed. On the glacier the creature asks Victor to hear his account.",
+      "lens": "Two hearings", "reading": "Justine confesses under pressure and later retracts her confession in private. The jury never hears that retraction. On the glacier Shelley gives another accused speaker what Justine lacked: time to tell a hostile listener how the case looks from his side.",
+      "passage": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Chapter_8"
+    },
+    {
+      "stage": "Chapters 11–14", "voice": "Creature", "title": "A school behind a wall",
+      "plot": "Sheltering beside the De Lacey cottage, the creature watches the family work and share meals. When Felix teaches Safie their language, the hidden listener learns alongside her.",
+      "lens": "Two pupils", "reading": "Safie can ask a question and wait for an answer. The second pupil must remain invisible to keep his place. Learning the family’s words gives the creature a precise way to describe a membership he still does not have.",
+      "passage": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Chapter_13"
+    },
+    {
+      "stage": "Chapters 15–16", "voice": "Creature", "title": "An appeal interrupted",
+      "plot": "The blind father listens to the visitor. Felix returns and drives him out. Later the creature kills William and plants the miniature on Justine. The reader now knows how the evidence reached her pocket.",
+      "lens": "The miniature changes hands", "reading": "At the trial, the portrait in Justine’s possession seemed to tell its own story. Here the person who planted it describes choosing her. The second telling changes the meaning of an object the reader has already seen.",
+      "passage": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Chapter_16"
+    },
+    {
+      "stage": "Chapters 17–19", "voice": "Victor", "title": "A promise made for someone else",
+      "plot": "The creature asks Victor to make him a companion and promises they will leave human society. Victor agrees. Traveling with Henry, he postpones the work until he can begin alone in Orkney.",
+      "lens": "The absent speaker", "reading": "Both parties have a speaking part in the bargain. Neither can ask the proposed companion whether she wants the life they promise for her. Her silence matters before Victor starts to make her.",
+      "passage": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Chapter_17"
+    },
+    {
+      "stage": "Chapters 20–21", "voice": "Victor", "title": "At the window again",
+      "plot": "Victor sees the creature at the window and tears apart the unfinished companion. The creature threatens to visit on Victor’s wedding night. After landing in Ireland, Victor is shown Henry’s body.",
+      "lens": "The future Victor imagines", "reading": "Victor can imagine his second creation refusing the first creature’s plan. The possibility of her making a choice becomes his reason for destroying her. Revisit the bargain and mark the moment his reasoning changes.",
+      "passage": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Chapter_20"
+    },
+    {
+      "stage": "Chapters 22–24", "voice": "Victor", "title": "A threat read the wrong way",
+      "plot": "Victor hears the wedding-night threat as a prediction of his own death. While he searches for his enemy, the creature kills Elizabeth. Victor follows the creature north, sometimes guided by messages his quarry leaves.",
+      "lens": "The pursuer follows directions", "reading": "Victor calls the chase his purpose. Yet it is the creature who chooses the route and leaves just enough guidance to keep him moving. Trace who directs the journey and who can only respond.",
+      "passage": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Chapter_23"
+    },
+    {
+      "stage": "Closing letters", "voice": "Walton", "title": "A captain turns back",
+      "plot": "Walton agrees to take the crew home. After Victor dies, Walton finds the creature mourning over him. The creature declares his intention to die and slips away on the ice.",
+      "lens": "The limit of an eyewitness", "reading": "Walton can report a figure disappearing into the dark. The creature’s promised death lies beyond his sight. Margaret receives an ending whose last distinction is between a witness’s observation and another person’s word.",
+      "passage": "https://en.wikisource.org/wiki/Frankenstein,_or_the_Modern_Prometheus_(Revised_Edition,_1831)/Walton"
+    }
+  ],
+  "images": [
+    {"file":"rothwell.webp", "title":"Shelley in oils", "alt":"Detail of Mary Shelley in a black dress against a dark background", "caption":"Detail of Richard Rothwell’s oil portrait of Mary Shelley, exhibited in 1840.", "credit":"Richard Rothwell, National Portrait Gallery", "source":"https://commons.wikimedia.org/wiki/File:RothwellMaryShelley.jpg"},
+    {"file":"photogravure.webp", "title":"Shelley in print", "alt":"Oval black-and-white portrait of Mary Shelley with a dark neckline", "caption":"The same pose in an oval photogravure for Florence Marshall’s 1889 biography. Compare the dark dress and the white space around the sitter.", "credit":"Annan & Swan, after Rothwell", "source":"https://www.gutenberg.org/ebooks/37955"},
+    {"file":"departure.webp", "stage":"Chapters 1–4", "title":"Leaving home", "alt":"Illustrated title page showing Victor taking leave at a doorway", "caption":"The illustrated title page recalls Victor’s departure from home in chapter 3. The doorway holds the family and the departing student in a single frame.", "credit":"Illustrated title page, 1831 edition", "source":"https://www.gutenberg.org/cache/epub/42324/pg42324-images.html"},
+    {"file":"creation.webp", "stage":"Chapters 5–6", "title":"The creature looks up", "alt":"Engraving of the creature on the floor, looking toward Victor as he recoils at the door", "caption":"The frontispiece gives the creature an answering gaze. Compare the space between the two figures with Victor’s description of the first eye opening.", "credit":"W. Chevalier, after Theodor von Holst, 1831", "source":"https://commons.wikimedia.org/wiki/File:Frankenstein_engraved.jpg"}
+  ],
+  "connections": [
+    {"from":"Chapters 15–16", "to":"Chapters 7–10", "label":"explains the evidence"},
+    {"from":"Chapters 20–21", "to":"Chapters 17–19", "label":"breaks the bargain"}
+  ],
+  "activity": "Put Walton’s promise to his crew beside Victor’s promise to the creature. For each promise, add a passage showing who can speak, who must listen and who bears the cost. Draw a connection where you think the two men choose differently."
+}
