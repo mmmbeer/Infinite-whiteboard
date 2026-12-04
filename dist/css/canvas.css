@@ -367,13 +367,16 @@
   top: 0;
   left: 0;
   overflow: hidden;
-  pointer-events: none;
+  cursor: context-menu;
   background: var(--panel);
   color: var(--muted);
 }
 #canvas-ruler[data-direction="x"] { width: 100%; height: 27px; border-bottom: 1px solid var(--line); }
 #canvas-ruler[data-direction="y"] { width: 27px; height: 100%; border-right: 1px solid var(--line); }
 .ruler-track { position: absolute; inset: 0; }
+.ruler-bookmark { position: absolute; z-index: 1; background: var(--accent); transform: scale(var(--inverse-zoom, 1)); }
+[data-direction="x"] .ruler-bookmark { bottom: 0; width: 8px; height: 11px; margin-left: -4px; transform-origin: center bottom; clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
+[data-direction="y"] .ruler-bookmark { right: 0; height: 8px; width: 11px; margin-top: -4px; transform-origin: right center; clip-path: polygon(0 0, 60% 0, 100% 50%, 60% 100%, 0 100%); }
 .ruler-mark {
   position: absolute;
   display: block;

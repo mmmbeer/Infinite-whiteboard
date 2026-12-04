@@ -25,7 +25,7 @@ import { bindBoardMenu } from "./board-menu.js";
 import { restoreBoardFile, showBoardManager, showSearch, startNewBoard, switchBoard } from "./workspace.js";
 import { alignSelection, autoLayoutSelection, distributeSelection, selectionBounds } from "./arrange.js";
 import { reorderSelected, setSelectedState, toggleGroupCollapse, translateSelection } from "./item-actions.js";
-import { showBookmarks } from "./navigation.js";
+import { bookmarkRulerHere, showBookmarks } from "./navigation.js";
 import { mountLayers } from "./layers.js";
 import { getGroup, getItem, isEffectivelyHidden, isEffectivelyLocked, topLevelSelection } from "./item-tree.js";
 import { showTutorial, showTutorialOnce } from "./tutorial.js";
@@ -47,7 +47,7 @@ function selectionChanged(reason) {
   if (renderLayers) {
     renderLayers();
   } else if (inspectedBoard) {
-    if (inspectedBoard !== state.board) openBoardSettings(root.querySelector(".board-ruler")?.open, false);
+    if (inspectedBoard !== state.board || reason === "ruler-visibility") openBoardSettings(root.querySelector(".board-ruler")?.open, false);
     settingsSelection = selectionKey();
   } else {
     root.removeAttribute("data-board-settings");
@@ -307,6 +307,24 @@ function showBoardContext({ type, id, x, y, point }) {
     openContextMenu({ x, y, label: "Canvas actions", items: creationActions(point) });
     return;
   }
+  const ruler = state.board.settings.ruler;
+  const position = point[ruler.orientation];
+  const rulerActions = [
+    { label: "Bookmark here", action: () => bookmarkRulerHere(position) },
+    { label: "Edit ruler", action: showRuler },
+  ];
+  if (type === "ruler") {
+    openContextMenu({ x, y, label: "Timeline ruler actions", items: [
+      ...rulerActions,
+      { label: "Hide ruler", action: () => {
+        snapshot("Hide canvas ruler");
+        ruler.visible = false;
+        commit("ruler", false);
+        canvas.refresh("ruler-visibility");
+      } },
+    ] });
+    return;
+  }
   if (type === "edge") { state.selected.clear(); state.selectedEdge = id; }
   else if (!state.selected.has(id)) { state.selected.clear(); state.selected.add(id); state.selectedEdge = null; }
   canvas.refreshSelection();
@@ -322,6 +340,7 @@ function showBoardContext({ type, id, x, y, point }) {
     { separator: true },
   ] : [];
   openContextMenu({ x, y, items: [
+    ...(type === "axis" && getItem(id)?.mode === "ruler" ? [...rulerActions, { separator: true }] : []),
     { label: state.selected.size > 1 ? "Edit selection" : "Edit properties", action: showSelectionEditor },
     ...(node && node.type !== "image" ? [{ label: "Edit", shortcut: "Enter", action: editSelected }, { separator: true }] : []),
     ...(node ? [{ label: "Clean up children", disabled: isEffectivelyLocked(node) || !canCleanChildren(id), action: () => { cleanChildren(id); canvas.refresh("clean-children"); } },
@@ -490,7 +509,7 @@ async function start() {
   $("#board-title").value = state.board.title;
   canvas = new InfiniteCanvas({ onSelection: selectionChanged, onCreate: showCreateMenu, onContext: showBoardContext, onCapture: (region) => captureRegion(region).catch((error) => toast("Capture failed", error.message, "error")), onEditNode: (node) => isFreeText(node) ? editFreeText(canvas, null, node) : isDrawing(node) ? showSelectionEditor() : node.type !== "image" && editTextNode(node, () => canvas.refresh("edit")) });
   onSaveStatus((status, error) => { const element = $("#save-status"); element.textContent = status === "saving" ? "Saving locally…" : status === "error" ? "Save failed" : "Saved locally"; element.classList.toggle("saving", status === "saving"); element.classList.toggle("error", status === "error"); element.title = status === "error" ? error?.message || "Local save failed" : ""; });
-  bindToolbar(); bindDragDrop(); bindClipboard(); bindKeyboard(); subscribe((reason) => { if (reason === "viewport") return; if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
+  bindToolbar(); bindDragDrop(); bindClipboard(); bindKeyboard(); subscribe((reason) => { if (reason === "viewport") return; if (reason === "bookmarks") canvas.paintRulers(); if (reason === "history") $("#board-title").value = state.board.title; updateActionStates(); }); canvas.init();
   if (created && (created.nodes.length || created.groups.length || created.axes.length)) canvas.fitBoard();
   agentTools = installAgentTools(canvas);
   setTimeout(() => showTutorialOnce(), 420);

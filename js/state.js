@@ -42,7 +42,7 @@ export function emptyBoard(id = uid("board"), title = "Untitled board") {
     viewport: { x: innerWidth / 2, y: innerHeight / 2, zoom: 1 },
     nodes: [], edges: [], groups: [], axes: [], bookmarks: [],
     layers: [defaultLayer()], activeLayerId: "layer_default",
-    settings: { ...defaultSettings, ruler: normalizeRuler() },
+    settings: { ...defaultSettings, ruler: normalizeRuler({ visible: false }) },
   };
 }
 

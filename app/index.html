@@ -9,10 +9,10 @@
   <title>Canvas | Infinite Whiteboard</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/base.css?v=835fa378c3ba" />
-  <link rel="stylesheet" href="../css/canvas.css?v=ad397ba849db" />
+  <link rel="stylesheet" href="../css/canvas.css?v=50aab6d112b1" />
   <link rel="stylesheet" href="../css/ui.css?v=a0a3e23dfdc2" />
   <link rel="stylesheet" href="../css/appearance.css?v=d26d8d3cfcba" />
-  <link rel="stylesheet" href="../css/new-board.css?v=8d790ea2fff5" />
+  <link rel="stylesheet" href="../css/new-board.css?v=f9a4da4f76ab" />
   <link rel="stylesheet" href="../css/typefaces.css?v=663dd4f8ed7c" />
   <link rel="stylesheet" href="../css/drawing-type.css?v=05e5dc8bda17" />
   <link rel="stylesheet" href="../css/layers.css?v=260d1b39e8fe" />
@@ -76,7 +76,7 @@
 
     <section id="viewport" class="viewport" tabindex="0" aria-label="Whiteboard canvas">
       <div id="drop-hint" class="drop-hint">Drop images, text, Markdown, or CSV files here</div>
-      <div id="canvas-ruler" aria-label="Canvas ruler" role="group" hidden><div class="ruler-track"></div><span class="ruler-readout" hidden><b></b></span></div>
+      <div id="canvas-ruler" aria-label="Canvas ruler" role="group" tabindex="0" aria-haspopup="menu" title="Right-click for timeline ruler options" hidden><div class="ruler-track"></div><span class="ruler-readout" hidden><b></b></span></div>
       <div class="ruler-projection" aria-hidden="true" hidden></div>
       <div id="world" class="world">
         <div id="grid" class="grid"></div>
@@ -142,7 +142,7 @@
     "../js/board-inspector.js": "../js/board-inspector.js?v=d043fd0209b4",
     "../js/board-menu.js": "../js/board-menu.js?v=196aaa30be0e",
     "../js/board-starters.js": "../js/board-starters.js?v=905ff6179fb2",
-    "../js/canvas.js": "../js/canvas.js?v=8ac128cf162e",
+    "../js/canvas.js": "../js/canvas.js?v=b3bf22fae685",
     "../js/clipboard.js": "../js/clipboard.js?v=fe4f00a7e59b",
     "../js/connections.js": "../js/connections.js?v=e082ba28592a",
     "../js/database.js": "../js/database.js?v=8051c4ba6a82",
@@ -161,7 +161,8 @@
     "../js/layer-drag.js": "../js/layer-drag.js?v=df14fa5c33e5",
     "../js/layer-order.js": "../js/layer-order.js?v=b061e3b29fd9",
     "../js/layers.js": "../js/layers.js?v=7a65512d3873",
-    "../js/new-board.js": "../js/new-board.js?v=74d23d2fe45d",
+    "../js/navigation.js": "../js/navigation.js?v=7ad55a967dcf",
+    "../js/new-board.js": "../js/new-board.js?v=5b817fcdc4d4",
     "../js/nodes.js": "../js/nodes.js?v=6acb55091c70",
     "../js/obstacle-routing.js": "../js/obstacle-routing.js?v=70f10ccd4fd8",
     "../js/orthogonal.js": "../js/orthogonal.js?v=38510f1f1ff0",
@@ -172,12 +173,12 @@
     "../js/route-index.js": "../js/route-index.js?v=04d7086b32dc",
     "../js/ruler-controls.js": "../js/ruler-controls.js?v=309384e6b2af",
     "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
-    "../js/rulers.js": "../js/rulers.js?v=a680901b0d90",
+    "../js/rulers.js": "../js/rulers.js?v=ae55e5cb4f18",
     "../js/screenshot.js": "../js/screenshot.js?v=3c0237aed19a",
     "../js/selection-transform.js": "../js/selection-transform.js?v=db7ff99de99e",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
     "../js/starter-preview.js": "../js/starter-preview.js?v=4b3e4b535eae",
-    "../js/state.js": "../js/state.js?v=40ec02abe06a",
+    "../js/state.js": "../js/state.js?v=ce691e49eb71",
     "../js/table-dialog.js": "../js/table-dialog.js?v=dc391d286b15",
     "../js/table-import.js": "../js/table-import.js?v=832b1e64df21",
     "../js/templates.js": "../js/templates.js?v=7ccede3e9f7e",
@@ -193,6 +194,6 @@
   }
 }
   </script>
-  <script type="module" src="../js/app.js?v=146da31846c9"></script>
+  <script type="module" src="../js/app.js?v=f23c68910027"></script>
 </body>
 </html>

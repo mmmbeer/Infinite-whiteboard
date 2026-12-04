@@ -18,6 +18,7 @@ export function showNewBoard(initial = "blank") {
       <p data-load-error role="status" hidden></p>
     </div>
     <footer><label class="starter-title">Board title<input name="title" autocomplete="off"></label>
+      <label class="starter-ruler"><input type="checkbox" name="showRuler">Show timeline ruler</label>
       <div class="starter-actions"><button type="button" class="button" data-cancel>Cancel</button>
       <button type="submit" class="button primary">Create board</button></div>
       <p data-create-error role="alert" hidden></p>
@@ -98,6 +99,7 @@ export function showNewBoard(initial = "blank") {
         source = Object.assign(emptyBoard(), items);
         source.layers[0].items = order;
       }
+      source.settings.ruler.visible = form.elements.showRuler.checked;
       created = await createBoard(name, source);
       dialog.close();
     } catch (err) {
