@@ -1,0 +1,54 @@
+{
+  "kind": "field-notebook",
+  "title": "Lunar notebook",
+  "frames": [
+    {
+      "title": "Waxing gibbous reference plate", "x": 0, "y": 0, "w": 800, "h": 490,
+      "cards": [
+        {"id":"disk","type":"image","title":"Waxing gibbous Moon","file":"landing/waxing-gibbous.webp","description":"NASA north-up visualization. Compare the marked southern crater field with the round dark plain in the north.","x":24,"y":52,"w":400,"h":400},
+        {"id":"question","type":"markdown","title":"Shadow line","nodeStyle":"note","content":"Trace the crater rims at the edge of daylight. Which dark marks would you expect to move on another night?\n\nUse the two boxed regions as your starting points.","x":476,"y":54,"w":294,"h":176},
+        {"id":"source","type":"markdown","title":"Reading the plate","content":"North is up. The curved boundary at left is the terminator, where lunar night meets day. The smooth outer edge at right is the limb.\n\n[Original NASA visualization and credit](https://svs.gsfc.nasa.gov/5587/)","x":476,"y":264,"w":294,"h":176},
+        {"id":"rim-box","type":"drawing","shape":"rectangle","title":"Crater field sample area","x":160,"y":315,"w":88,"h":88,"color":"#ff987e"},
+        {"id":"plain-box","type":"drawing","shape":"rectangle","title":"Mare sample area","x":208,"y":113,"w":88,"h":88,"color":"#87cdd1"}
+      ]
+    },
+    {
+      "title":"Two surface details","x":880,"y":0,"w":746,"h":490,
+      "cards":[
+        {"id":"rims","type":"image","title":"Detail A · Crater rims","file":"lunar/crater-rims.webp","description":"Equal-scale crop from the southern part of the reference plate. A chain of bright rims breaks the edge of the shadow.","x":26,"y":54,"w":176,"h":176},
+        {"id":"relief","type":"markdown","title":"A · Light catches the rim","content":"In the lower left of this detail, a bright arc borders a dark crater floor. Nearby rims disappear into night. Low sunlight picks out changes in height.\n\n[NASA Moon viewing tips](https://science.nasa.gov/moon/viewing-tips/)","x":300,"y":54,"w":416,"h":176,"color":"#ff987e"},
+        {"id":"mare","type":"image","title":"Detail B · Mare margin","file":"lunar/mare-margin.webp","description":"Equal-scale crop of a rounded gray plain on the sunlit northern half of the disk, surrounded by lighter terrain.","x":26,"y":272,"w":176,"h":176},
+        {"id":"material","type":"markdown","title":"B · A dark plain in daylight","content":"Follow the gray plain to its pale upper rim. Both sides receive sunlight. The contrast helps trace the edge of a mare, a plain of cooled basalt.\n\n[Identify lunar maria on NASA’s maps](https://science.nasa.gov/moon/observe-the-moon-night/moon-map/)","x":300,"y":272,"w":416,"h":176,"color":"#87cdd1"}
+      ]
+    },
+    {
+      "title":"Plan a return visit","x":0,"y":596,"w":800,"h":500,
+      "cards":[
+        {"id":"waxing","type":"markdown","title":"Waxing gibbous","content":"**Reference view**\n\nSketch one bright crater rim and its dark floor. Add the outline of the gray plain as a landmark.","x":22,"y":65,"w":225,"h":182},
+        {"id":"full","type":"markdown","title":"Near full Moon","content":"**Prediction**\n\nThe same crater should show less shadow. Look for the mare boundary even when the floor and rim are hard to separate.","x":288,"y":65,"w":225,"h":182},
+        {"id":"waning","type":"markdown","title":"Waning gibbous","content":"**Prediction**\n\nLook for the rim under light from the other direction. Which side of the crater is darkest now?","x":553,"y":65,"w":225,"h":182},
+        {"id":"compare","type":"markdown","title":"Compare the same patch","content":"Match the plain’s outline in both views. Rotate your sketch until the landmarks line up. A change in camera orientation can make a shadow appear to turn.\n\n[Explore the phase cycle](https://science.nasa.gov/moon/moon-phases/)","x":22,"y":291,"w":365,"h":174},
+        {"id":"claim","type":"markdown","title":"What would change your mind?","nodeStyle":"note","content":"If the crater shadow changes but the outline of the gray plain persists, the two dark features have different causes. If you cannot relocate the same crater, leave the comparison open.","x":442,"y":291,"w":336,"h":174}
+      ]
+    },
+    {
+      "title":"Observer’s log","x":880,"y":596,"w":746,"h":500,
+      "cards":[
+        {"id":"worked","type":"markdown","title":"Worked entry · Reference image","content":"**Source** · NASA visualization, waxing gibbous, north up.\n\n**Observed** · Bright arcs break up the southern shadow line. The northern gray plain has a rounded edge within the illuminated disk.\n\n**Next check** · Find both details again near full Moon.","x":24,"y":65,"w":308,"h":255},
+        {"id":"entry","type":"markdown","title":"My observing entry","nodeStyle":"index","content":"**Date, time and time zone** ·\n\n**Location, instrument and conditions** ·\n\n**Phase and image orientation** ·\n\n**Landmark and shadow direction** ·\n\n**What changed since the last view?**","x":408,"y":65,"w":312,"h":268},
+        {"id":"instructions","type":"markdown","title":"Keep another night","content":"In your editable copy, duplicate “My observing entry” for each visit. Drop your photo or sketch beside it. Connect the same crater across nights and label the change you actually saw.","x":24,"y":365,"w":696,"h":105}
+      ]
+    }
+  ],
+  "connections":[
+    {"from":"disk","to":"question","label":"inspect"},
+    {"from":"rim-box","to":"rims","fromAnchor":"s","toAnchor":"w","label":"Detail A","color":"#ff987e","connectionType":"straight","waypoints":[{"x":204,"y":525},{"x":822,"y":525},{"x":822,"y":142}]},
+    {"from":"plain-box","to":"mare","fromAnchor":"n","toAnchor":"w","label":"Detail B","color":"#87cdd1","connectionType":"straight","waypoints":[{"x":252,"y":-35},{"x":850,"y":-35},{"x":850,"y":360}]},
+    {"from":"rims","to":"relief","label":"rim"},
+    {"from":"mare","to":"material","label":"plain"},
+    {"from":"waxing","to":"full"},
+    {"from":"full","to":"waning"},
+    {"from":"compare","to":"claim","label":"test"},
+    {"from":"worked","to":"entry","label":"repeat"}
+  ]
+}

@@ -14,3 +14,4 @@
 @media(max-width: 460px) { .viewer-tools { padding-inline: 4px; } .viewer-tools button { width: 32px; } }
 
 #fit { font-size: .85rem; }
+#canvas-ruler[hidden] + #surface { top: 48px; }

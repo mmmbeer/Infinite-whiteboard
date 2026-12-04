@@ -22,14 +22,17 @@ function drawThread() {
   if (!ctx) return;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, rect.width, rect.height);
-  const [a, b] = cards.map((card) => {
+  const pins = cards.map((card) => {
     const pin = card.querySelector(".pin").getBoundingClientRect();
     return { x: pin.left - rect.left + pin.width / 2, y: pin.top - rect.top + pin.height / 2 };
   });
-  const bend = Math.max(22, Math.abs(b.x - a.x) * .55);
   ctx.beginPath();
-  ctx.moveTo(a.x, a.y);
-  ctx.bezierCurveTo(a.x + bend, a.y, b.x - bend, b.y, b.x, b.y);
+  for (let i = 1; i < pins.length; i++) {
+    const a = pins[i - 1], b = pins[i];
+    const bend = Math.max(22, Math.abs(b.x - a.x) * .48);
+    ctx.moveTo(a.x, a.y);
+    ctx.bezierCurveTo(a.x + bend, a.y, b.x - bend, b.y, b.x, b.y);
+  }
   ctx.strokeStyle = "#ff927a";
   ctx.lineWidth = 1.8;
   ctx.stroke();
@@ -49,7 +52,7 @@ function move(card, dx, dy) {
 function pick(card) {
   held = card;
   cards.forEach((item) => item.setAttribute("aria-pressed", String(item === card)));
-  hint.textContent = card ? "Tap the board to place the card" : "Drag either card";
+  hint.textContent = card ? "Tap the board to place the card" : "Drag a card";
 }
 
 hint.hidden = false;

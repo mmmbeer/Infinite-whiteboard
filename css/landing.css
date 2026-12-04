@@ -134,3 +134,14 @@ h1, h2 { font-family: var(--serif); font-weight: 400; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+#board-name { text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+.detail-place { left: 58%; top: 6%; width: 18%; }
+.detail-card { padding: 4px; transform: rotate(2deg); background: var(--paper); color: var(--ink); }
+.detail-card img { width: 100%; height: auto; pointer-events: none; }
+.detail-card > span { display: block; padding: 3px 1px 0; font: .72rem/1.15 var(--serif); }
+.detail-card .pin { left: -5px; }
+@media (max-width: 760px) {
+  .detail-place { left: 63%; top: 5%; width: 21%; }
+}
+@media (max-width: 370px) { .detail-place { top: 4%; width: 19%; } }

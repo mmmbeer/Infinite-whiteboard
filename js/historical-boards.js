@@ -8,7 +8,9 @@ import { uid } from "./utils.js";
 
 import { buildStoryboard } from "./storyboard.js";
 
-const topics = new Set(["world-war-i", "world-war-ii", "apollo-11", "lewis-and-clark", "frankenstein"]);
+import { buildFieldNotebook } from "./field-notebook.js";
+
+const topics = new Set(["world-war-i", "world-war-ii", "apollo-11", "lewis-and-clark", "frankenstein", "lunar-notebook"]);
 const mediaUrl = file => new URL("../assets/history/" + file, import.meta.url).href;
 // Keep Markdown emphasis delimiters out of link destinations.
 const markdownUrl = url => url.replaceAll("_", "%5F").replaceAll("(", "%28").replaceAll(")", "%29");
@@ -21,6 +23,7 @@ export async function loadExample(slug) {
 }
 
 export function buildExample(topic) {
+  if (topic.kind === "field-notebook") return buildFieldNotebook(topic);
   if (topic.kind === "storyboard") return buildStoryboard(topic);
   const board = emptyBoard(undefined, topic.title);
   board.settings.palette = topic.palette;
