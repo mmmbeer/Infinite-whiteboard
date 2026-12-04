@@ -40,6 +40,7 @@ def desktop(browser, origin):
     dialog = chooser(page)
     expect(dialog.get_by_role("radio")).to_have_count(6)
     expect(dialog.get_by_role("radio", name="Blank board")).to_be_checked()
+    expect(dialog.get_by_label("Show timeline ruler")).not_to_be_checked()
     assert board_count(page) == 0
     page.keyboard.press("Escape")
     page.wait_for_url(origin + "/")
@@ -68,6 +69,7 @@ def desktop(browser, origin):
     assert len({node["groupId"] for node in project["nodes"]}) == len(project["groups"]) == 3
     assert board_count(page) == 1
     expect(page.locator(".board-node")).to_have_count(4)
+    expect(page.locator("#canvas-ruler")).to_be_hidden()
 
     workspace_chooser(page)
     dialog.get_by_text("Timeline", exact=True).click()
@@ -76,6 +78,8 @@ def desktop(browser, origin):
     assert board_count(page) == 1 and board(page)["id"] == project["id"]
     workspace_chooser(page)
     dialog.get_by_role("radio", name="Timeline").check()
+    expect(dialog.get_by_label("Show timeline ruler")).not_to_be_checked()
+    dialog.get_by_label("Show timeline ruler").check()
     create(page)
     timeline = board(page)
     axis, = timeline["axes"]
@@ -85,6 +89,7 @@ def desktop(browser, origin):
     page.reload()
     expect(page.get_by_role("textbox", name="Board title")).to_have_value("Timeline")
     expect(dialog).to_have_count(0)
+    expect(page.locator("#canvas-ruler")).to_be_visible()
     assert board_count(page) == 2
 
     # Save an image template, then remove the source and its original asset.
@@ -106,9 +111,12 @@ def desktop(browser, origin):
     page.reload()
     workspace_chooser(page)
     dialog.get_by_role("radio", name="Photo & notes").check()
+    expect(dialog.get_by_label("Show timeline ruler")).not_to_be_checked()
+    dialog.get_by_label("Show timeline ruler").check()
     create(page)
     saved = board(page)
     assert saved["title"] == "Photo & notes" and saved["nodes"][0]["id"] != template_id
+    assert saved["settings"]["ruler"]["visible"]
     assert saved["groups"][0]["id"] == saved["nodes"][0]["groupId"] != "frame"
     assert page.evaluate("async () => !!(await (await import('/js/database.js')).assetDb.get('original'))?.blob")
     assert board_count(page) == 3
@@ -147,6 +155,7 @@ def mobile(browser, origin):
     expect(page.get_by_role("button", name="End tour")).to_be_visible()
     result = board(page)
     assert result["title"] == "Untitled board" and not any(result[k] for k in ["nodes", "edges", "axes", "groups"])
+    assert not result["settings"]["ruler"]["visible"]
     assert board_count(page) == 1
     page.close()
 

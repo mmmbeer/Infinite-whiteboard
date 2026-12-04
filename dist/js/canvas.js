@@ -247,7 +247,13 @@ export class InfiniteCanvas {
         ? { down: event, released: false, claimed: false } : null;
     }, true);
     document.addEventListener("keydown", event => {
-      if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) this.contextPress = null;
+      if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+      this.contextPress = null;
+      if (event.target === this.ruler) {
+        event.preventDefault();
+        const rect = this.ruler.getBoundingClientRect();
+        this.openContext({ target: this.ruler, clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 });
+      }
     }, true);
     window.addEventListener("contextmenu", event => {
       const press = this.contextPress;
@@ -258,7 +264,7 @@ export class InfiniteCanvas {
       if (press) {
         press.claimed = true;
         this.openReleasedContext(press);
-      } else if (onCanvas && !event.ctrlKey) {
+      } else if (onCanvas && (!event.ctrlKey || this.ruler.contains(event.target))) {
         this.openContext(event);
       }
     }, { capture: true, passive: false });
@@ -287,7 +293,7 @@ export class InfiniteCanvas {
       const node = getNode(event.target.closest(".board-node").dataset.id);
       return selectAndDrag(event, node, this, true);
     }
-    const interactive = event.target.closest(".board-node,.anchor,.edge-hit,.group-box,.axis,.create-fab,.zoom-controls,.minimap");
+    const interactive = event.target.closest(".board-node,.anchor,.edge-hit,.group-box,.axis,.create-fab,.zoom-controls,.minimap,#canvas-ruler");
     if (interactive && event.pointerType === "touch") {
       const target = this.contextTarget(interactive);
       if (target) this.startLongPress(event, () => this.onContext?.({ ...target, x: event.clientX, y: event.clientY, point: this.screenToWorld({ x: event.clientX, y: event.clientY }) }));
@@ -477,8 +483,9 @@ export class InfiniteCanvas {
     view.x = rect.width / 2 - (item.x + width / 2) * view.zoom; view.y = rect.height / 2 - (item.y + height / 2) * view.zoom;
     this.applyTransform(); commit("viewport", false); this.refreshSelection(); return true;
   }
-  doubleClick(event) { if (state.tool === "draw" || event.target.closest(".free-text-editor,#finish-drawing") || Date.now() < this.suppressDoubleClickUntil) return; if (!event.target.closest(".board-node,.group-box,.axis,#path-tools,.path-handles,[data-edge]")) this.onCreate(this.screenToWorld({ x: event.clientX, y: event.clientY })); }
+  doubleClick(event) { if (state.tool === "draw" || event.target.closest(".free-text-editor,#finish-drawing,#canvas-ruler") || Date.now() < this.suppressDoubleClickUntil) return; if (!event.target.closest(".board-node,.group-box,.axis,#path-tools,.path-handles,[data-edge]")) this.onCreate(this.screenToWorld({ x: event.clientX, y: event.clientY })); }
   contextTarget(target) {
+    if (this.ruler.contains(target)) return { type: "ruler" };
     const node = target.closest?.(".board-node"); if (node) return { type: "node", id: node.dataset.id };
     const group = target.closest?.(".group-box"); if (group) return { type: "group", id: group.dataset.id };
     const axis = target.closest?.(".axis"); if (axis) return { type: "axis", id: axis.dataset.id };

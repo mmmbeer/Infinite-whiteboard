@@ -43,6 +43,7 @@ def configure(page, orientation="x", preset="number"):
 
 def exercise(page, url):
     page.goto(url)
+    page.get_by_label("Show timeline ruler").check()
     start_blank_board(page)
     pinned = page.locator("#canvas-ruler")
     expect(pinned).to_be_visible()
@@ -52,6 +53,16 @@ def exercise(page, url):
     obj = page.locator(".timeline-ruler")
     expect(obj).to_be_visible()
     aligned(page, "x")
+    click = [int(v) for v in point(obj, .32)]
+    page.mouse.click(*click, button="right")
+    page.get_by_role("menuitem", name="Bookmark here").click()
+    page.get_by_role("dialog", name="Bookmark timeline location").get_by_role("button", name="Save").click()
+    for strip in [pinned, obj]:
+        pin = strip.locator(".ruler-bookmark")
+        expect(pin).to_be_visible()
+        assert abs(point(pin)[0] - click[0]) < .1
+    page.keyboard.press("Control+z")
+    expect(obj.locator(".ruler-bookmark")).to_have_count(0)
     first = obj.locator(".major").first.inner_text()
     x, y = point(obj.locator(".axis-label"))
     page.mouse.move(x, y)
@@ -88,6 +99,76 @@ def exercise(page, url):
     expect(obj).to_be_visible()
     assert board(page)["settings"]["ruler"] == previous
     aligned(page, "y")
+
+
+def ruler_bookmark(page, direction):
+    page.set_viewport_size({"width": 1200, "height": 860})
+    configure(page, direction)
+    ruler = page.locator("#canvas-ruler")
+    menu = page.get_by_role("menu", name="Timeline ruler actions")
+    panel = page.locator("#inspector .board-inspector")
+    viewport = page.locator("#viewport")
+    box = viewport.bounding_box()
+    click = [int(v) for v in point(ruler, .22, .72)]
+    along = 0 if direction == "x" else 1
+    # A right drag pans from the ruler. A stationary right click opens just its own menu.
+    page.mouse.move(*click)
+    page.mouse.down(button="right")
+    page.mouse.move(click[0] + 25, click[1] + 5, steps=4)
+    page.mouse.up(button="right")
+    expect(menu).to_have_count(0)
+    view = board(page)["viewport"]
+    position = (click[along] - box[direction] - view[direction]) / view["zoom"]
+
+    def open_menu():
+        page.mouse.click(*click, button="right")
+        expect(menu).to_be_visible()
+        expect(page.get_by_role("menu", name="Canvas actions")).to_have_count(0)
+
+    open_menu()
+    menu.get_by_role("menuitem", name="Bookmark here").click()
+    dialog = page.get_by_role("dialog", name="Bookmark timeline location")
+    dialog.get_by_role("button", name="Cancel").click()
+    assert not board(page)["bookmarks"]
+    open_menu()
+    menu.get_by_role("menuitem", name="Bookmark here").click()
+    dialog.get_by_label("Bookmark name").fill("Review <1>")
+    dialog.get_by_role("button", name="Save").click()
+    bookmark, = board(page)["bookmarks"]
+    assert abs(bookmark["rulerPosition"] - position) < .001
+    pin = ruler.locator(".ruler-bookmark")
+    expect(pin).to_have_attribute("title", "Review <1>")
+    assert abs(point(pin)[along] - click[along]) < .1
+    page.evaluate("async () => (await import('/js/state.js')).flushBoardSave()")
+    page.reload()
+    expect(pin).to_be_visible()
+
+    ruler.focus()
+    ruler.press("Shift+F10")
+    menu.get_by_role("menuitem", name="Edit ruler").click()
+    expect(panel.locator(".board-ruler")).to_have_attribute("open", "")
+    open_menu()
+    menu.get_by_role("menuitem", name="Hide ruler").click()
+    expect(ruler).to_be_hidden()
+    expect(panel.get_by_label("Show canvas ruler")).not_to_be_checked()
+    panel.get_by_role("button", name="Close board settings").click()
+    page.get_by_role("button", name="Zoom in", exact=True).click()
+    before = board(page)["viewport"]
+    page.keyboard.press("b")
+    page.get_by_role("button", name="Review <1> Timeline").click()
+    after = board(page)["viewport"]
+    across = "y" if direction == "x" else "x"
+    assert after["zoom"] == before["zoom"] and abs(after[across] - before[across]) < .001
+    extent = viewport.bounding_box()["width" if direction == "x" else "height"]
+    assert abs(after[direction] + position * after["zoom"] - extent / 2) < .01
+    page.get_by_role("button", name="Canvas ruler settings", exact=True).click()
+    panel.get_by_label("Show canvas ruler").check()
+    panel.get_by_role("button", name="Close board settings").click()
+    expect(pin).to_be_visible()
+    page.keyboard.press("b")
+    page.get_by_role("button", name="Delete bookmark").click()
+    page.get_by_role("button", name="Close", exact=True).click()
+    expect(pin).to_have_count(0)
 
 
 def drag_readout(page, direction, pinned):
@@ -145,6 +226,8 @@ if __name__ == "__main__":
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.set_default_timeout(5000)
             exercise(page, f"http://127.0.0.1:{server.server_port}/app/")
+            ruler_bookmark(page, "x")
+            ruler_bookmark(page, "y")
             drag_readout(page, "x", True)
             drag_readout(page, "y", True)
             drag_readout(page, "y", False)

@@ -48,6 +48,8 @@
 .starter-title { display: grid; flex: 1 1 190px; gap: 5px; color: var(--muted); font-size: 12px; }
 .starter-title input { width: 100%; min-width: 0; height: 40px; padding: 0 9px; border: 1px solid var(--line-strong); background: var(--canvas); color: var(--ink); font-size: 15px; }
 .starter-title input::placeholder { color: var(--muted-2); }
+.starter-ruler { display: flex; align-items: center; gap: 7px; min-height: 40px; font-size: 13px; cursor: pointer; }
+.starter-ruler input { margin: 0; accent-color: var(--accent); }
 .starter-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .starter-actions .button { min-height: 40px; padding-inline: 14px; font-size: 13px; }
 .new-board-dialog p { margin: 8px 0 0; color: var(--accent-hover); font-size: 13px; }

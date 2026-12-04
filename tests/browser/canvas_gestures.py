@@ -44,6 +44,7 @@ def point(locator, x_fraction=.5, y_fraction=.5):
 
 def check(page, session, url):
     page.goto(url)
+    page.get_by_label("Show timeline ruler").check()
     start_blank_board(page)
     page.evaluate("""async () => {
         const {state, newNode, commit, flushBoardSave} = await import("/js/state.js");
@@ -61,6 +62,14 @@ def check(page, session, url):
     first = page.locator('.board-node[data-id="a"]')
     expect(first).to_be_visible()
     canvas_menu = page.get_by_role("menu", name="Canvas actions")
+    x, y = point(page.locator("#canvas-ruler"))
+    session.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    ruler_menu = page.get_by_role("menu", name="Timeline ruler actions")
+    expect(ruler_menu).to_be_visible()
+    session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    ruler_menu.get_by_role("menuitem", name="Bookmark here").tap()
+    page.get_by_role("dialog", name="Bookmark timeline location").get_by_role("button", name="Cancel").tap()
+    expect(canvas_menu).to_have_count(0)
     session.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 165, "y": 495}]})
     expect(canvas_menu).to_be_visible()
     session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
