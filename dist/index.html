@@ -75,7 +75,7 @@
         <a class="open-board" href="./app/">Open whiteboard</a>
         <p class="terms">Free to use. No account required.</p>
       </div>
-      <figure class="specimen" aria-labelledby="board-name">
+      <figure class="specimen" id="lunar-notebook" aria-labelledby="board-name">
         <div class="worktop" id="demo">
           <canvas class="thread" aria-hidden="true"></canvas>
           <div class="card-place plate-place">
@@ -83,6 +83,12 @@
               <img src="./assets/landing/waxing-gibbous.webp" width="800" height="800" alt="Waxing gibbous Moon with craters visible along its shadow line" fetchpriority="high" draggable="false">
               <span class="plate-label"><span>Waxing gibbous</span><small>NASA / SVS</small></span>
               <i class="pin" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="card-place detail-place">
+            <button type="button" class="sample-card detail-card" disabled data-card aria-describedby="move-help" aria-label="Move the enlarged crater detail">
+              <img src="./assets/lunar/crater-rims.webp" alt="Bright crater rims at the edge of lunar night" width="176" height="176" draggable="false">
+              <span>Crater rims</span><i class="pin" aria-hidden="true"></i>
             </button>
           </div>
           <div class="card-place note-place">
@@ -94,8 +100,8 @@
           </div>
         </div>
         <figcaption class="specimen-tools">
-          <span id="board-name">Lunar notebook</span>
-          <span class="gesture" hidden>Drag either card</span>
+          <a id="board-name" href="./examples/lunar-notebook.html">Explore the lunar notebook <span aria-hidden="true">→</span></a>
+          <span class="gesture" hidden>Drag a card</span>
           <button type="button" id="reset-layout" hidden>Reset layout</button>
           <a class="source" href="https://svs.gsfc.nasa.gov/5587/" title="Lunar imagery by NASA’s Scientific Visualization Studio">Image source</a>
         </figcaption>
