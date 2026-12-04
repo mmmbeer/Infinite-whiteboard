@@ -47,12 +47,12 @@ const steps = [
   {
     target: "#boards-btn",
     title: "Local history and boards",
-    copy: "Boards are saved locally as you work. The Boards panel switches boards, creates checkpoints, restores history, and imports a previous board backup.",
+    copy: "Open Local to switch boards. Choose Manage boards for archives, checkpoints, and history.",
   },
   {
-    target: "#export-btn",
+    target: "#boards-btn",
     title: "Take everything with you",
-    copy: "Choose Back up board for all items and original assets, or Export visible content for a shareable ZIP. Open Settings whenever you want to replay this tutorial or adjust snapping and connection defaults.",
+    copy: "Open Export in the Boards menu. Choose Back up board for all items and original assets, or Export visible content for a shareable ZIP. Open Settings whenever you want to replay this tutorial or adjust snapping and connection defaults.",
   },
 ];
 

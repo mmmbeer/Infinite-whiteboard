@@ -19,8 +19,8 @@ def create(page):
 
 
 def workspace_chooser(page):
-    page.get_by_role("button", name="Open boards").click()
-    page.get_by_role("button", name="New board", exact=True).click()
+    page.get_by_role("button", name="Boards menu").click()
+    page.get_by_role("menuitem", name="New", exact=True).click()
     expect(chooser(page)).to_be_visible()
 
 
@@ -72,9 +72,9 @@ def desktop(browser, origin):
     workspace_chooser(page)
     dialog.get_by_text("Timeline", exact=True).click()
     dialog.get_by_role("button", name="Cancel").click()
-    expect(page.get_by_role("button", name="New board", exact=True)).to_be_focused()
+    expect(page.get_by_role("button", name="Boards menu")).to_be_focused()
     assert board_count(page) == 1 and board(page)["id"] == project["id"]
-    page.get_by_role("button", name="New board", exact=True).click()
+    workspace_chooser(page)
     dialog.get_by_role("radio", name="Timeline").check()
     create(page)
     timeline = board(page)

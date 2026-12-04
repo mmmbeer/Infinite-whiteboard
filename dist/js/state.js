@@ -262,9 +262,12 @@ export function restoreHistoryEntry(id) {
   commit("history-restore", false); notify("history"); return true;
 }
 
-export async function listBoards({ includeArchived = true } = {}) {
-  const boards = (await boardDb.all()).map(normalizeBoard);
-  return boards.filter((board) => includeArchived || !board.archivedAt).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+export async function listBoards({ includeArchived = true, summariesOnly = false } = {}) {
+  const boards = (await boardDb.all()).filter(board => includeArchived || !board.archivedAt);
+  const entries = summariesOnly
+    ? boards.map(({ id, title, updatedAt }) => ({ id, title, updatedAt }))
+    : boards.map(normalizeBoard);
+  return entries.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
 export async function openBoard(id) {

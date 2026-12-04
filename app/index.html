@@ -8,7 +8,7 @@
   <meta name="robots" content="noindex, follow" />
   <title>Canvas | Infinite Whiteboard</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png" />
-  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/base.css?v=835fa378c3ba" />
   <link rel="stylesheet" href="../css/canvas.css?v=ad397ba849db" />
   <link rel="stylesheet" href="../css/ui.css?v=a0a3e23dfdc2" />
   <link rel="stylesheet" href="../css/appearance.css?v=d26d8d3cfcba" />
@@ -20,9 +20,28 @@
 <body>
   <main id="app" aria-label="Infinite Whiteboard application">
     <header class="topbar">
-      <div class="brand" aria-label="Infinite Whiteboard">
-        <img class="brand-mark" src="../assets/logo-mark.svg" alt="" />
-        <span>Infinite Whiteboard</span>
+      <div class="header-start">
+        <div class="board-menu">
+          <button type="button" id="boards-btn" class="button board-menu-toggle" aria-label="Boards menu" title="Boards menu" aria-haspopup="menu" aria-controls="board-commands" aria-expanded="false">
+            <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <div id="board-commands" class="board-commands" role="menu" aria-label="Boards" hidden>
+            <button type="button" role="menuitem" data-board-command="new"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Plus"/></svg>New</button>
+            <div role="none">
+              <button type="button" role="menuitem" id="local-boards-btn" aria-haspopup="menu" aria-controls="local-boards-menu" aria-expanded="false"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#PanelsTopLeft"/></svg>Local<svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#ChevronRight"/></svg></button>
+              <div id="local-boards-menu" role="menu" aria-label="Local boards" hidden>
+                <div class="recent-boards" role="group" aria-label="Saved boards"></div>
+                <button type="button" role="menuitem" data-board-command="manage">Manage boards…</button>
+              </div>
+            </div>
+            <button type="button" role="menuitem" data-board-command="import"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Upload"/></svg>Import</button>
+            <button type="button" role="menuitem" data-board-command="export"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Download"/></svg>Export</button>
+          </div>
+        </div>
+        <div class="brand" aria-label="Infinite Whiteboard">
+          <img class="brand-mark" src="../assets/logo-mark.svg" alt="" />
+          <span>Infinite Whiteboard</span>
+        </div>
       </div>
       <div class="board-title-wrap">
         <input id="board-title" class="board-title" value="Untitled board" aria-label="Board title" />
@@ -35,11 +54,8 @@
         <button class="button icon-button" id="arrange-btn" data-tooltip="Arrange selected items" aria-label="Arrange selected items"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#AlignStartVertical"/></svg></button>
         <button class="button icon-button" id="layers-btn" aria-controls="inspector" aria-expanded="false" data-tooltip="Layers, visibility, and locks (L)" aria-label="Open layers"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Layers"/></svg></button>
         <button class="button icon-button" id="bookmarks-btn" data-tooltip="Navigation bookmarks (B)" aria-label="Open navigation bookmarks"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Bookmark"/></svg></button>
-        <button class="button icon-button" id="boards-btn" data-tooltip="Boards, restore, and history" aria-label="Open boards"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#PanelsTopLeft"/></svg></button>
-        <button class="button icon-button" id="import-btn" data-tooltip="Upload assets (U)" aria-label="Upload assets"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Upload"/></svg></button>
         <button class="button icon-button" id="settings-btn" aria-controls="inspector" aria-expanded="false" data-tooltip="Board settings (S)" aria-label="Open board settings"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Settings2"/></svg></button>
         <button class="button icon-button" id="shortcuts-btn" data-tooltip="Keyboard and touch controls (?)" aria-label="Keyboard and touch controls"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#CircleHelp"/></svg></button>
-        <button class="button icon-button primary" id="export-btn" data-tooltip="Export board ZIP (E)" aria-label="Export board ZIP"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="../assets/lucide.svg#Download"/></svg></button>
       </nav>
     </header>
 
@@ -124,6 +140,7 @@
     "../js/axis-bindings.js": "../js/axis-bindings.js?v=a450de7f9d61",
     "../js/board-icons.js": "../js/board-icons.js?v=7fc7b5a738df",
     "../js/board-inspector.js": "../js/board-inspector.js?v=ecbef144db1b",
+    "../js/board-menu.js": "../js/board-menu.js?v=196aaa30be0e",
     "../js/board-starters.js": "../js/board-starters.js?v=905ff6179fb2",
     "../js/canvas.js": "../js/canvas.js?v=8ac128cf162e",
     "../js/clipboard.js": "../js/clipboard.js?v=fe4f00a7e59b",
@@ -160,22 +177,22 @@
     "../js/selection-transform.js": "../js/selection-transform.js?v=db7ff99de99e",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
     "../js/starter-preview.js": "../js/starter-preview.js?v=4b3e4b535eae",
-    "../js/state.js": "../js/state.js?v=5bc9e176cdfc",
+    "../js/state.js": "../js/state.js?v=40ec02abe06a",
     "../js/table-dialog.js": "../js/table-dialog.js?v=dc391d286b15",
     "../js/table-import.js": "../js/table-import.js?v=832b1e64df21",
     "../js/templates.js": "../js/templates.js?v=7ccede3e9f7e",
     "../js/timeline-controls.js": "../js/timeline-controls.js?v=e00e72542c4a",
     "../js/timeline-stretch.js": "../js/timeline-stretch.js?v=0e96771bb413",
     "../js/timeline.js": "../js/timeline.js?v=864d7ec2525e",
-    "../js/tutorial.js": "../js/tutorial.js?v=4d910fe60fb6",
-    "../js/ui.js": "../js/ui.js?v=6cb8cc06f5d7",
+    "../js/tutorial.js": "../js/tutorial.js?v=95ef18b7c574",
+    "../js/ui.js": "../js/ui.js?v=27794e8f9a4a",
     "../js/utils.js": "../js/utils.js?v=20878d8148bf",
     "../js/waypoint-data.js": "../js/waypoint-data.js?v=abcf52357b13",
     "../js/waypoint-editor.js": "../js/waypoint-editor.js?v=ff3df94bcf32",
-    "../js/workspace.js": "../js/workspace.js?v=9cb6398486a5"
+    "../js/workspace.js": "../js/workspace.js?v=253989836a79"
   }
 }
   </script>
-  <script type="module" src="../js/app.js?v=510cf1fbd898"></script>
+  <script type="module" src="../js/app.js?v=14d7634d5d6c"></script>
 </body>
 </html>

@@ -13,6 +13,22 @@ async function refreshBoard(canvas, reason = "board") {
   canvas.applyTransform(); await canvas.refresh(reason);
 }
 
+export async function startNewBoard(canvas) {
+  const board = await showNewBoard();
+  if (!board) return false;
+  if (board.nodes.length || board.axes.length || board.groups.length) canvas.fitBoard();
+  await refreshBoard(canvas);
+  $("#viewport").focus({ preventScroll: true });
+  toast("Board created", board.title);
+  return true;
+}
+
+export async function switchBoard(canvas, id) {
+  await openBoard(id);
+  await refreshBoard(canvas);
+  $("#viewport").focus({ preventScroll: true });
+}
+
 export async function showBoardManager(canvas) {
   const content = document.createElement("div"); content.className = "board-browser";
   const modal = openModal({ title: "Boards", content });
@@ -24,18 +40,10 @@ export async function showBoardManager(canvas) {
     const button = event.target.closest("[data-board-action]"); if (!button) return;
     const action = button.dataset.boardAction; const id = button.dataset.id;
     try {
-      if (action === "new") {
-        const board = await showNewBoard();
-        if (!board) return;
-        modal.close();
-        if (board.nodes.length || board.axes.length || board.groups.length) canvas.fitBoard();
-        await refreshBoard(canvas);
-        $("#viewport").focus({ preventScroll: true });
-        toast("Board created", board.title);
-      }
+      if (action === "new" && await startNewBoard(canvas)) modal.close();
       if (action === "import") { modal.close(); $("#board-file-input").click(); }
       if (action === "history") { modal.close(); showHistory(canvas); }
-      if (action === "open") { await openBoard(id); modal.close(); await refreshBoard(canvas); }
+      if (action === "open") { await switchBoard(canvas, id); modal.close(); }
       if (action === "duplicate") { await duplicateBoard(id); modal.close(); await refreshBoard(canvas); toast("Board duplicated", state.board.title); }
       if (action === "archive") { const board = (await listBoards()).find((item) => item.id === id); await archiveBoard(id, !board.archivedAt); await render(); }
       if (action === "delete") {
