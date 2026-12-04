@@ -496,9 +496,17 @@ function bindKeyboard() {
 async function start() {
   const url = new URL(location.href);
   const starter = url.searchParams.get("new");
-  const previous = await loadBoard(undefined, { createIfMissing: false });
+  const example = url.searchParams.get("example");
+  if (example !== null) {
+    const { copyExample } = await import("./historical-boards.js");
+    await copyExample(example);
+    url.searchParams.delete("example");
+    url.searchParams.delete("new");
+    history.replaceState(history.state, "", url);
+  }
+  const previous = state.board || await loadBoard(undefined, { createIfMissing: false });
   let created;
-  if (!previous || starter !== null) {
+  if (example === null && (!previous || starter !== null)) {
     created = await showNewBoard(starter || "blank");
     if (!previous && !created) { location.replace("../"); return; }
     if (starter !== null) {

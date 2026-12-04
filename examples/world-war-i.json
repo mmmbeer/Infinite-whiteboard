@@ -1,0 +1,205 @@
+{
+  "title": "World War I timeline",
+  "period": "1914 to 1919",
+  "summary": "Follow the July Crisis from Sarajevo to the declarations of war, compare campaigns on different fronts, and trace the path from the German spring offensive to the Paris peace talks.",
+  "palette": "terracotta",
+  "lanes": [
+    "Diplomacy and society",
+    "Campaigns and fronts"
+  ],
+  "chapters": [
+    {
+      "start": "1914-06-28",
+      "title": "The July Crisis and the widening war",
+      "events": [
+        {
+          "date": "1914-06-28",
+          "lane": 0,
+          "title": "Assassination in Sarajevo",
+          "summary": "Gavrilo Princip killed Archduke Franz Ferdinand and Sophie during their visit to Sarajevo. Austria-Hungary held Serbia responsible, setting off a diplomatic crisis.",
+          "source": "https://en.wikipedia.org/wiki/Assassination_of_Archduke_Franz_Ferdinand"
+        },
+        {
+          "date": "1914-07-23",
+          "lane": 0,
+          "title": "An ultimatum to Serbia",
+          "summary": "Austria-Hungary gave Serbia forty-eight hours to answer its demands. Serbia accepted much of the ultimatum, but its reply failed to settle the dispute.",
+          "source": "https://en.wikipedia.org/wiki/July_Crisis"
+        },
+        {
+          "date": "1914-07-28",
+          "lane": 0,
+          "title": "Austria-Hungary declares war",
+          "summary": "The declaration turned the dispute with Serbia into open war. Mobilization and further declarations brought the other European powers into the conflict.",
+          "source": "https://en.wikipedia.org/wiki/Austro-Hungarian_declaration_of_war_on_Serbia"
+        },
+        {
+          "date": "1914-08-04",
+          "lane": 0,
+          "title": "Britain enters the war",
+          "summary": "German troops crossed into neutral Belgium on their way to France. Britain declared war on Germany that evening.",
+          "source": "https://en.wikipedia.org/wiki/British_entry_into_World_War_I"
+        },
+        {
+          "date": "1914-09-06",
+          "lane": 1,
+          "title": "First Battle of the Marne",
+          "summary": "French and British armies checked the German advance toward Paris. The retreat from the Marne helped set the stage for trench warfare on the Western Front.",
+          "source": "https://en.wikipedia.org/wiki/First_Battle_of_the_Marne"
+        },
+        {
+          "date": "1914-11-07",
+          "lane": 1,
+          "title": "Tsingtao surrenders",
+          "summary": "After a siege by Japanese and British forces, Germany surrendered its leased base on the Chinese coast. The war was already reshaping control of ports in East Asia.",
+          "source": "https://en.wikipedia.org/wiki/Siege_of_Tsingtao"
+        }
+      ]
+    },
+    {
+      "start": "1915-04-24",
+      "title": "Genocide and a war of attrition",
+      "events": [
+        {
+          "date": "1915-04-24",
+          "lane": 0,
+          "title": "Arrests in Constantinople",
+          "summary": "Ottoman authorities began arresting Armenian intellectuals and community leaders. Armenians commemorate this date as the beginning of the Armenian genocide.",
+          "source": "https://en.wikipedia.org/wiki/Deportation_of_Armenian_intellectuals_on_24_April_1915"
+        },
+        {
+          "date": "1915-04-25",
+          "lane": 1,
+          "title": "Landings at Gallipoli",
+          "summary": "Allied forces landed on the peninsula in an attempt to open the Dardanelles. Ottoman defenders kept them from breaking through.",
+          "source": "https://en.wikipedia.org/wiki/Gallipoli_campaign"
+        },
+        {
+          "date": "1916-02-21",
+          "lane": 1,
+          "title": "Battle of Verdun",
+          "summary": "The German attack on the French fortress region began a ten-month struggle. Verdun was still under way when the Somme offensive opened.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Verdun",
+          "end": "1916-12-18"
+        },
+        {
+          "date": "1916-05-31",
+          "lane": 1,
+          "title": "Battle of Jutland",
+          "summary": "British and German fleets met off Denmark. Britain lost more ships but retained the fleet strength to maintain its blockade.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Jutland"
+        },
+        {
+          "date": "1916-07-01",
+          "lane": 1,
+          "title": "Battle of the Somme",
+          "summary": "British and French forces attacked along the Somme. The months of fighting overlapped Verdun and brought heavy losses on both sides.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_the_Somme",
+          "end": "1916-11-18"
+        }
+      ]
+    },
+    {
+      "start": "1917-04-06",
+      "title": "Revolution, armistice and peace",
+      "events": [
+        {
+          "date": "1917-04-06",
+          "lane": 0,
+          "title": "United States enters the war",
+          "summary": "Congress declared war on Germany after the resumption of unrestricted submarine warfare and publication of the Zimmermann Telegram.",
+          "source": "https://en.wikipedia.org/wiki/United_States_declaration_of_war_on_Germany_%281917%29"
+        },
+        {
+          "date": "1917-11-07",
+          "lane": 0,
+          "title": "Bolsheviks seize power",
+          "summary": "An uprising in Petrograd brought the Bolsheviks to power. The name October Revolution follows the calendar then in use in Russia.",
+          "source": "https://en.wikipedia.org/wiki/October_Revolution"
+        },
+        {
+          "date": "1918-03-03",
+          "lane": 0,
+          "title": "Treaty of Brest-Litovsk",
+          "summary": "Soviet Russia signed a separate peace with the Central Powers and relinquished extensive territory. Germany could now concentrate more troops in the west.",
+          "source": "https://en.wikipedia.org/wiki/Treaty_of_Brest-Litovsk"
+        },
+        {
+          "date": "1918-03-21",
+          "lane": 1,
+          "title": "Spring offensive begins",
+          "summary": "Germany launched Operation Michael on the Western Front. Its advances threatened the Allied armies but failed to secure a decisive victory.",
+          "source": "https://en.wikipedia.org/wiki/German_spring_offensive"
+        },
+        {
+          "date": "1918-08-08",
+          "lane": 1,
+          "title": "Allied advance at Amiens",
+          "summary": "British Empire and French forces broke through German positions near Amiens. The attack opened the series of Allied advances known as the Hundred Days.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Amiens_%281918%29"
+        },
+        {
+          "date": "1918-11-11",
+          "lane": 0,
+          "title": "Armistice takes effect",
+          "summary": "The armistice signed near Compiègne stopped fighting between Germany and the Allies at 11 a.m. Negotiating a peace settlement still lay ahead.",
+          "source": "https://en.wikipedia.org/wiki/Armistice_of_11_November_1918"
+        },
+        {
+          "date": "1919-01-18",
+          "lane": 0,
+          "title": "Paris Peace Conference opens",
+          "summary": "Delegations gathered in Paris to decide the terms of peace. Their decisions redrew borders and shaped the proposed League of Nations.",
+          "source": "https://en.wikipedia.org/wiki/Paris_Peace_Conference_%281919%E2%80%931920%29"
+        },
+        {
+          "date": "1919-06-28",
+          "lane": 0,
+          "title": "Treaty of Versailles signed",
+          "summary": "Germany and the Allied powers signed the treaty in the Hall of Mirrors. Separate treaties addressed the other defeated Central Powers.",
+          "source": "https://en.wikipedia.org/wiki/Treaty_of_Versailles"
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "date": "1914-08-04",
+      "file": "declarations.webp",
+      "caption": "Crowds in London and Paris at the outbreak of war, reproduced together in a 1919 illustrated portfolio.",
+      "credit": "The War of the Nations, New York Times Company",
+      "license": "Public domain / CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:The_War_of_the_Nations_WW1_337.jpg"
+    },
+    {
+      "date": "1918-11-11",
+      "file": "armistice.webp",
+      "caption": "Ferdinand Foch and other Allied officers outside the railway carriage at Compiègne.",
+      "credit": "Photographer unknown",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Armisticetrain.jpg"
+    },
+    {
+      "date": "1919-06-28",
+      "file": "versailles.webp",
+      "caption": "William Orpen’s painting of the German delegation signing in the Hall of Mirrors.",
+      "credit": "William Orpen, Imperial War Museums",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:William_Orpen_-_The_Signing_of_Peace_in_the_Hall_of_Mirrors.jpg"
+    }
+  ],
+  "activity": "Which events separated the end of fighting from the peace settlement? Connect two dated cards and use the railway photograph or Orpen painting to explain what changed.",
+  "connections": [
+    [
+      "1918-11-11",
+      "1919-06-28",
+      "From ceasefire to treaty"
+    ],
+    [
+      "1916-02-21",
+      "1916-07-01",
+      "Overlapping offensives"
+    ]
+  ],
+  "hero": "armistice.webp"
+}

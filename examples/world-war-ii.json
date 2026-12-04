@@ -1,0 +1,220 @@
+{
+  "title": "World War II timeline",
+  "period": "1937 to 1945",
+  "summary": "Trace the war in Asia from the Marco Polo Bridge Incident, follow the invasion of Poland and the expansion of the Holocaust, and compare how the fighting ended in Europe and the Pacific.",
+  "palette": "harbor",
+  "lanes": [
+    "Europe and North Africa",
+    "Asia and the Pacific",
+    "Occupation and diplomacy"
+  ],
+  "chapters": [
+    {
+      "start": "1937-07-07",
+      "title": "War in China and Europe",
+      "events": [
+        {
+          "date": "1937-07-07",
+          "lane": 1,
+          "title": "Marco Polo Bridge Incident",
+          "summary": "A clash outside Beijing escalated into full-scale war between China and Japan, more than two years before Germany invaded Poland.",
+          "source": "https://en.wikipedia.org/wiki/Marco_Polo_Bridge_incident"
+        },
+        {
+          "date": "1937-12-13",
+          "lane": 1,
+          "title": "Fall of Nanjing",
+          "summary": "Japanese forces captured the Chinese capital. In the weeks that followed, occupying troops murdered civilians and disarmed soldiers and committed widespread sexual violence.",
+          "source": "https://en.wikipedia.org/wiki/Nanjing_Massacre"
+        },
+        {
+          "date": "1939-09-01",
+          "lane": 0,
+          "title": "Germany invades Poland",
+          "summary": "German forces entered Poland from the west. Britain and France declared war on Germany on September 3.",
+          "source": "https://en.wikipedia.org/wiki/Invasion_of_Poland"
+        },
+        {
+          "date": "1939-09-17",
+          "lane": 0,
+          "title": "Soviet invasion of Poland",
+          "summary": "The Red Army crossed Poland’s eastern border. Germany and the Soviet Union divided the country under their prior secret agreement.",
+          "source": "https://en.wikipedia.org/wiki/Soviet_invasion_of_Poland"
+        },
+        {
+          "date": "1940-05-26",
+          "lane": 0,
+          "title": "Dunkirk evacuation begins",
+          "summary": "British and Allied ships began taking trapped troops off the French coast. The operation continued into early June as German forces advanced.",
+          "source": "https://en.wikipedia.org/wiki/Dunkirk_evacuation"
+        },
+        {
+          "date": "1940-07-10",
+          "lane": 0,
+          "title": "Battle of Britain",
+          "summary": "The RAF fought the Luftwaffe over Britain. Using the conventional British dates, the campaign spanned the summer and early autumn of 1940.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Britain",
+          "end": "1940-10-31"
+        }
+      ]
+    },
+    {
+      "start": "1941-06-22",
+      "title": "A global war",
+      "events": [
+        {
+          "date": "1941-06-22",
+          "lane": 0,
+          "title": "Germany invades the Soviet Union",
+          "summary": "Operation Barbarossa opened a vast eastern front. Behind the advancing armies, German killing units and collaborators carried out mass shootings of Jews and other civilians.",
+          "source": "https://en.wikipedia.org/wiki/Operation_Barbarossa"
+        },
+        {
+          "date": "1941-12-07",
+          "lane": 1,
+          "title": "Pearl Harbor attacked",
+          "summary": "Japanese aircraft struck the American Pacific Fleet in Hawaii. The United States declared war on Japan the next day.",
+          "source": "https://en.wikipedia.org/wiki/Attack_on_Pearl_Harbor"
+        },
+        {
+          "date": "1942-01-20",
+          "lane": 2,
+          "title": "Wannsee Conference",
+          "summary": "Senior Nazi officials met near Berlin to coordinate the deportation and murder of European Jews. Mass killing was already under way.",
+          "source": "https://en.wikipedia.org/wiki/Wannsee_Conference"
+        },
+        {
+          "date": "1942-06-04",
+          "lane": 1,
+          "title": "Battle of Midway",
+          "summary": "American carrier forces caught the Japanese carrier fleet near Midway. Japan lost four fleet carriers during the battle.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Midway"
+        },
+        {
+          "date": "1942-08-23",
+          "lane": 0,
+          "title": "Battle of Stalingrad",
+          "summary": "German forces fought into the city on the Volga. A Soviet counteroffensive encircled the attackers, and the last German forces there surrendered in February.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Stalingrad",
+          "end": "1943-02-02"
+        },
+        {
+          "date": "1942-10-23",
+          "lane": 0,
+          "title": "Second Battle of El Alamein",
+          "summary": "The British Eighth Army attacked Axis positions in Egypt. The victory forced a retreat westward across North Africa.",
+          "source": "https://en.wikipedia.org/wiki/Second_Battle_of_El_Alamein"
+        },
+        {
+          "date": "1943-04-19",
+          "lane": 2,
+          "title": "Warsaw Ghetto Uprising",
+          "summary": "Jewish fighters resisted German forces entering the ghetto to carry out its final liquidation. The Germans burned and demolished much of the ghetto as they suppressed the uprising.",
+          "source": "https://en.wikipedia.org/wiki/Warsaw_Ghetto_Uprising"
+        }
+      ]
+    },
+    {
+      "start": "1944-06-06",
+      "title": "Liberation and surrender",
+      "events": [
+        {
+          "date": "1944-06-06",
+          "lane": 0,
+          "title": "Normandy landings",
+          "summary": "Allied troops landed on five beaches in occupied France. The beachheads allowed follow-on formations and supplies to cross the Channel.",
+          "source": "https://en.wikipedia.org/wiki/Normandy_landings"
+        },
+        {
+          "date": "1945-01-27",
+          "lane": 2,
+          "title": "Liberation of Auschwitz",
+          "summary": "Soviet soldiers reached the Auschwitz camp complex and found thousands of prisoners. The SS had forced many others west on death marches.",
+          "source": "https://en.wikipedia.org/wiki/Liberation_of_Auschwitz_concentration_camp"
+        },
+        {
+          "date": "1945-02-04",
+          "lane": 2,
+          "title": "Yalta Conference opens",
+          "summary": "Roosevelt, Churchill and Stalin met in Crimea. They discussed occupied Germany, Poland’s government and Soviet entry into the war against Japan.",
+          "source": "https://en.wikipedia.org/wiki/Yalta_Conference"
+        },
+        {
+          "date": "1945-05-08",
+          "lane": 0,
+          "title": "Victory in Europe",
+          "summary": "Germany’s unconditional surrender took effect. The news brought public celebrations in Europe while fighting continued across the Pacific.",
+          "source": "https://en.wikipedia.org/wiki/Victory_in_Europe_Day"
+        },
+        {
+          "date": "1945-08-06",
+          "lane": 1,
+          "title": "Hiroshima",
+          "summary": "The United States dropped an atomic bomb on Hiroshima. The blast and fires devastated the city, and radiation caused further illness and deaths.",
+          "source": "https://en.wikipedia.org/wiki/Atomic_bombings_of_Hiroshima_and_Nagasaki"
+        },
+        {
+          "date": "1945-08-09",
+          "lane": 1,
+          "title": "Manchuria and Nagasaki",
+          "summary": "Soviet forces invaded Japanese-held Manchuria. On the same day, the United States dropped a second atomic bomb on Nagasaki.",
+          "source": "https://en.wikipedia.org/wiki/World_War_II"
+        },
+        {
+          "date": "1945-08-15",
+          "lane": 2,
+          "title": "Japanese surrender broadcast",
+          "summary": "Emperor Hirohito’s recorded address announced Japan’s acceptance of the Allied surrender terms. The formal signing followed in September.",
+          "source": "https://en.wikipedia.org/wiki/Surrender_of_Japan"
+        },
+        {
+          "date": "1945-09-02",
+          "lane": 2,
+          "title": "Surrender signed in Tokyo Bay",
+          "summary": "Japanese representatives signed the surrender instrument aboard USS Missouri. Representatives of the Allied powers countersigned.",
+          "source": "https://en.wikipedia.org/wiki/Japanese_Instrument_of_Surrender"
+        }
+      ]
+    }
+  ],
+  "images": [
+    {
+      "date": "1942-06-04",
+      "file": "midway.webp",
+      "caption": "Japanese aircraft pass USS Yorktown during the Battle of Midway.",
+      "credit": "U.S. Navy, National Archives, 80-G-32241",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Japanese_torpedo_bombers_fly_past_USS_Yorktown_%28CV-5%29_on_4_June_1942.jpg"
+    },
+    {
+      "date": "1944-06-06",
+      "file": "omaha.webp",
+      "caption": "Troops approach Omaha Beach in a landing craft on June 6, 1944.",
+      "credit": "U.S. Army Signal Corps, SC 320901",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Approaching_Omaha.jpg"
+    },
+    {
+      "date": "1945-02-04",
+      "file": "yalta.webp",
+      "caption": "Churchill, Roosevelt and Stalin seated together at Yalta in February 1945.",
+      "credit": "United States government photograph",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Yalta_Conference_%28Churchill%2C_Roosevelt%2C_Stalin%29_%28B%26W%29.jpg"
+    }
+  ],
+  "activity": "Why are there several plausible dates for the end of the war? Connect the European surrender, the Japanese broadcast and the signing in Tokyo Bay. Label what each date records.",
+  "connections": [
+    [
+      "1941-12-07",
+      "1942-06-04",
+      "Pacific carrier war"
+    ],
+    [
+      "1945-08-15",
+      "1945-09-02",
+      "Announcement to signing"
+    ]
+  ],
+  "hero": "omaha.webp"
+}

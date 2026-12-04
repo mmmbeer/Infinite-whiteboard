@@ -1,7 +1,7 @@
 import { defaultLayer, syncLayerItems } from "./layer-order.js";
 import { validIcon } from "./board-icons.js";
 import { validWaypoints } from "./waypoint-data.js";
-import { assetDb, boardDb, historyDb } from "./database.js";
+import { assetDb, boardDb, historyDb, saveBoardWithAssets } from "./database.js";
 import { initializeTimeline, reflowTimelines } from "./timeline.js";
 import { initialRuler, normalizeRuler } from "./ruler-scale.js";
 import { frameAppearance, paletteFor, pathTypes, nodeStyles } from "./appearance.js";
@@ -279,12 +279,14 @@ export async function openBoard(id) {
   localStorage.setItem(CURRENT_BOARD_KEY, id); await hydrateHistory(id); notify("board"); return state.board;
 }
 
-export async function createBoard(title = "Untitled board", source = null) {
+export async function createBoard(title = "Untitled board", source = null, assets = []) {
   await flushBoardSave();
   const board = normalizeBoard(source ? structuredClone(source) : emptyBoard());
   board.id = uid("board"); board.title = title.trim() || source?.title || "Untitled board";
   board.createdAt = Date.now(); board.updatedAt = Date.now(); board.archivedAt = null;
-  await boardDb.put(board); await historyDb.delete(board.id).catch(() => {});
+  if (assets.length) await saveBoardWithAssets(board, assets);
+  else await boardDb.put(board);
+  await historyDb.delete(board.id).catch(() => {});
   return openBoard(board.id);
 }
 

@@ -9,6 +9,7 @@ const pages = [
   "use-cases/project-planning.html",
   "use-cases/story-worldbuilding.html",
   "use-cases/teaching-learning.html",
+  ...["world-war-i", "world-war-ii", "apollo-11", "lewis-and-clark", "frankenstein"].map(slug => `examples/${slug}.html`),
 ];
 
 const seenTitles = new Set();

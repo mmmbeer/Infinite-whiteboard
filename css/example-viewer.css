@@ -1,0 +1,16 @@
+.viewer-tools { height: 48px; display: flex; align-items: center; gap: 4px; padding: 5px 10px; background: var(--panel); }
+.viewer-tools select, .viewer-tools button { background: var(--canvas); color: var(--ink); border: 1px solid var(--line); height: 36px; }
+.viewer-tools select { flex: 1; min-width: 0; padding-inline: 8px; text-overflow: ellipsis; }
+.viewer-tools button { width: 38px; cursor: pointer; font-size: 1.15rem; }
+.viewer-tools button:disabled { opacity: .4; }
+#surface { position: absolute; inset: 76px 0 0; overflow: auto; overscroll-behavior-x: contain; cursor: grab; background: radial-gradient(circle,#46524b 1px,transparent 1px) 0 0/18px 18px; }
+#surface.dragging { cursor: grabbing; user-select: none; }
+#extent { position: relative; overflow: hidden; }
+#canvas-ruler { position: absolute; top: 48px; left: 0; width: 100%; height: 28px; pointer-events: none; }
+#surface .board-node, #surface .axis { cursor: inherit; }
+#surface .board-node button, #surface .group-box button, #surface .anchor { display: none !important; }
+#surface .node-image { object-fit: contain; }
+#viewer-error { padding: 1rem; position: relative; background: var(--panel); }
+@media(max-width: 460px) { .viewer-tools { padding-inline: 4px; } .viewer-tools button { width: 32px; } }
+
+#fit { font-size: .85rem; }
