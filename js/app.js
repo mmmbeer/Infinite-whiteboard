@@ -289,6 +289,7 @@ function showShortcuts() {
   const shortcuts = [
     ["Select / multi-select / pan / connect", "V / M / H / C"], ["Pan canvas", "Right drag / one finger"], ["Trackpad or wheel pan", "Scroll"], ["Pointer-centered zoom", "Ctrl/Cmd + scroll"],
     ["Draw strokes, paths, or shapes", "D"], ["Place free text", "T"], ["Square or circle", "Shift + drag"], ["Marquee select", "Left drag / Multi tool"], ["Free path anchor", "Ctrl/Cmd + drag"], ["Snap rotation to 15°", "Shift + rotate"], ["Create item / upload", "N / U"], ["Add axis / capture", "A / P"],
+    ["Move horizontally or vertically", "Shift + drag"], ["Move without snapping", "Ctrl/Cmd + drag"],
     ["Add or remove from selection", "Ctrl/Cmd + click"], ["Select all", "Ctrl/Cmd + A"], ["Copy / cut / paste", "Ctrl/Cmd + C / X / V"],
     ["Duplicate selection", "Ctrl/Cmd + D"], ["Group / ungroup", "Ctrl/Cmd + G / Shift + Ctrl/Cmd + G"],
     ["Find on board", "Ctrl/Cmd + K"],

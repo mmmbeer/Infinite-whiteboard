@@ -22,7 +22,7 @@ const steps = [
   {
     target: ".tool-rail",
     title: "Select and transform",
-    copy: "Drag a card by its header. Left-drag empty canvas to box-select. Ctrl-click or Cmd-click toggles one item. Click empty canvas to clear. Drag a selected card to move the set, a corner to scale it, or the round handle to rotate.",
+    copy: "Drag a card by its header. Hold Shift to move horizontally or vertically. Hold Ctrl or Cmd to bypass snapping. Drag empty canvas to box-select or Ctrl-click to toggle a card. Drag a selected card to move the set, a corner to scale it, or the round handle to rotate.",
   },
   {
     target: "[data-tool='connect']",

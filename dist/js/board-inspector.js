@@ -23,7 +23,7 @@ export function renderBoardInspector(root, { close, tour, refresh, viewCenter, a
       ${select("Default connection type", "connectionType", pathTypes)}
     </section>
     <section class="property-section"><h3>Snapping</h3>
-      ${toggle("Snap to alignment guides", "snapEnabled", "Hold Alt while moving a card to bypass alignment snapping.")}
+      ${toggle("Snap to alignment guides", "snapEnabled", "Hold Ctrl, Cmd, or Alt while dragging to bypass snapping.")}
       ${toggle("Snap to dot grid", "gridSnap")}
       ${toggle("Attach cards to axis ticks", "axisSnap")}
       <label class="field snap-distance"><span>Snap distance (px)</span>

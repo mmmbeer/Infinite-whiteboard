@@ -39,6 +39,7 @@ def seed(page, url):
         commit('seed', false); await flushBoardSave();
     }""")
     page.reload()
+    expect(page.locator('.board-node[data-id="n0"]')).to_be_visible()
 
 
 def drag(page, locator, dx, dy):

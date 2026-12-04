@@ -31,7 +31,7 @@ The landing page opens at `http://127.0.0.1:8080`; the canvas is at `http://127.
 - Select a card and drag the round handle above it to rotate freely. Hold `Shift` to snap to 15° increments. Drag any of the four square corner handles to resize a card. Hold `Shift` to preserve its aspect ratio. On a calendar event, the dates set its length along the timeline. Use the separate date handles to change that span.
 - Drag a corner of a multi-selection or frame to scale its cards together. Drag the round handle to rotate around the shared center. Hold Shift to rotate in 15° steps. Locked items and axis bindings retain their placement.
 - Select cards and choose **Group selection** or press `Ctrl/Cmd+G`.
-- Drag selected cards with alignment snapping and live guides. Hold `Alt` to bypass snapping. Board settings can also enable dot-grid and axis-tick snapping.
+- Hold `Shift` while dragging a node to lock movement to the first horizontal or vertical direction. Hold `Ctrl` (or `Cmd` on Mac) to temporarily bypass alignment guides, the grid, and automatic axis attachment. Hold both for a straight, unsnapped move. You can press or release either key during the drag. Existing timeline bindings stay attached.
 - Use **Arrange** or the multi-selection inspector to align edges or centers, distribute equal gaps, or auto-layout a selection as a grid, row, or column.
 - Bring cards forward or send them backward with the context menu or `[` and `]` shortcuts.
 - Lock or hide cards, frames, axes, and paths. Open **Layers** to find, unlock, or restore items that cannot be clicked on the canvas. Full board backups retain hidden items. Captures and visible-content exports omit them.
