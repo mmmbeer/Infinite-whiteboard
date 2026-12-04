@@ -1,7 +1,7 @@
 {
   "title": "World War II timeline",
-  "period": "1937 to 1945",
-  "summary": "Trace the war in Asia from the Marco Polo Bridge Incident, follow the invasion of Poland and the expansion of the Holocaust, and compare how the fighting ended in Europe and the Pacific.",
+  "period": "1931 to 1945",
+  "summary": "Follow the road from Manchuria to the invasion of Poland, compare the war in Europe, Africa and the Pacific, and trace occupation, genocide, resistance and surrender.",
   "palette": "harbor",
   "lanes": [
     "Europe and North Africa",
@@ -10,9 +10,17 @@
   ],
   "chapters": [
     {
-      "start": "1937-07-07",
-      "title": "War in China and Europe",
+      "start": "1931-09-18",
+      "title": "Expansion and partition",
+      "lead": "The path to war ran through Manchuria and China as well as central Europe. In 1939, Germany and the Soviet Union divided Poland.",
       "events": [
+        {
+          "date": "1931-09-18",
+          "lane": 1,
+          "title": "Japan invades Manchuria",
+          "summary": "Japanese forces used an explosion on a railway near Mukden as a pretext to occupy Manchuria. The occupation preceded the wider war between China and Japan by six years.",
+          "source": "https://en.wikipedia.org/wiki/Japanese_invasion_of_Manchuria"
+        },
         {
           "date": "1937-07-07",
           "lane": 1,
@@ -28,6 +36,20 @@
           "source": "https://en.wikipedia.org/wiki/Nanjing_Massacre"
         },
         {
+          "date": "1938-09-30",
+          "lane": 2,
+          "title": "Munich Agreement",
+          "summary": "Britain, France, Germany and Italy agreed that Germany could take the Sudetenland. Czechoslovakia lost its border defenses without a seat at the negotiations.",
+          "source": "https://en.wikipedia.org/wiki/Munich_Agreement"
+        },
+        {
+          "date": "1939-08-23",
+          "lane": 2,
+          "title": "German-Soviet pact",
+          "summary": "Germany and the Soviet Union pledged nonaggression. A secret protocol divided parts of eastern Europe into spheres of influence, including Polish territory.",
+          "source": "https://en.wikipedia.org/wiki/Molotov%E2%80%93Ribbentrop_Pact"
+        },
+        {
           "date": "1939-09-01",
           "lane": 0,
           "title": "Germany invades Poland",
@@ -35,12 +57,26 @@
           "source": "https://en.wikipedia.org/wiki/Invasion_of_Poland"
         },
         {
+          "date": "1939-09-03",
+          "lane": 2,
+          "title": "Britain and France declare war",
+          "summary": "Germany ignored demands to withdraw from Poland. The British and French declarations widened the European war, but brought Poland little immediate relief.",
+          "source": "https://en.wikipedia.org/wiki/British_declaration_of_war_on_Germany_(1939)"
+        },
+        {
           "date": "1939-09-17",
           "lane": 0,
           "title": "Soviet invasion of Poland",
           "summary": "The Red Army crossed Poland’s eastern border. Germany and the Soviet Union divided the country under their prior secret agreement.",
           "source": "https://en.wikipedia.org/wiki/Soviet_invasion_of_Poland"
-        },
+        }
+      ]
+    },
+    {
+      "start": "1940-05-26",
+      "title": "Occupation, siege and a wider war",
+      "lead": "The fall of France left Britain fighting from across the Channel. The invasion of the Soviet Union brought a siege of Leningrad and mass shootings behind the front.",
+      "events": [
         {
           "date": "1940-05-26",
           "lane": 0,
@@ -49,19 +85,27 @@
           "source": "https://en.wikipedia.org/wiki/Dunkirk_evacuation"
         },
         {
+          "date": "1940-06-22",
+          "lane": 0,
+          "title": "France signs an armistice",
+          "summary": "France signed an armistice with Germany. German occupation and the emergence of the Vichy government divided French territory and political authority.",
+          "source": "https://en.wikipedia.org/wiki/Armistice_of_22_June_1940"
+        },
+        {
           "date": "1940-07-10",
           "lane": 0,
           "title": "Battle of Britain",
           "summary": "The RAF fought the Luftwaffe over Britain. Using the conventional British dates, the campaign spanned the summer and early autumn of 1940.",
           "source": "https://en.wikipedia.org/wiki/Battle_of_Britain",
           "end": "1940-10-31"
-        }
-      ]
-    },
-    {
-      "start": "1941-06-22",
-      "title": "A global war",
-      "events": [
+        },
+        {
+          "date": "1940-09-07",
+          "lane": 0,
+          "title": "The Blitz reaches London",
+          "summary": "Mass German air raids struck London’s docks and neighborhoods. Bombing disrupted housing, workplaces and transport in British cities for months.",
+          "source": "https://en.wikipedia.org/wiki/The_Blitz"
+        },
         {
           "date": "1941-06-22",
           "lane": 0,
@@ -70,12 +114,33 @@
           "source": "https://en.wikipedia.org/wiki/Operation_Barbarossa"
         },
         {
+          "date": "1941-09-08",
+          "lane": 0,
+          "title": "Siege of Leningrad",
+          "summary": "German forces cut the city’s last overland supply route. Hunger and cold killed civilians on a vast scale before the siege was lifted in January 1944.",
+          "source": "https://en.wikipedia.org/wiki/Siege_of_Leningrad"
+        },
+        {
+          "date": "1941-09-29",
+          "lane": 2,
+          "title": "Mass murder at Babyn Yar",
+          "summary": "Over two days, German killing units and their auxiliaries murdered more than 33,000 Kyiv Jews at a ravine outside the city. Mass shootings were already central to the Holocaust before Wannsee.",
+          "source": "https://en.wikipedia.org/wiki/Babi_Yar_massacre"
+        },
+        {
           "date": "1941-12-07",
           "lane": 1,
           "title": "Pearl Harbor attacked",
           "summary": "Japanese aircraft struck the American Pacific Fleet in Hawaii. The United States declared war on Japan the next day.",
           "source": "https://en.wikipedia.org/wiki/Attack_on_Pearl_Harbor"
-        },
+        }
+      ]
+    },
+    {
+      "start": "1942-01-20",
+      "title": "Turning points on three fronts",
+      "lead": "Singapore fell as Japan advanced. Later in the year the battles around Midway, Stalingrad and El Alamein changed what each side could sustain.",
+      "events": [
         {
           "date": "1942-01-20",
           "lane": 2,
@@ -84,11 +149,32 @@
           "source": "https://en.wikipedia.org/wiki/Wannsee_Conference"
         },
         {
+          "date": "1942-02-15",
+          "lane": 1,
+          "title": "Singapore falls",
+          "summary": "British-led forces surrendered to Japan. The fall of the naval base overturned British claims that it could defend its Southeast Asian possessions.",
+          "source": "https://en.wikipedia.org/wiki/Fall_of_Singapore"
+        },
+        {
+          "date": "1942-02-19",
+          "lane": 2,
+          "title": "U.S. exclusion order",
+          "summary": "Executive Order 9066 authorized military exclusion zones. U.S. authorities used it to forcibly remove and incarcerate people of Japanese ancestry from the West Coast, most of them American citizens.",
+          "source": "https://en.wikipedia.org/wiki/Executive_Order_9066"
+        },
+        {
           "date": "1942-06-04",
           "lane": 1,
           "title": "Battle of Midway",
           "summary": "American carrier forces caught the Japanese carrier fleet near Midway. Japan lost four fleet carriers during the battle.",
           "source": "https://en.wikipedia.org/wiki/Battle_of_Midway"
+        },
+        {
+          "date": "1942-08-07",
+          "lane": 1,
+          "title": "Landings on Guadalcanal",
+          "summary": "Allied landings in the Solomon Islands began a six-month struggle for the island and its airfield. Repeated naval battles determined which side could keep troops supplied.",
+          "source": "https://en.wikipedia.org/wiki/Guadalcanal_campaign"
         },
         {
           "date": "1942-08-23",
@@ -106,18 +192,33 @@
           "source": "https://en.wikipedia.org/wiki/Second_Battle_of_El_Alamein"
         },
         {
+          "date": "1942-11-08",
+          "lane": 0,
+          "title": "Allies land in North Africa",
+          "summary": "American and British forces landed in Morocco and Algeria. The landings opened a second direction of advance against Axis forces in North Africa.",
+          "source": "https://en.wikipedia.org/wiki/Operation_Torch"
+        }
+      ]
+    },
+    {
+      "start": "1943-04-19",
+      "title": "Resistance and the Allied advance",
+      "lead": "Jewish fighters resisted deportation in Warsaw. As Allied armies advanced on several fronts, a second uprising contested the future of the Polish capital.",
+      "events": [
+        {
           "date": "1943-04-19",
           "lane": 2,
           "title": "Warsaw Ghetto Uprising",
           "summary": "Jewish fighters resisted German forces entering the ghetto to carry out its final liquidation. The Germans burned and demolished much of the ghetto as they suppressed the uprising.",
           "source": "https://en.wikipedia.org/wiki/Warsaw_Ghetto_Uprising"
-        }
-      ]
-    },
-    {
-      "start": "1944-06-06",
-      "title": "Liberation and surrender",
-      "events": [
+        },
+        {
+          "date": "1943-07-10",
+          "lane": 0,
+          "title": "Invasion of Sicily",
+          "summary": "Allied forces landed on Sicily. The loss of the island exposed mainland Italy and helped bring down Mussolini’s government.",
+          "source": "https://en.wikipedia.org/wiki/Allied_invasion_of_Sicily"
+        },
         {
           "date": "1944-06-06",
           "lane": 0,
@@ -125,6 +226,34 @@
           "summary": "Allied troops landed on five beaches in occupied France. The beachheads allowed follow-on formations and supplies to cross the Channel.",
           "source": "https://en.wikipedia.org/wiki/Normandy_landings"
         },
+        {
+          "date": "1944-06-22",
+          "lane": 0,
+          "title": "Soviet offensive in Belarus",
+          "summary": "Operation Bagration shattered much of Germany’s Army Group Centre. The Red Army moved west as Allied forces were fighting to break out of Normandy.",
+          "source": "https://en.wikipedia.org/wiki/Operation_Bagration"
+        },
+        {
+          "date": "1944-08-01",
+          "lane": 2,
+          "title": "Warsaw rises against occupation",
+          "summary": "The Polish Home Army began a citywide uprising, distinct from the 1943 ghetto revolt. German forces crushed it and expelled the surviving civilian population.",
+          "source": "https://en.wikipedia.org/wiki/Warsaw_Uprising"
+        },
+        {
+          "date": "1944-10-20",
+          "lane": 1,
+          "title": "Return to the Philippines",
+          "summary": "U.S. forces landed on Leyte with Filipino resistance support. The landings began the campaign to retake the Philippines from Japanese occupation.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Leyte"
+        }
+      ]
+    },
+    {
+      "start": "1945-01-27",
+      "title": "Liberation, surrender and judgment",
+      "lead": "Europe’s war ended in May. In Asia the fighting lasted into August. A surrender broadcast, a signed instrument and a criminal trial marked different kinds of endings.",
+      "events": [
         {
           "date": "1945-01-27",
           "lane": 2,
@@ -138,6 +267,13 @@
           "title": "Yalta Conference opens",
           "summary": "Roosevelt, Churchill and Stalin met in Crimea. They discussed occupied Germany, Poland’s government and Soviet entry into the war against Japan.",
           "source": "https://en.wikipedia.org/wiki/Yalta_Conference"
+        },
+        {
+          "date": "1945-04-01",
+          "lane": 1,
+          "title": "Fighting on Okinawa",
+          "summary": "U.S. forces landed on Okinawa. The battle brought devastating losses to Okinawan civilians as well as to the Japanese and American forces.",
+          "source": "https://en.wikipedia.org/wiki/Battle_of_Okinawa"
         },
         {
           "date": "1945-05-08",
@@ -173,6 +309,13 @@
           "title": "Surrender signed in Tokyo Bay",
           "summary": "Japanese representatives signed the surrender instrument aboard USS Missouri. Representatives of the Allied powers countersigned.",
           "source": "https://en.wikipedia.org/wiki/Japanese_Instrument_of_Surrender"
+        },
+        {
+          "date": "1945-11-20",
+          "lane": 2,
+          "title": "Nuremberg trial opens",
+          "summary": "The International Military Tribunal began hearing the case against leading Nazi officials. Documents and testimony entered a public record of aggression, war crimes and crimes against humanity.",
+          "source": "https://en.wikipedia.org/wiki/Nuremberg_trials"
         }
       ]
     }

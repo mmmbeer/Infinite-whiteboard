@@ -6,12 +6,13 @@
   <meta name="theme-color" content="#2e3532" />
   <meta name="description" content="Open the private, local-first Infinite Whiteboard canvas." />
   <meta name="robots" content="noindex, follow" />
+  <link rel="stylesheet" href="../css/example-loading.css">
   <title>Canvas | Infinite Whiteboard</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/base.css?v=835fa378c3ba" />
   <link rel="stylesheet" href="../css/canvas.css?v=50aab6d112b1" />
   <link rel="stylesheet" href="../css/ui.css?v=a0a3e23dfdc2" />
-  <link rel="stylesheet" href="../css/appearance.css?v=d26d8d3cfcba" />
+  <link rel="stylesheet" href="../css/appearance.css?v=2e3f65679dcd" />
   <link rel="stylesheet" href="../css/new-board.css?v=f9a4da4f76ab" />
   <link rel="stylesheet" href="../css/typefaces.css?v=663dd4f8ed7c" />
   <link rel="stylesheet" href="../css/drawing-type.css?v=05e5dc8bda17" />
@@ -75,6 +76,8 @@
     </aside>
 
     <section id="viewport" class="viewport" tabindex="0" aria-label="Whiteboard canvas">
+      <div id="example-loading" class="example-loading" role="status" hidden>Opening your copy…</div>
+      <script>if (new URLSearchParams(location.search).has("example")) { document.getElementById("example-loading").hidden = false; document.getElementById("viewport").setAttribute("aria-busy", "true"); }</script>
       <div id="drop-hint" class="drop-hint">Drop images, text, Markdown, or CSV files here</div>
       <div id="canvas-ruler" aria-label="Canvas ruler" role="group" tabindex="0" aria-haspopup="menu" title="Right-click for timeline ruler options" hidden><div class="ruler-track"></div><span class="ruler-readout" hidden><b></b></span></div>
       <div class="ruler-projection" aria-hidden="true" hidden></div>
@@ -134,7 +137,7 @@
   "imports": {
     "../js/agent-dialog.js": "../js/agent-dialog.js?v=fb69a3118f2a",
     "../js/agent-tools.js": "../js/agent-tools.js?v=52edac2b1525",
-    "../js/appearance.js": "../js/appearance.js?v=4c903315186f",
+    "../js/appearance.js": "../js/appearance.js?v=58f2a50320f9",
     "../js/arrange.js": "../js/arrange.js?v=7050a08b9430",
     "../js/axes.js": "../js/axes.js?v=b44a215363c1",
     "../js/axis-bindings.js": "../js/axis-bindings.js?v=77b79986e28a",
@@ -154,7 +157,7 @@
     "../js/glyph-data.js": "../js/glyph-data.js?v=51379bef23c8",
     "../js/groups.js": "../js/groups.js?v=0dce9b76671d",
     "../js/importer.js": "../js/importer.js?v=db707dde6c28",
-    "../js/historical-boards.js": "../js/historical-boards.js?v=45cae42981d6",
+    "../js/historical-boards.js": "../js/historical-boards.js?v=1136f757e807",
     "../js/inspector.js": "../js/inspector.js?v=5efa03497407",
     "../js/item-actions.js": "../js/item-actions.js?v=047d768dffaf",
     "../js/item-drag.js": "../js/item-drag.js?v=33168e061620",
@@ -175,7 +178,7 @@
     "../js/ruler-controls.js": "../js/ruler-controls.js?v=309384e6b2af",
     "../js/ruler-scale.js": "../js/ruler-scale.js?v=70e2c470dbcb",
     "../js/rulers.js": "../js/rulers.js?v=ae55e5cb4f18",
-    "../js/screenshot.js": "../js/screenshot.js?v=3c0237aed19a",
+    "../js/screenshot.js": "../js/screenshot.js?v=c1f864b18461",
     "../js/selection-transform.js": "../js/selection-transform.js?v=db7ff99de99e",
     "../js/skill-tree.js": "../js/skill-tree.js?v=20f725b7800e",
     "../js/starter-preview.js": "../js/starter-preview.js?v=4b3e4b535eae",
@@ -195,6 +198,19 @@
   }
 }
   </script>
-  <script type="module" src="../js/app.js?v=294134489120"></script>
+  <script>
+    function showAppLoadError() {
+      const status = document.getElementById("example-loading");
+      status.hidden = false;
+      status.setAttribute("role", "alert");
+      status.textContent = "The whiteboard could not load.";
+      document.getElementById("viewport").removeAttribute("aria-busy");
+      const retry = document.createElement("button");
+      retry.textContent = "Try again";
+      retry.onclick = () => location.reload();
+      status.append(retry);
+    }
+  </script>
+  <script type="module" onerror="showAppLoadError()" src="../js/app.js?v=36cee0ab9894"></script>
 </body>
 </html>

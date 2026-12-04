@@ -1,0 +1,13 @@
+.example-loading {
+  position: absolute; z-index: 100; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+  display: flex; align-items: center; justify-content: center; gap: .75rem; max-width: 90%;
+  width: max-content; padding: .85rem 1.1rem; border: 1px solid #788079; border-radius: 4px;
+  background: #202824; color: #f8f4e8; box-shadow: 0 4px 18px #0005; font: 500 .94rem/1.4 system-ui, sans-serif;
+}
+.example-loading[hidden] { display: none; }
+.example-loading[role="status"]::before {
+  content: ""; flex: 0 0 auto; width: 1rem; height: 1rem; border: 2px solid #67726b;
+  border-top-color: #ff987e; border-radius: 50%; animation: board-loading .85s linear infinite;
+}
+@keyframes board-loading { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .example-loading[role="status"]::before { animation: none; } }

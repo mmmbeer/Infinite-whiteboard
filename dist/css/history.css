@@ -61,3 +61,12 @@
   .book-feature, .portrait-pair { grid-template-columns: minmax(0, 1fr); }
   .book-feature > img { height: 155px; }
 }
+
+.history-chapter > p { margin-bottom: 18px; color: #485349; }
+.history-chapter ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0 clamp(16px, 2vw, 30px); }
+.history-chapter li { display: block; padding-block: 16px 22px; min-width: 0; }
+.history-chapter .event-when { font: 600 .8rem/1.4 "DM Sans",sans-serif; margin-bottom: 7px; color: #755438; }
+.history-chapter h3 { font: 400 1.65rem/1.06 var(--serif); }
+.history-chapter .record img { max-height: 185px; }
+.history-chapter li p { font-size: .96rem; }
+.calendar-option a { color: var(--white); text-decoration: underline; text-underline-offset: 3px; }

@@ -15,3 +15,12 @@
 
 #fit { font-size: .85rem; }
 #canvas-ruler[hidden] + #surface { top: 48px; }
+
+#chapter-nav { display: flex; align-items: center; gap: 4px; min-height: 36px; background: #252e29; border-top: 1px solid #434e46; overflow-x: auto; padding-inline: 8px; scrollbar-width: thin; }
+#chapter-nav[hidden] { display: none; }
+#chapter-nav button { flex: none; font: 500 .79rem/1 system-ui,sans-serif; padding: 8px 10px; color: #f0eee4; border: 0; border-bottom: 2px solid transparent; background: transparent; cursor: pointer; }
+#chapter-nav button[aria-current="true"] { border-bottom-color: #f59d81; }
+#chapter-nav:not([hidden]) ~ #surface { top: 84px; }
+#viewer-error.example-loading { position: absolute; }
+#viewer-error button { color: inherit; border: 1px solid currentColor; padding: 6px 9px; background: transparent; white-space: nowrap; }
+#example-loading.image-status, #viewer-error.image-status { inset: auto 12px 12px auto; transform: none; padding: 7px 12px; font-size: .85rem; }

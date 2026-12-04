@@ -6,6 +6,7 @@ import { dateRatio, reflowTimelines } from "./timeline.js";
 import { paletteFor } from "./appearance.js";
 import { uid } from "./utils.js";
 
+import { buildHistoryChapters } from "./history-chapters.js";
 import { buildStoryboard } from "./storyboard.js";
 
 import { buildFieldNotebook } from "./field-notebook.js";
@@ -15,16 +16,17 @@ const mediaUrl = file => new URL("../assets/history/" + file, import.meta.url).h
 // Keep Markdown emphasis delimiters out of link destinations.
 const markdownUrl = url => url.replaceAll("_", "%5F").replaceAll("(", "%28").replaceAll(")", "%29");
 
-export async function loadExample(slug) {
+export async function loadExample(slug, layout) {
   if (!topics.has(slug)) throw new Error("Unknown example. Choose a board on the home page.");
   const response = await fetch(new URL("../examples/" + slug + ".json", import.meta.url));
   if (!response.ok) throw new Error("The example could not be loaded. Reload the page to try again.");
-  return buildExample(await response.json());
+  return buildExample(await response.json(), layout);
 }
 
-export function buildExample(topic) {
+export function buildExample(topic, layout) {
   if (topic.kind === "field-notebook") return buildFieldNotebook(topic);
   if (topic.kind === "storyboard") return buildStoryboard(topic);
+  if (layout !== "calendar") return buildHistoryChapters(topic);
   const board = emptyBoard(undefined, topic.title);
   board.settings.palette = topic.palette;
   board.settings.nodeStyle = "rail";
@@ -110,8 +112,8 @@ export function buildExample(topic) {
   return { board, assets, stops };
 }
 
-export async function copyExample(slug) {
-  const { board, assets } = await loadExample(slug);
+export async function copyExample(slug, layout) {
+  const { board, assets } = await loadExample(slug, layout);
   const files = await Promise.all([...assets].map(async ([id, asset]) => {
     const response = await fetch(asset.url);
     if (!response.ok) throw new Error("An archive image could not be loaded. Reload to try again.");
